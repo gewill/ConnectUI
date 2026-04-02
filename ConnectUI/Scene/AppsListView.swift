@@ -82,15 +82,26 @@ struct AppsListView: View {
 
   private var scrollViewContent: some View {
     ScrollView {
-      LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: isPortrait ? 280 : 200, maximum: isPortrait ? 350 : 280), spacing: 14)],
-        spacing: 14
-      ) {
-        ForEach(viewModel.filteredApps) { app in
-          appCard(for: app)
+      if isPortrait {
+        // Single column, full width in portrait
+        LazyVStack(spacing: 14) {
+          ForEach(viewModel.filteredApps) { app in
+            appCard(for: app)
+          }
         }
+        .padding()
+      } else {
+        // Multi-column grid in landscape
+        LazyVGrid(
+          columns: [GridItem(.adaptive(minimum: 320, maximum: 400), spacing: 14)],
+          spacing: 14
+        ) {
+          ForEach(viewModel.filteredApps) { app in
+            appCard(for: app)
+          }
+        }
+        .padding()
       }
-      .padding()
     }
     .refreshable {
       Task {
