@@ -15,11 +15,13 @@ class PathManager: ObservableObject {
       switch self {
       case .openSource(let model):
         hasher.combine(model)
+      case .app(let appId):
+        hasher.combine(appId)
       default:
         break
       }
     }
 
-    case reportView, settingsView, connectKeyView, languageView, cacheView, openSource(OpenSourceModel?)
+    case reportView, settingsView, connectKeyView, languageView, cacheView, openSource(OpenSourceModel?), app(String)
   }
 }

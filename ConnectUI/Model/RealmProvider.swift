@@ -24,7 +24,7 @@ struct RealmProvider {
     schemaVersion: 1,
     migrationBlock: migrationBlock,
     deleteRealmIfMigrationNeeded: true,
-    objectTypes: [SaleModel.self, CurrencyModel.self]
+    objectTypes: [SaleModel.self, CurrencyModel.self, AppModel.self]
   )
 
   static var main: RealmProvider = .init(config: mainConfig)
