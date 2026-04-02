@@ -10,6 +10,7 @@ import SwiftUI
 
 struct AppsListView: View {
   @ObservedObject var viewModel = AppsListViewModel()
+  @State private var isPortrait = true
 
   var body: some View {
     NavigationView {
@@ -33,13 +34,26 @@ struct AppsListView: View {
       if viewModel.apps.isEmpty {
         viewModel.loadApps()
       }
+      updateOrientation()
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+      updateOrientation()
+    }
+  }
+
+  private func updateOrientation() {
+    let orientation = UIDevice.current.orientation
+    if orientation.isPortrait {
+      isPortrait = true
+    } else if orientation.isLandscape {
+      isPortrait = false
     }
   }
 
   private var columns: [GridItem] {
 #if os(iOS)
     // iPhone portrait: single column, maximize width
-    if UIDevice.current.userInterfaceIdiom == .phone && UIDevice.current.orientation.isPortrait {
+    if UIDevice.current.userInterfaceIdiom == .phone && isPortrait {
       return [GridItem(.flexible(), spacing: 14)]
     }
 #endif
