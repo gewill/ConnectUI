@@ -20,7 +20,7 @@ struct AppsListView: View {
   @EnvironmentObject var store: Store
   @EnvironmentObject var pathManager: PathManager
   @State private var isPortrait = false
-  @State private var columnCount = 2
+  @State private var isPhone = false
 
   var body: some View {
     Group {
@@ -82,8 +82,8 @@ struct AppsListView: View {
 
   private var scrollViewContent: some View {
     ScrollView {
-      if isPortrait {
-        // Single column, full width in portrait
+      if isPhone && isPortrait {
+        // Single column, full width for iPhone portrait only
         LazyVStack(spacing: 14) {
           ForEach(viewModel.filteredApps) { app in
             appCard(for: app)
@@ -91,7 +91,7 @@ struct AppsListView: View {
         }
         .padding()
       } else {
-        // Multi-column grid in landscape
+        // Multi-column grid for iPad or landscape
         LazyVGrid(
           columns: [GridItem(.adaptive(minimum: 320, maximum: 400), spacing: 14)],
           spacing: 14
@@ -122,6 +122,7 @@ struct AppsListView: View {
 #if !os(macOS)
     let orientation = UIDevice.current.orientation
     isPortrait = orientation.isPortrait
+    isPhone = UIDevice.current.userInterfaceIdiom == .phone
 #endif
   }
 
