@@ -19,6 +19,8 @@ struct AppsListView: View {
   @ObservedObject var viewModel = AppsListViewModel()
   @EnvironmentObject var store: Store
   @EnvironmentObject var pathManager: PathManager
+  @State private var isPortrait = false
+  @State private var columnCount = 2
 
   var body: some View {
     Group {
@@ -81,7 +83,7 @@ struct AppsListView: View {
   private var scrollViewContent: some View {
     ScrollView {
       LazyVGrid(
-        columns: [GridItem(.adaptive(minimum: 280, maximum: 350), spacing: 14)],
+        columns: [GridItem(.adaptive(minimum: isPortrait ? 280 : 200, maximum: isPortrait ? 350 : 280), spacing: 14)],
         spacing: 14
       ) {
         ForEach(viewModel.filteredApps) { app in
@@ -95,6 +97,21 @@ struct AppsListView: View {
         try? await viewModel.loadApps()
       }
     }
+    .onAppear {
+      updateOrientation()
+    }
+#if !os(macOS)
+    .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+      updateOrientation()
+    }
+#endif
+  }
+
+  private func updateOrientation() {
+#if !os(macOS)
+    let orientation = UIDevice.current.orientation
+    isPortrait = orientation.isPortrait
+#endif
   }
 
   private func appCard(for app: AppModel) -> some View {
