@@ -50,6 +50,7 @@ struct ConnectKeyView: View {
       helpView
     }
     .toolbar {
+      ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) }
       ToolbarItem(placement: .principal) {
         Text("Connect API Key").font(.title)
       }

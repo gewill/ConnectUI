@@ -15,6 +15,15 @@ enum WorkspacePage: CaseIterable {
     }
   }
 
+  var manualChapter: ManualChapter {
+    switch self {
+    case .overview: return .overview
+    case .apps: return .apps
+    case .sales: return .sales
+    case .reviews: return .reviews
+    }
+  }
+
   var symbol: String {
     switch self {
     case .overview: return "rectangle.3.group"
@@ -183,7 +192,8 @@ struct NativeWorkspace: View {
   }
 
   private var tools: some View {
-    HStack {
+    HStack(spacing: 2) {
+      ManualButton(chapter: page.manualChapter).buttonStyle(.plain)
       Menu {
         Picker("Appearance", selection: $appearance) {
           Text("System").tag(0)

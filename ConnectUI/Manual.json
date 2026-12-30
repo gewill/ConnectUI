@@ -1,0 +1,1866 @@
+{
+  "zh-Hans": {
+    "name": "简体中文",
+    "title": "使用手册",
+    "caption": "示意图 · 虚构数据",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "连接账户",
+        "intro": "准备好团队 API 密钥和供应商编号，在设备上完成连接。",
+        "steps": [
+          {
+            "title": "获取团队密钥",
+            "body": "在 App Store Connect 的用户和访问中打开「集成」中的 App Store Connect API。请管理员提供能读取所需应用、销售报表和评论的团队密钥。记录 Issuer ID 和 Key ID，妥善保存 .p8 文件。"
+          },
+          {
+            "title": "查找供应商编号",
+            "body": "打开「付款和财务报告」，找到对应销售主体的 Vendor Number。同一团队有多个编号时，请选要查看报表的那个。"
+          },
+          {
+            "title": "在 ConnectUI 中填写",
+            "body": "打开设置 → Connect API Key。填入 Issuer ID、Vendor Number 和 Private Key ID。用文本编辑器打开 .p8，将包含首尾标记的完整内容粘贴到 Private Key。"
+          },
+          {
+            "title": "测试连接",
+            "body": "点 API test。看到 Success 后回到总览，核对应用列表。再打开销售报表确认供应商编号正确。"
+          }
+        ],
+        "note": "只在 App 内填写私钥。请勿在网站、邮件或截图中提供私钥。Apple 密钥说明 ↗",
+        "rows": [
+          {
+            "label": "供应商编号",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "私钥",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "测试连接",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "阅读总览",
+        "intro": "每天打开 ConnectUI，先看销售变化，再检查版本和新评论。",
+        "steps": [
+          {
+            "title": "核对应用目录",
+            "body": "首次连接时，先确认列表中包含预期的应用。缺少应用时检查密钥所属团队和访问权限。"
+          },
+          {
+            "title": "查看销售摘要",
+            "body": "从总览进入销售报表，确认日期范围和实际可用的报表天数，再比较趋势。"
+          },
+          {
+            "title": "等待后台更新",
+            "body": "总览会优先显示已有数据。版本和评论可能稍后出现，切换到对应页面查看最新进度。"
+          }
+        ],
+        "note": "刚启动时各部分的更新时间可能不同。需要确认最新状态时，在对应页面刷新。",
+        "rows": [
+          {
+            "label": "收入",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "销量",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "评论",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "应用与版本",
+        "intro": "区分用户正在使用的版本和下一次发布。",
+        "steps": [
+          {
+            "title": "打开应用详情",
+            "body": "从应用列表选择一个应用。先核对名称和 Bundle ID，避免混淆相似应用。"
+          },
+          {
+            "title": "按平台核对",
+            "body": "分别查看 iOS 和 macOS。已上架版本与待发布版本可以同时存在，两个平台的审核进度也可能不同。"
+          },
+          {
+            "title": "检查未上架图标",
+            "body": "公开商店没有图片时，ConnectUI 会查找关联构建，优先考虑已上架和审核中的版本，再尝试准备提交的版本和最新有效构建。"
+          }
+        ],
+        "note": "占位图可能表示还没有可用构建。图标出现并不代表版本已上架。",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · 已上架",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · 已上架",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · 审核中",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "销售报表",
+        "intro": "用同一时间范围比较收入和销量。",
+        "steps": [
+          {
+            "title": "选择日期范围",
+            "body": "打开销售报表。用 7 天查看近期波动，切换到 30 天或 90 天观察较长趋势。"
+          },
+          {
+            "title": "切换指标",
+            "body": "选择 Revenue 查看收入，选择 Units 查看销量。更新次数单独列出。"
+          },
+          {
+            "title": "检查覆盖天数",
+            "body": "例如，30 天中只有 28 天可用时，合计只包含这 28 天。查看缺失日期，使用 Retry affected days 重试。"
+          }
+        ],
+        "note": "缺失日期不会按零计入。对比两个时间段前，先核对各自的覆盖天数。",
+        "rows": [
+          {
+            "label": "近 30 天",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "收入",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "销量",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "顾客评论",
+        "intro": "先在收件箱查找反馈，再进入单个应用追溯历史。",
+        "steps": [
+          {
+            "title": "筛选评论",
+            "body": "打开评论，选择全部应用或单个应用。按回复状态筛选，或搜索评论标题、正文、昵称和已公开回复。"
+          },
+          {
+            "title": "查看更早的评论",
+            "body": "跨应用收件箱每个应用最多显示最近 200 条。打开对应应用的评论页，继续加载更早记录。"
+          },
+          {
+            "title": "核对更新与回复",
+            "body": "各应用可能分批更新。查看更新时间，必要时手动全量刷新。要撰写或修改回复，请前往 App Store Connect，选择应用并打开评分与评论。"
+          }
+        ],
+        "note": "ConnectUI 2.0（51）只显示公开回复。已提交但尚未公开的回复可能仍显示为未回复。",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "已公开回复",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "暂无公开回复",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "已公开回复",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "缓存与刷新",
+        "intro": "辨别上次保存的内容和刚刚获取的数据。",
+        "steps": [
+          {
+            "title": "离线查看",
+            "body": "打开曾经查看过的页面。注意缓存标记和更新时间。没有保存过的数据需要联网加载。"
+          },
+          {
+            "title": "更新图标",
+            "body": "构建图标在 10 分钟内优先复用。过期后再次加载会检查构建，构建未变时可复用图片。"
+          },
+          {
+            "title": "单独清除图标",
+            "body": "在设置 → 缓存中选择 Clear app icon cache。联网后重新打开应用列表。这样可以保留应用数据缓存。"
+          }
+        ],
+        "note": "如果只想更新图标，请避免选择 Clear app data cache。",
+        "rows": [
+          {
+            "label": "图标缓存",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "应用数据",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "清除图标缓存",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  },
+  "en": {
+    "name": "English",
+    "title": "Manual",
+    "caption": "Sample data",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "Connect your account",
+        "intro": "Have your team API key and vendor number ready. Complete setup on your device.",
+        "steps": [
+          {
+            "title": "Get a team key",
+            "body": "Open Integrations under Users and Access in App Store Connect. Ask your administrator for a team key with access to the apps, sales reports and reviews you need. Note the Issuer ID and Key ID and keep the .p8 file safe."
+          },
+          {
+            "title": "Find your vendor number",
+            "body": "Open Payments and Financial Reports. If you see several vendor numbers, pick the one for the sales entity you want to track."
+          },
+          {
+            "title": "Enter your details in ConnectUI",
+            "body": "Open Settings → Connect API Key. Fill in Issuer ID, Vendor Number and Private Key ID. Open the .p8 in a text editor and paste the entire file, including the first and last lines, into Private Key."
+          },
+          {
+            "title": "Test the connection",
+            "body": "Select API test. After Success, return to Overview and check your apps. Open Sales to verify the vendor number separately."
+          }
+        ],
+        "note": "Enter your private key only in the app. Keep it out of websites, email and screenshots. Apple API key guide ↗",
+        "rows": [
+          {
+            "label": "Vendor number",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "Private key",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "Test connection",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "Read the overview",
+        "intro": "Start with sales, then check releases and new feedback.",
+        "steps": [
+          {
+            "title": "Check the catalog",
+            "body": "Look for your apps after connecting. If an app is missing, check the team and access granted to your key."
+          },
+          {
+            "title": "Follow a change in sales",
+            "body": "Open Sales from the summary. Check the date range and available days before comparing trends."
+          },
+          {
+            "title": "Allow time for updates",
+            "body": "Cached results can appear first. Versions and reviews may arrive later. Open their pages to check progress."
+          }
+        ],
+        "note": "Sections can reflect different refresh times. Refresh the relevant page for a current result.",
+        "rows": [
+          {
+            "label": "Revenue",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "Units",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "Reviews",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "Apps and versions",
+        "intro": "Compare the version customers can download with the next release.",
+        "steps": [
+          {
+            "title": "Open an app",
+            "body": "Choose an app in Apps. Check its name and bundle ID to distinguish similar products."
+          },
+          {
+            "title": "Compare platforms",
+            "body": "Check iOS and macOS separately. A live version can coexist with a pending release, and review progress may differ by platform."
+          },
+          {
+            "title": "Check unreleased artwork",
+            "body": "When the store has no image, ConnectUI looks for a linked live or in-review build, then a draft version and finally the latest valid build."
+          }
+        ],
+        "note": "An app without a usable build may show a placeholder. An icon alone does not confirm release.",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · Live",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · Live",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · In review",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "Sales reports",
+        "intro": "Compare revenue and units over the same period.",
+        "steps": [
+          {
+            "title": "Choose a range",
+            "body": "Open Sales. Start with 7 days for recent changes, then switch to 30 or 90 days for a longer trend."
+          },
+          {
+            "title": "Switch metrics",
+            "body": "Select Revenue for earnings or Units for volume. Updates are shown separately."
+          },
+          {
+            "title": "Check coverage",
+            "body": "If only 28 of 30 days are available, the total covers those 28 days. Inspect missing dates and select Retry affected days."
+          }
+        ],
+        "note": "Missing reports are excluded. Check coverage for both periods before comparing totals.",
+        "rows": [
+          {
+            "label": "30 days",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "Revenue",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "Units",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "Customer reviews",
+        "intro": "Triage feedback across apps and open a single app for history.",
+        "steps": [
+          {
+            "title": "Filter feedback",
+            "body": "In Reviews, select all apps or one product. Filter by reply status or search titles, messages, nicknames and published replies."
+          },
+          {
+            "title": "Find older reviews",
+            "body": "The inbox shows up to 200 recent reviews per app. Open reviews in the app detail view to load earlier entries."
+          },
+          {
+            "title": "Check updates and respond",
+            "body": "Apps can refresh at different times. Check timestamps and refresh all if needed. To write or edit a reply, select your app in App Store Connect and open Ratings and Reviews."
+          }
+        ],
+        "note": "ConnectUI 2.0 (51) only displays published replies. A pending reply can still appear as unreplied.",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "Published reply",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "No public reply",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "Published reply",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "Cache and refresh",
+        "intro": "Tell saved results apart from newly fetched data.",
+        "steps": [
+          {
+            "title": "Read offline",
+            "body": "Reopen a previously loaded page. Check its cached label and timestamp. Uncached data requires a connection."
+          },
+          {
+            "title": "Update artwork",
+            "body": "Build icons are reused for 10 minutes. On a later load the app checks the build and can reuse the image when the build is unchanged."
+          },
+          {
+            "title": "Clear icons separately",
+            "body": "Open Settings → Caches → Clear app icon cache. Reopen Apps online to fetch artwork while keeping the app data cache."
+          }
+        ],
+        "note": "Avoid Clear app data cache if you only need to refresh artwork.",
+        "rows": [
+          {
+            "label": "Icon cache",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "App data",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "Clear icons",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  },
+  "zh-Hant": {
+    "name": "繁體中文",
+    "title": "使用手冊",
+    "caption": "示意圖 · 虛構資料",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "連線賬戶",
+        "intro": "準備好團隊 API 金鑰和供應商編號，在裝置上完成連線。",
+        "steps": [
+          {
+            "title": "獲取團隊金鑰",
+            "body": "在 App Store Connect 的使用者和訪問中開啟「整合」中的 App Store Connect API。請管理員提供能讀取所需應用、銷售報表和評論的團隊金鑰。記錄 Issuer ID 和 Key ID，妥善儲存 .p8 檔案。"
+          },
+          {
+            "title": "查詢供應商編號",
+            "body": "開啟「付款和財務報告」，找到對應銷售主體的 Vendor Number。同一團隊有多個編號時，請選要檢視報表的那個。"
+          },
+          {
+            "title": "在 ConnectUI 中填寫",
+            "body": "開啟設定 → Connect API Key。填入 Issuer ID、Vendor Number 和 Private Key ID。用文本編輯器開啟 .p8，將包含首尾標記的完整內容貼上到 Private Key。"
+          },
+          {
+            "title": "測試連線",
+            "body": "點 API test。看到 Success 後回到總覽，核對應用列表。再開啟銷售報表確認供應商編號正確。"
+          }
+        ],
+        "note": "只在 App 內填寫私鑰。請勿在網站、郵件或截圖中提供私鑰。Apple 金鑰說明 ↗",
+        "rows": [
+          {
+            "label": "供應商編號",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "私鑰",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "測試連線",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "閱讀總覽",
+        "intro": "每天開啟 ConnectUI，先看銷售變化，再檢查版本和新評論。",
+        "steps": [
+          {
+            "title": "核對應用目錄",
+            "body": "首次連線時，先確認列表中包含預期的應用。缺少應用時檢查金鑰所屬團隊和訪問許可權。"
+          },
+          {
+            "title": "檢視銷售摘要",
+            "body": "從總覽進入銷售報表，確認日期範圍和實際可用的報表天數，再比較趨勢。"
+          },
+          {
+            "title": "等待後臺更新",
+            "body": "總覽會優先顯示已有資料。版本和評論可能稍後出現，切換到對應頁面檢視最新進度。"
+          }
+        ],
+        "note": "剛啟動時各部分的更新時間可能不同。需要確認最新狀態時，在對應頁面重新整理。",
+        "rows": [
+          {
+            "label": "收入",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "銷量",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "評論",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "應用與版本",
+        "intro": "區分使用者正在使用的版本和下一次釋出。",
+        "steps": [
+          {
+            "title": "開啟應用詳情",
+            "body": "從應用列表選擇一個應用。先核對名稱和 Bundle ID，避免混淆相似應用。"
+          },
+          {
+            "title": "按平臺核對",
+            "body": "分別檢視 iOS 和 macOS。已上架版本與待發布版本可以同時存在，兩個平臺的審核進度也可能不同。"
+          },
+          {
+            "title": "檢查未上架圖示",
+            "body": "公開商店沒有圖片時，ConnectUI 會查詢關聯構建，優先考慮已上架和審核中的版本，再嘗試準備提交的版本和最新有效構建。"
+          }
+        ],
+        "note": "佔位圖可能表示還沒有可用構建。圖標出現並不代表版本已上架。",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · 已上架",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · 已上架",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · 審核中",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "銷售報表",
+        "intro": "用同一時間範圍比較收入和銷量。",
+        "steps": [
+          {
+            "title": "選擇日期範圍",
+            "body": "開啟銷售報表。用 7 天檢視近期波動，切換到 30 天或 90 天觀察較長趨勢。"
+          },
+          {
+            "title": "切換指標",
+            "body": "選擇 Revenue 檢視收入，選擇 Units 檢視銷量。更新次數單獨列出。"
+          },
+          {
+            "title": "檢查覆蓋天數",
+            "body": "例如，30 天中只有 28 天可用時，合計只包含這 28 天。檢視缺失日期，使用 Retry affected days 重試。"
+          }
+        ],
+        "note": "缺失日期不會按零計入。對比兩個時間段前，先核對各自的覆蓋天數。",
+        "rows": [
+          {
+            "label": "近 30 天",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "收入",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "銷量",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "顧客評論",
+        "intro": "先在收件箱查詢反饋，再進入單個應用追溯歷史。",
+        "steps": [
+          {
+            "title": "篩選評論",
+            "body": "開啟評論，選擇全部應用或單個應用。按回覆狀態篩選，或搜尋評論標題、正文、暱稱和已公開回覆。"
+          },
+          {
+            "title": "檢視更早的評論",
+            "body": "跨應用收件箱每個應用最多顯示最近 200 條。開啟對應應用的評論頁，繼續載入更早記錄。"
+          },
+          {
+            "title": "核對更新與回覆",
+            "body": "各應用可能分批更新。檢視更新時間，必要時手動全量重新整理。要撰寫或修改回覆，請前往 App Store Connect，選擇應用並開啟評分與評論。"
+          }
+        ],
+        "note": "ConnectUI 2.0（51）只顯示公開回覆。已提交但尚未公開的回覆可能仍顯示為未回覆。",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "已公開回覆",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "暫無公開回覆",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "已公開回覆",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "快取與重新整理",
+        "intro": "辨別上次儲存的內容和剛剛獲取的資料。",
+        "steps": [
+          {
+            "title": "離線檢視",
+            "body": "開啟曾經檢視過的頁面。注意快取標記和更新時間。沒有儲存過的資料需要聯網載入。"
+          },
+          {
+            "title": "更新圖示",
+            "body": "構建圖示在 10 分鐘內優先複用。過期後再次載入會檢查構建，構建未變時可複用圖片。"
+          },
+          {
+            "title": "單獨清除圖示",
+            "body": "在設定 → 快取中選擇 Clear app icon cache。聯網後重新開啟應用列表。這樣可以保留應用資料快取。"
+          }
+        ],
+        "note": "如果只想更新圖示，請避免選擇 Clear app data cache。",
+        "rows": [
+          {
+            "label": "圖示快取",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "應用資料",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "清除圖示快取",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  },
+  "ja": {
+    "name": "日本語",
+    "title": "ガイド",
+    "caption": "図解・サンプルデータ",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "アカウントの接続",
+        "intro": "チームの API キーとベンダー番号を用意します。",
+        "steps": [
+          {
+            "title": "キーの取得",
+            "body": "App Store Connect の「ユーザとアクセス」で「統合」を開き、アプリ、売上、レビューの読み取り権限を持つチームキーを管理者に依頼します。"
+          },
+          {
+            "title": "番号の確認",
+            "body": "「支払いと財務報告」で対象の Vendor Number を確認します。"
+          },
+          {
+            "title": "設定",
+            "body": "Connect API Key に Issuer ID、Vendor Number、Private Key ID と .p8 の全文を入力します。"
+          },
+          {
+            "title": "接続テスト",
+            "body": "API test で Success を確認し、概要と売上を開きます。"
+          }
+        ],
+        "note": "秘密鍵はアプリ内でのみ入力してください。",
+        "rows": [
+          {
+            "label": "ベンダー番号",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "秘密鍵",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "接続テスト",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "概要の見方",
+        "intro": "売上の変化や新しいレビューを確認します。",
+        "steps": [
+          {
+            "title": "アプリ一覧",
+            "body": "表示されない場合はチームと権限を確認します。"
+          },
+          {
+            "title": "売上",
+            "body": "期間と取得済みの日数を確認します。"
+          },
+          {
+            "title": "更新",
+            "body": "バージョンとレビューは順次読み込まれます。"
+          }
+        ],
+        "note": "最新の状態は各画面で更新してください。",
+        "rows": [
+          {
+            "label": "収益",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "販売数",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "レビュー",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "アプリとバージョン",
+        "intro": "現在と次のバージョンを比較します。",
+        "steps": [
+          {
+            "title": "選択",
+            "body": "名前と Bundle ID を確認します。"
+          },
+          {
+            "title": "配信状況",
+            "body": "iOS と macOS の審査状況を別々に確認します。"
+          },
+          {
+            "title": "アイコン",
+            "body": "ストア画像がなければ配信中、審査中、提出準備中、最新の有効なビルドの順に探します。"
+          }
+        ],
+        "note": "アイコンの表示だけでは配信中と判断できません。",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · 配信中",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · 配信中",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · 審査中",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "売上レポート",
+        "intro": "同じ期間の収益と販売数を比較します。",
+        "steps": [
+          {
+            "title": "期間",
+            "body": "7、30、90 日から選択します。"
+          },
+          {
+            "title": "指標",
+            "body": "Revenue は収益、Units は販売数です。"
+          },
+          {
+            "title": "不足日",
+            "body": "Retry affected days で再取得します。"
+          }
+        ],
+        "note": "未取得の日は合計に含まれません。",
+        "rows": [
+          {
+            "label": "過去30日",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "収益",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "販売数",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "レビューの確認",
+        "intro": "複数のアプリから意見を探します。",
+        "steps": [
+          {
+            "title": "絞り込み",
+            "body": "アプリ、返信状況、キーワードで検索します。"
+          },
+          {
+            "title": "過去のレビュー",
+            "body": "一覧は各アプリ最新200件までです。詳細で続きを読みます。"
+          },
+          {
+            "title": "返信",
+            "body": "更新日時を確認し、必要なら全件更新します。返信は App Store Connect で行います。"
+          }
+        ],
+        "note": "公開済みの返信のみ表示されます。",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "返信公開済み",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "公開返信なし",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "返信公開済み",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "キャッシュと更新",
+        "intro": "保存済みの情報を確認します。",
+        "steps": [
+          {
+            "title": "オフライン",
+            "body": "以前に開いた画面で更新日時を確認します。"
+          },
+          {
+            "title": "再確認",
+            "body": "ビルドアイコンは10分後の読み込みで再確認されます。"
+          },
+          {
+            "title": "消去",
+            "body": "設定の Caches で Clear app icon cache を選び、オンラインで一覧を開きます。"
+          }
+        ],
+        "note": "アプリデータの消去は不要です。",
+        "rows": [
+          {
+            "label": "アイコンキャッシュ",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "アプリデータ",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "アイコンを消去",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  },
+  "ko": {
+    "name": "한국어",
+    "title": "사용 설명서",
+    "caption": "예시 화면 · 가상 데이터",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "계정 연결",
+        "intro": "팀 API 키와 공급업체 번호를 준비하세요.",
+        "steps": [
+          {
+            "title": "팀 키",
+            "body": "App Store Connect의 사용자 및 액세스에서 통합을 열고 관리자에게 앱, 판매 및 리뷰 조회가 가능한 팀 키를 요청하세요."
+          },
+          {
+            "title": "번호 찾기",
+            "body": "지급 및 재무 보고서에서 Vendor Number를 확인하세요."
+          },
+          {
+            "title": "설정",
+            "body": "Connect API Key에 Issuer ID, Vendor Number, Private Key ID와 .p8 파일 전체를 입력하세요."
+          },
+          {
+            "title": "테스트",
+            "body": "API test에서 Success를 확인한 후 개요와 판매 화면을 여세요."
+          }
+        ],
+        "note": "개인 키는 앱 안에서만 입력하세요.",
+        "rows": [
+          {
+            "label": "공급업체 번호",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "개인 키",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "연결 확인",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "개요 보기",
+        "intro": "판매 추이와 새 리뷰를 확인하세요.",
+        "steps": [
+          {
+            "title": "앱 목록",
+            "body": "누락된 앱이 있다면 팀과 권한을 확인하세요."
+          },
+          {
+            "title": "판매",
+            "body": "조회 기간과 보고서가 있는 일수를 확인하세요."
+          },
+          {
+            "title": "업데이트",
+            "body": "버전과 리뷰는 순차적으로 표시됩니다."
+          }
+        ],
+        "note": "최신 정보가 필요하면 해당 화면을 새로 고치세요.",
+        "rows": [
+          {
+            "label": "수익",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "판매량",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "리뷰",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "앱과 버전",
+        "intro": "현재 버전과 다음 버전을 비교하세요.",
+        "steps": [
+          {
+            "title": "앱 선택",
+            "body": "이름과 Bundle ID를 확인하세요."
+          },
+          {
+            "title": "상태",
+            "body": "iOS와 macOS의 심사 상태를 따로 확인하세요."
+          },
+          {
+            "title": "아이콘",
+            "body": "스토어 이미지가 없으면 출시, 심사 중, 제출 준비 중, 최신 유효 빌드 순으로 조회합니다."
+          }
+        ],
+        "note": "아이콘이 표시되어도 출시 전일 수 있습니다.",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · 출시됨",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · 출시됨",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · 심사 중",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "판매 보고서",
+        "intro": "같은 기간의 수익과 판매량을 비교하세요.",
+        "steps": [
+          {
+            "title": "기간",
+            "body": "7일, 30일, 90일 중 선택하세요."
+          },
+          {
+            "title": "지표",
+            "body": "Revenue는 수익, Units는 판매량입니다."
+          },
+          {
+            "title": "누락 날짜",
+            "body": "Retry affected days를 눌러 다시 받으세요."
+          }
+        ],
+        "note": "누락된 날짜는 합계에서 제외됩니다.",
+        "rows": [
+          {
+            "label": "최근 30일",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "수익",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "판매량",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "고객 리뷰",
+        "intro": "여러 앱의 의견을 한곳에서 보세요.",
+        "steps": [
+          {
+            "title": "필터",
+            "body": "앱, 답변 상태 또는 검색어로 찾으세요."
+          },
+          {
+            "title": "이전 리뷰",
+            "body": "앱당 최근 200개까지 표시됩니다. 앱 상세 화면에서 더 볼 수 있습니다."
+          },
+          {
+            "title": "답변",
+            "body": "업데이트 시간을 확인하고 필요하면 전체를 새로 고치세요. 답변은 App Store Connect에서 작성하세요."
+          }
+        ],
+        "note": "공개된 답변만 표시됩니다.",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "답변 게시됨",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "공개 답변 없음",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "답변 게시됨",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "캐시와 새로 고침",
+        "intro": "저장한 데이터를 확인하세요.",
+        "steps": [
+          {
+            "title": "오프라인",
+            "body": "열어 본 화면에서 업데이트 시간을 확인하세요."
+          },
+          {
+            "title": "아이콘",
+            "body": "10분이 지나면 다음 로드 시 빌드를 확인합니다."
+          },
+          {
+            "title": "삭제",
+            "body": "설정의 Caches에서 Clear app icon cache를 누르고 온라인으로 앱 목록을 여세요."
+          }
+        ],
+        "note": "앱 데이터는 지우지 않아도 됩니다.",
+        "rows": [
+          {
+            "label": "아이콘 캐시",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "앱 데이터",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "아이콘 캐시 지우기",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  },
+  "es": {
+    "name": "Español",
+    "title": "Manual",
+    "caption": "Ejemplo con datos ficticios",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "Conectar tu cuenta",
+        "intro": "Prepara la clave de equipo y el número de proveedor.",
+        "steps": [
+          {
+            "title": "Clave de API",
+            "body": "En Usuarios y acceso de App Store Connect, abre Integraciones. Pide al administrador una clave de equipo con acceso a apps, ventas y reseñas."
+          },
+          {
+            "title": "Proveedor",
+            "body": "Busca Vendor Number en Pagos e informes financieros."
+          },
+          {
+            "title": "Configuración",
+            "body": "En Ajustes abre Connect API Key. Introduce Issuer ID, Vendor Number, Private Key ID y el contenido completo del archivo .p8."
+          },
+          {
+            "title": "Comprobación",
+            "body": "Pulsa API test. Cuando veas Success, comprueba el resumen y las ventas."
+          }
+        ],
+        "note": "Introduce la clave privada solo en la app.",
+        "rows": [
+          {
+            "label": "N.º de proveedor",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "Clave privada",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "Probar conexión",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "Leer el resumen",
+        "intro": "Sigue las ventas y las últimas reseñas.",
+        "steps": [
+          {
+            "title": "Catálogo",
+            "body": "Si falta alguna app, revisa el equipo y los permisos."
+          },
+          {
+            "title": "Ventas",
+            "body": "Verifica el período y los días disponibles."
+          },
+          {
+            "title": "Actualización",
+            "body": "Las versiones y reseñas se cargan por etapas."
+          }
+        ],
+        "note": "Actualiza cada sección para ver los datos más recientes.",
+        "rows": [
+          {
+            "label": "Ingresos",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "Unidades",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "Reseñas",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "Apps y versiones",
+        "intro": "Compara la versión actual con la siguiente.",
+        "steps": [
+          {
+            "title": "Elegir app",
+            "body": "Comprueba el nombre y el Bundle ID."
+          },
+          {
+            "title": "Plataformas",
+            "body": "Revisa los estados de iOS y macOS por separado."
+          },
+          {
+            "title": "Iconos",
+            "body": "Si falta la imagen pública, se busca una compilación publicada, en revisión, en borrador o la última válida, en ese orden."
+          }
+        ],
+        "note": "Un icono no confirma la publicación.",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · Disponible",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · Disponible",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · En revisión",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "Informes de ventas",
+        "intro": "Compara ingresos y unidades del mismo período.",
+        "steps": [
+          {
+            "title": "Período",
+            "body": "Selecciona 7, 30 o 90 días."
+          },
+          {
+            "title": "Métrica",
+            "body": "Revenue muestra ingresos y Units muestra unidades."
+          },
+          {
+            "title": "Días pendientes",
+            "body": "Pulsa Retry affected days para volver a descargar los informes."
+          }
+        ],
+        "note": "Los días sin informe se excluyen del total.",
+        "rows": [
+          {
+            "label": "30 días",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "Ingresos",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "Unidades",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "Reseñas",
+        "intro": "Busca comentarios de todas tus apps.",
+        "steps": [
+          {
+            "title": "Filtros",
+            "body": "Filtra por app o respuesta, o busca por palabra clave."
+          },
+          {
+            "title": "Historial",
+            "body": "La bandeja muestra las últimas 200 reseñas por app. Abre la ficha para ver las anteriores."
+          },
+          {
+            "title": "Respuestas",
+            "body": "Comprueba la fecha y actualiza todas las apps si hace falta. Responde en App Store Connect."
+          }
+        ],
+        "note": "Solo se muestran respuestas publicadas.",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "Respuesta publicada",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "Sin respuesta pública",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "Respuesta publicada",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "Caché y actualización",
+        "intro": "Consulta datos guardados.",
+        "steps": [
+          {
+            "title": "Sin conexión",
+            "body": "Abre una página ya visitada y comprueba la fecha."
+          },
+          {
+            "title": "Iconos",
+            "body": "Tras 10 minutos se comprueba la compilación al volver a cargar."
+          },
+          {
+            "title": "Borrar iconos",
+            "body": "En Ajustes abre Caches, pulsa Clear app icon cache y vuelve al catálogo con conexión."
+          }
+        ],
+        "note": "Conserva la caché de datos de las apps.",
+        "rows": [
+          {
+            "label": "Caché de iconos",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "Datos de apps",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "Borrar iconos",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  },
+  "fr": {
+    "name": "Français",
+    "title": "Manuel",
+    "caption": "Illustration avec données fictives",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "Connecter votre compte",
+        "intro": "Préparez la clé d’équipe et le numéro de fournisseur.",
+        "steps": [
+          {
+            "title": "Clé API",
+            "body": "Dans Utilisateurs et accès sur App Store Connect, ouvrez Intégrations. Demandez une clé d’équipe donnant accès aux apps, aux ventes et aux avis."
+          },
+          {
+            "title": "Fournisseur",
+            "body": "Relevez le Vendor Number dans Paiements et rapports financiers."
+          },
+          {
+            "title": "Réglages",
+            "body": "Ouvrez Connect API Key. Renseignez Issuer ID, Vendor Number, Private Key ID et tout le contenu du fichier .p8."
+          },
+          {
+            "title": "Vérification",
+            "body": "Touchez API test. Après Success, vérifiez l’aperçu et les ventes."
+          }
+        ],
+        "note": "Saisissez la clé privée uniquement dans l’app.",
+        "rows": [
+          {
+            "label": "N° de fournisseur",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "Clé privée",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "Tester la connexion",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "Lire l’aperçu",
+        "intro": "Suivez les ventes et les nouveaux avis.",
+        "steps": [
+          {
+            "title": "Catalogue",
+            "body": "Si une app manque, vérifiez l’équipe et les autorisations."
+          },
+          {
+            "title": "Ventes",
+            "body": "Vérifiez la période et le nombre de jours disponibles."
+          },
+          {
+            "title": "Actualisation",
+            "body": "Les versions et les avis arrivent progressivement."
+          }
+        ],
+        "note": "Actualisez chaque rubrique pour obtenir les dernières données.",
+        "rows": [
+          {
+            "label": "Revenus",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "Unités",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "Avis",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "Apps et versions",
+        "intro": "Comparez la version actuelle et la suivante.",
+        "steps": [
+          {
+            "title": "Choix de l’app",
+            "body": "Vérifiez le nom et le Bundle ID."
+          },
+          {
+            "title": "Plateformes",
+            "body": "Consultez séparément les états de validation pour iOS et macOS."
+          },
+          {
+            "title": "Icônes",
+            "body": "Sans image publique, la priorité va au build publié, puis en examen, puis en préparation et enfin au dernier build valide."
+          }
+        ],
+        "note": "Une icône ne garantit pas la publication.",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · En ligne",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · En ligne",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · En examen",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "Rapports de ventes",
+        "intro": "Comparez les revenus et les unités sur une même période.",
+        "steps": [
+          {
+            "title": "Période",
+            "body": "Sélectionnez 7, 30 ou 90 jours."
+          },
+          {
+            "title": "Indicateurs",
+            "body": "Revenue indique les revenus et Units les unités."
+          },
+          {
+            "title": "Jours manquants",
+            "body": "Utilisez Retry affected days pour récupérer les rapports manquants."
+          }
+        ],
+        "note": "Les jours sans rapport sont exclus du total.",
+        "rows": [
+          {
+            "label": "30 jours",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "Revenus",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "Unités",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "Avis clients",
+        "intro": "Consultez les retours de plusieurs apps.",
+        "steps": [
+          {
+            "title": "Filtres",
+            "body": "Filtrez par app ou réponse, ou cherchez un mot-clé."
+          },
+          {
+            "title": "Historique",
+            "body": "La liste affiche les 200 derniers avis par app au maximum. Ouvrez la fiche pour remonter plus loin."
+          },
+          {
+            "title": "Réponses",
+            "body": "Vérifiez la date et actualisez toutes les apps si nécessaire. Répondez dans App Store Connect."
+          }
+        ],
+        "note": "Seules les réponses publiées apparaissent.",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "Réponse publiée",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "Sans réponse publique",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "Réponse publiée",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "Cache et actualisation",
+        "intro": "Consultez les données enregistrées.",
+        "steps": [
+          {
+            "title": "Hors ligne",
+            "body": "Rouvrez une page déjà consultée et vérifiez sa date."
+          },
+          {
+            "title": "Icônes",
+            "body": "Après 10 minutes, le prochain chargement vérifie le build."
+          },
+          {
+            "title": "Effacer les icônes",
+            "body": "Dans Réglages, ouvrez Caches puis Clear app icon cache. Rouvrez le catalogue en ligne."
+          }
+        ],
+        "note": "Gardez les autres données en cache.",
+        "rows": [
+          {
+            "label": "Cache des icônes",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "Données des apps",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "Effacer les icônes",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  },
+  "de": {
+    "name": "Deutsch",
+    "title": "Handbuch",
+    "caption": "Beispiel mit fiktiven Daten",
+    "pages": [
+      {
+        "id": "manual",
+        "title": "Konto verbinden",
+        "intro": "Halte den Teamschlüssel und die Anbieternummer bereit.",
+        "steps": [
+          {
+            "title": "API-Schlüssel",
+            "body": "Öffne in App Store Connect unter Benutzer und Zugriff die Integrationen. Bitte den Administrator um einen Teamschlüssel für Apps, Verkäufe und Rezensionen."
+          },
+          {
+            "title": "Anbieter",
+            "body": "Suche die Vendor Number unter Zahlungen und Finanzberichte."
+          },
+          {
+            "title": "Einstellungen",
+            "body": "Öffne Connect API Key. Trage Issuer ID, Vendor Number, Private Key ID und den gesamten Inhalt der .p8-Datei ein."
+          },
+          {
+            "title": "Verbindung",
+            "body": "Wähle API test. Prüfe nach Success die Übersicht und die Verkäufe."
+          }
+        ],
+        "note": "Gib den privaten Schlüssel nur in der App ein.",
+        "rows": [
+          {
+            "label": "Anbieternummer",
+            "value": "•••• 42",
+            "highlight": false
+          },
+          {
+            "label": "Privater Schlüssel",
+            "value": "••••••••",
+            "highlight": false
+          },
+          {
+            "label": "Verbindung testen",
+            "value": "✓",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "overview",
+        "title": "Übersicht lesen",
+        "intro": "Prüfe Verkäufe und neue Rezensionen.",
+        "steps": [
+          {
+            "title": "Katalog",
+            "body": "Prüfe bei fehlenden Apps das Team und die Rechte."
+          },
+          {
+            "title": "Verkäufe",
+            "body": "Beachte den Zeitraum und die verfügbaren Tage."
+          },
+          {
+            "title": "Aktualisierung",
+            "body": "Versionen und Rezensionen erscheinen nach und nach."
+          }
+        ],
+        "note": "Aktualisiere den jeweiligen Bereich für aktuelle Daten.",
+        "rows": [
+          {
+            "label": "Umsatz",
+            "value": "$12,480",
+            "highlight": true
+          },
+          {
+            "label": "Einheiten",
+            "value": "1,326",
+            "highlight": false
+          },
+          {
+            "label": "Rezensionen",
+            "value": "★ 4.8",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "apps",
+        "title": "Apps und Versionen",
+        "intro": "Vergleiche die aktuelle und die nächste Version.",
+        "steps": [
+          {
+            "title": "App wählen",
+            "body": "Prüfe Name und Bundle ID."
+          },
+          {
+            "title": "Plattformen",
+            "body": "Prüfe den Status für iOS und macOS getrennt."
+          },
+          {
+            "title": "Symbole",
+            "body": "Fehlt das Store-Bild, sucht die App zuerst nach veröffentlichten Builds, dann nach Builds in Prüfung, Entwürfen und zuletzt dem neuesten gültigen Build."
+          }
+        ],
+        "note": "Ein Symbol belegt keine Veröffentlichung.",
+        "rows": [
+          {
+            "label": "Bluebird · iOS",
+            "value": "2.0 · Verfügbar",
+            "highlight": false
+          },
+          {
+            "label": "Bluebird · macOS",
+            "value": "1.8 · Verfügbar",
+            "highlight": false
+          },
+          {
+            "label": "Trail Log · iOS",
+            "value": "1.3 · In Prüfung",
+            "highlight": true
+          }
+        ]
+      },
+      {
+        "id": "sales",
+        "title": "Verkaufsberichte",
+        "intro": "Vergleiche Umsatz und Einheiten im selben Zeitraum.",
+        "steps": [
+          {
+            "title": "Zeitraum",
+            "body": "Wähle 7, 30 oder 90 Tage."
+          },
+          {
+            "title": "Kennzahl",
+            "body": "Revenue zeigt den Umsatz, Units die Stückzahl."
+          },
+          {
+            "title": "Fehlende Tage",
+            "body": "Wähle Retry affected days, um Berichte erneut abzurufen."
+          }
+        ],
+        "note": "Fehlende Tage zählen nicht zur Summe.",
+        "rows": [
+          {
+            "label": "30 Tage",
+            "value": "28 / 30",
+            "highlight": true
+          },
+          {
+            "label": "Umsatz",
+            "value": "$12,480",
+            "highlight": false
+          },
+          {
+            "label": "Einheiten",
+            "value": "1,326",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "reviews",
+        "title": "Rezensionen",
+        "intro": "Lies Feedback zu mehreren Apps.",
+        "steps": [
+          {
+            "title": "Filter",
+            "body": "Filtere nach App und Antwortstatus oder suche nach Stichworten."
+          },
+          {
+            "title": "Verlauf",
+            "body": "Die Liste zeigt bis zu 200 aktuelle Rezensionen pro App. Ältere findest du in der Detailansicht."
+          },
+          {
+            "title": "Antworten",
+            "body": "Prüfe den Zeitstempel und aktualisiere bei Bedarf alle Apps. Antworte in App Store Connect."
+          }
+        ],
+        "note": "Nur veröffentlichte Antworten sind sichtbar.",
+        "rows": [
+          {
+            "label": "Bluebird",
+            "value": "Antwort veröffentlicht",
+            "highlight": false
+          },
+          {
+            "label": "FocusTimer",
+            "value": "Ohne öffentliche Antwort",
+            "highlight": true
+          },
+          {
+            "label": "Trail Log",
+            "value": "Antwort veröffentlicht",
+            "highlight": false
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "title": "Cache und Aktualisierung",
+        "intro": "Prüfe gespeicherte Daten.",
+        "steps": [
+          {
+            "title": "Offline",
+            "body": "Öffne eine bereits geladene Seite und prüfe das Datum."
+          },
+          {
+            "title": "Symbole",
+            "body": "Nach 10 Minuten wird der Build beim nächsten Laden überprüft."
+          },
+          {
+            "title": "Symbole löschen",
+            "body": "Wähle unter Einstellungen und Caches die Option Clear app icon cache. Öffne den Katalog wieder online."
+          }
+        ],
+        "note": "Den App-Datencache kannst du behalten.",
+        "rows": [
+          {
+            "label": "Symbolcache",
+            "value": "1.5 MB",
+            "highlight": false
+          },
+          {
+            "label": "App-Daten",
+            "value": "32 KB",
+            "highlight": false
+          },
+          {
+            "label": "Symbole löschen",
+            "value": "→ 0 KB",
+            "highlight": true
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -158,6 +158,7 @@ struct CacheView: View {
       .padding()
     }
     .navigationTitle("Caches")
+    .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .cache) } }
     .onAppear {
       updateIconCacheSize()
       updateDataCacheSize()

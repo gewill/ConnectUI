@@ -94,6 +94,8 @@ struct SettingsView: View {
   private var general: some View {
     VStack(alignment: .leading, spacing: 4) {
       Text("General").font(.title2.bold()).padding(.bottom, 6)
+      ManualButton(chapter: .manual, expanded: true)
+      Divider()
       NavigationLink(value: PathManager.Target.connectKeyView) {
         row("Connect API Key", "key.fill")
       }

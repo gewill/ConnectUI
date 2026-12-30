@@ -40,12 +40,15 @@ struct AppView: View {
           } else {
             Text(verbatim: name).font(.headline).lineLimit(1)
           }
-          Picker("App details", selection: $section) {
-            Text("Versions").tag(Section.versions)
-            Text("Customer Reviews").tag(Section.reviews)
+          HStack {
+            Picker("App details", selection: $section) {
+              Text("Versions").tag(Section.versions)
+              Text("Customer Reviews").tag(Section.reviews)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            ManualButton(chapter: section == .reviews ? .reviews : .apps)
           }
-          .pickerStyle(.segmented)
-          .labelsHidden()
         }
         .frame(maxWidth: 720, alignment: .leading)
         .padding(16)

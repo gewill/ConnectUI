@@ -46,6 +46,7 @@
 		BE880EC729A27CA400B9B511 /* CurrencyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EC629A27CA400B9B511 /* CurrencyModel.swift */; };
 		BE8E6EF92A7DE947008860F6 /* SwiftyUserDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6EF82A7DE947008860F6 /* SwiftyUserDefaults.swift */; };
 		BE8E6EFB2A7DEA44008860F6 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6EFA2A7DEA44008860F6 /* SettingsView.swift */; };
+		CC8E6EFB2A7DEA44008860F6 /* ManualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8E6EFA2A7DEA44008860F6 /* ManualView.swift */; };
 		BE8E6EFD2A7DEB43008860F6 /* ConnectKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */; };
 		BE8E6F012A7E098B008860F6 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F002A7E098B008860F6 /* Store.swift */; };
 		F31CCB012A7E098B008860F6 /* OverviewCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31CCB002A7E098B008860F6 /* OverviewCache.swift */; };
@@ -56,6 +57,7 @@
 		BE8E6F0D2A7E3C39008860F6 /* StringExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F0C2A7E3C39008860F6 /* StringExtensions.swift */; };
 		BEB4CCE22A8359FF003D73A3 /* PathManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB4CCE12A8359FF003D73A3 /* PathManager.swift */; };
 		BEB56F272A8BE54D00CA5104 /* licenses.json in Resources */ = {isa = PBXBuildFile; fileRef = BEB56F262A8BE54D00CA5104 /* licenses.json */; };
+		CCB56F272A8BE54D00CA5104 /* Manual.json in Resources */ = {isa = PBXBuildFile; fileRef = CCB56F262A8BE54D00CA5104 /* Manual.json */; };
 		BEB56F292A8BE55F00CA5104 /* OpenSourceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB56F282A8BE55F00CA5104 /* OpenSourceModel.swift */; };
 		BEB56F2B2A8BE56700CA5104 /* ManualEntryLicenses.json in Resources */ = {isa = PBXBuildFile; fileRef = BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */; };
 		BEB56F2E2A8BE68F00CA5104 /* OpenSourceScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB56F2C2A8BE68E00CA5104 /* OpenSourceScene.swift */; };
@@ -129,6 +131,7 @@
 		BE880EC629A27CA400B9B511 /* CurrencyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyModel.swift; sourceTree = "<group>"; };
 		BE8E6EF82A7DE947008860F6 /* SwiftyUserDefaults.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SwiftyUserDefaults.swift; sourceTree = "<group>"; };
 		BE8E6EFA2A7DEA44008860F6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		CC8E6EFA2A7DEA44008860F6 /* ManualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualView.swift; sourceTree = "<group>"; };
 		BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectKeyView.swift; sourceTree = "<group>"; };
 		BE8E6F002A7E098B008860F6 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		F31CCB002A7E098B008860F6 /* OverviewCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewCache.swift; sourceTree = "<group>"; };
@@ -140,6 +143,7 @@
 		BE8E6F0C2A7E3C39008860F6 /* StringExtensions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StringExtensions.swift; sourceTree = "<group>"; };
 		BEB4CCE12A8359FF003D73A3 /* PathManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathManager.swift; sourceTree = "<group>"; };
 		BEB56F262A8BE54D00CA5104 /* licenses.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = licenses.json; sourceTree = "<group>"; };
+		CCB56F262A8BE54D00CA5104 /* Manual.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = Manual.json; sourceTree = "<group>"; };
 		BEB56F282A8BE55F00CA5104 /* OpenSourceModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceModel.swift; sourceTree = "<group>"; };
 		BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = ManualEntryLicenses.json; sourceTree = "<group>"; };
 		BEB56F2C2A8BE68E00CA5104 /* OpenSourceScene.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceScene.swift; sourceTree = "<group>"; };
@@ -207,6 +211,7 @@
 				CA7E10000000000000000003 /* MarbleGlacier.icon */,
 				BE6393E4299CCEBE009FCB70 /* Assets.xcassets */,
 				BEB56F262A8BE54D00CA5104 /* licenses.json */,
+				CCB56F262A8BE54D00CA5104 /* Manual.json */,
 				BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */,
 				BED99F252A7FE34800D0ABF6 /* Localizable.strings */,
 				BE6393FA299CE6AE009FCB70 /* Scene */,
@@ -245,6 +250,7 @@
 				BECD89E629A13A7300979CDB /* ReportView.swift */,
 				BECD89E829A13AAB00979CDB /* ReportViewModel.swift */,
 				BE8E6EFA2A7DEA44008860F6 /* SettingsView.swift */,
+				CC8E6EFA2A7DEA44008860F6 /* ManualView.swift */,
 				BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */,
 				BE8E6F0A2A7E3721008860F6 /* ConnectKeyViewModel.swift */,
 				BE0D0B002A7FF10500F8EA91 /* ChangeLanguageScene.swift */,
@@ -392,6 +398,7 @@
 			files = (
 				BEB56F2B2A8BE56700CA5104 /* ManualEntryLicenses.json in Resources */,
 				BEB56F272A8BE54D00CA5104 /* licenses.json in Resources */,
+				CCB56F272A8BE54D00CA5104 /* Manual.json in Resources */,
 				BE880EC429A27C5C00B9B511 /* currency.json in Resources */,
 				BED99F232A7FE34800D0ABF6 /* Localizable.strings in Resources */,
 				BE6393E9299CCEBE009FCB70 /* Preview Assets.xcassets in Resources */,
@@ -412,6 +419,7 @@
 			files = (
 				BE0EE8A22A837CFF00021034 /* Network.swift in Sources */,
 				BE8E6EFB2A7DEA44008860F6 /* SettingsView.swift in Sources */,
+				CC8E6EFB2A7DEA44008860F6 /* ManualView.swift in Sources */,
 				BE8E6EFD2A7DEB43008860F6 /* ConnectKeyView.swift in Sources */,
 				BE8E6EF92A7DE947008860F6 /* SwiftyUserDefaults.swift in Sources */,
 				BE8E6F012A7E098B008860F6 /* Store.swift in Sources */,
