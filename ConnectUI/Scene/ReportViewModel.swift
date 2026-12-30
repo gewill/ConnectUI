@@ -53,16 +53,59 @@ struct SalesPeriod: Sendable {
     return (periods + free.map(daily)).sorted { $0.days[0] < $1.days[0] }
   }
 
-  func validate(_ rows: [[String: String]]) throws {
+  func validate(_ rows: [SalesRow]) throws {
     guard days.count > 1 else { return }
     func usDate(_ day: String) -> String {
       let parts = day.split(separator: "-")
       return [parts[1], parts[2], parts[0]].joined(separator: "/")
     }
     let first = usDate(days[0]), last = usDate(days[days.count - 1])
-    guard rows.allSatisfy({ $0["Begin Date"] == first && $0["End Date"] == last }) else {
+    guard rows.allSatisfy({ $0.beginDate == first && $0.endDate == last }) else {
       throw ReportFailure.invalidReport
     }
+  }
+}
+
+// Parse and validate numeric columns once, off the main actor. Keep only
+// fields needed for persistence instead of retaining every CSV dictionary.
+struct SalesRow: Sendable {
+  let id, sku, title, productType, currency, beginDate, endDate: String
+  let units: Int
+  let proceeds: Double
+
+  init(_ fields: [String: String]) throws {
+    guard let sku = fields["SKU"], !sku.isEmpty,
+          let id = fields["Apple Identifier"], !id.isEmpty,
+          let units = fields["Units"].flatMap(Int.init),
+          let type = fields["Product Type Identifier"], !type.isEmpty,
+          let proceeds = fields["Developer Proceeds"].flatMap(Double.init), proceeds.isFinite,
+          let currency = fields["Currency of Proceeds"]
+    else { throw ReportFailure.invalidReport }
+    self.id = id
+    self.sku = sku
+    self.units = units
+    self.proceeds = proceeds
+    self.currency = currency
+    productType = type
+    title = fields["Title"] ?? ""
+    beginDate = fields["Begin Date"] ?? ""
+    endDate = fields["End Date"] ?? ""
+  }
+
+  func model(account: String, key: String) -> SaleModel {
+    let row = SaleModel()
+    row.id = id
+    row.sku = sku
+    row.title = title
+    row.productTypeIdentifier = productType
+    row.units = units
+    row.developerProceeds = proceeds
+    row.currencyOfProceeds = currency
+    row.beginDate = beginDate
+    row.endDate = endDate
+    row.connectKeyId = account
+    row.day = key
+    return row
   }
 }
 
@@ -268,7 +311,7 @@ struct ReportCoverage {
     }
   }
 
-  private typealias Batch = (period: SalesPeriod, rows: Result<[[String: String]], ReportFailure>)
+  private typealias Batch = (period: SalesPeriod, rows: Result<[SalesRow], ReportFailure>)
 
   private func download(_ days: [SalesPeriod], using source: SalesSource) async {
     await withTaskGroup(of: Batch.self) { group in
@@ -340,27 +383,19 @@ struct ReportCoverage {
       case .failure(let error):
         for day in result.period.days { state.failures[day] = error }
       case .success(let rows):
-        valid[result.period.key] = rows.map { fields in
-          let row = SaleModel(dic: fields)
-          row.connectKeyId = account
-          row.day = result.period.key
-          return row
-        }
+        valid[result.period.key] = rows.map { $0.model(account: account, key: result.period.key) }
       }
     }
     if !valid.isEmpty {
-      let dates = Array(valid.keys)
-      let replaced = realm.objects(SaleModel.self).where {
-        $0.connectKeyId == account && $0.day.in(dates)
-      }
+      let replaced = valid.keys.map { reportRows($0, account: account) }
       do {
         // These exact days are replaced in summaries below. External writes still invalidate it.
         try realm.write(withoutNotifying: [databaseToken].compactMap { $0 }) {
-          realm.delete(replaced)
+          for matches in replaced { realm.delete(matches) }
           for rows in valid.values { realm.add(rows) }
         }
         for (day, rows) in valid {
-          summaries[day] = summarize(rows)[day]
+          summaries[day] = summarize(rows, date: day)
           for date in periods.first(where: { $0.key == day })?.days ?? [] { state.failures[date] = nil }
         }
       } catch {
@@ -376,27 +411,18 @@ struct ReportCoverage {
     rates.removeAll(keepingCapacity: true)
     let prior = days(previousPeriod: true)
     let priorCandidates = loadedDailyDetail ? [] : SalesPeriod.candidates(prior)
-    let priorKeys = prior + priorCandidates.map(\.key)
-    let cached = realm.objects(SaleModel.self).where {
-      $0.day.in(priorKeys) && $0.connectKeyId == account
-    }
+    let priorRows = cachedReports(prior + priorCandidates.map(\.key), account: account)
     previous = []
-    let priorHits = Set(cached.map(\.day))
-    let priorPlan = SalesPeriod.plan(prior, candidates: priorCandidates, cached: priorHits)
-    if priorPlan.allSatisfy({ priorHits.contains($0.key) }) {
-      previous = points(summarize(cached), periods: priorPlan)
+    let priorPlan = SalesPeriod.plan(prior, candidates: priorCandidates, cached: Set(priorRows.keys))
+    if priorPlan.allSatisfy({ priorRows[$0.key] != nil }) {
+      previous = points(summariesFor(priorPlan, from: priorRows), periods: priorPlan)
     }
     let candidates = loadedDailyDetail ? [] : SalesPeriod.candidates(window)
-    let keys = window + candidates.map(\.key)
-    let current = realm.objects(SaleModel.self).where {
-      $0.day.in(keys) && $0.connectKeyId == account
-    }
+    let current = cachedReports(window + candidates.map(\.key), account: account)
     if !isLoadingPage {
-      let available = Set(current.map(\.day))
-      periods = SalesPeriod.plan(window, candidates: candidates, cached: available)
+      periods = SalesPeriod.plan(window, candidates: candidates, cached: Set(current.keys))
     }
-    let selected = Set(periods.map(\.key))
-    summaries = summarize(current.lazy.filter { selected.contains($0.day) })
+    summaries = summariesFor(periods, from: current)
     publish(ReportCoverage(days: window, failures: failures))
     cacheValid = true
   }
@@ -408,38 +434,50 @@ struct ReportCoverage {
   }
 
   // Never replace a cached day with an empty or malformed response.
-  private nonisolated static func parseReport(_ data: Data) throws -> [[String: String]] {
+  private nonisolated static func parseReport(_ data: Data) throws -> [SalesRow] {
     guard let raw = try? data.gunzipped(), let text = String(data: raw, encoding: .utf8),
-          let csv = try? CSV<Named>(string: text, delimiter: .tab), !csv.rows.isEmpty
+          let csv = try? CSV<Named>(string: text, delimiter: .tab, loadColumns: false), !csv.rows.isEmpty
     else { throw ReportFailure.invalidReport }
 
-    return try csv.rows.map { fields in
-      guard let sku = fields["SKU"], !sku.isEmpty,
-            let id = fields["Apple Identifier"], !id.isEmpty,
-            let units = fields["Units"], Int(units) != nil,
-            let type = fields["Product Type Identifier"], !type.isEmpty,
-            let proceeds = fields["Developer Proceeds"], Double(proceeds)?.isFinite == true,
-            fields["Currency of Proceeds"] != nil
-      else { throw ReportFailure.invalidReport }
-      return fields
-    }
+    return try csv.rows.map(SalesRow.init)
   }
 
-  private func summarize<S: Sequence>(_ rows: S) -> [String: Day] where S.Element == SaleModel {
-    var days: [String: Day] = [:]
+  private func reportRows(_ key: String, account: String) -> Results<SaleModel> {
+    realm.objects(SaleModel.self).where { $0.day == key && $0.connectKeyId == account }
+  }
+
+  // Check indexed keys without materializing every row. Overlapping monthly,
+  // weekly and daily results stay lazy until the planner chooses one set.
+  private func cachedReports(_ keys: [String], account: String) -> [String: Results<SaleModel>] {
+    var hits: [String: Results<SaleModel>] = [:]
+    for key in keys {
+      let rows = reportRows(key, account: account)
+      if !rows.isEmpty { hits[key] = rows }
+    }
+    return hits
+  }
+
+  private func summariesFor(_ plan: [SalesPeriod], from hits: [String: Results<SaleModel>]) -> [String: Day] {
+    var result: [String: Day] = [:]
+    for period in plan {
+      if let rows = hits[period.key] { result[period.key] = summarize(rows, date: period.key) }
+    }
+    return result
+  }
+
+  private func summarize<S: Sequence>(_ rows: S, date: String) -> Day where S.Element == SaleModel {
+    var day = Day(timestamp: .distantPast)
     for row in rows {
-      let date = row.day
       let sku = row.sku
-      if days[date] == nil { days[date] = Day(timestamp: row.baseCreateAt) }
-      days[date]!.timestamp = max(days[date]!.timestamp, row.baseCreateAt)
-      if days[date]!.products[sku] == nil {
-        days[date]!.products[sku] = SaleReportModel(
+      day.timestamp = max(day.timestamp, row.baseCreateAt)
+      if day.products[sku] == nil {
+        day.products[sku] = SaleReportModel(
           id: row.id, title: row.title, productType: row.productType == .iap ? .iap : .saleApp,
           showDateRange: date, update: 0, units: 0, revenue: 0)
       }
-      accumulate(row, into: &days[date]!.products[sku]!)
+      accumulate(row, into: &day.products[sku]!)
     }
-    return days
+    return day
   }
 
   private func publish(_ state: ReportCoverage) {

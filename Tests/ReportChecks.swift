@@ -11,7 +11,54 @@ struct ReportChecks {
     return try Data("\(header)\n1\tDemo\tExample\t1\t\(units)\t2.50\tUSD\n".utf8).gzipped()
   }
 
+  static func checkLocalAggregation() async throws {
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
+                                                   objectTypes: [SaleModel.self, CurrencyModel.self]))
+    let currency = CurrencyModel()
+    currency.code = "EUR"
+    currency.rate = 2
+    try db.write { db.add(currency) }
+    let text = """
+    Apple Identifier\tSKU\tTitle\tProduct Type Identifier\tUnits\tDeveloper Proceeds\tCurrency of Proceeds\tBegin Date\tEnd Date
+    1\talpha\t示例\t1\t3\t4.50\tEUR\t12/28/2025\t12/28/2025
+    1\talpha\t示例\t1\t-1\t4.50\tEUR\t12/28/2025\t12/28/2025
+    1\talpha\t示例\t7\t5\t0\tEUR\t12/28/2025\t12/28/2025
+    2\taddon\tExtra\tIA1\t2\t0.75\tUSD\t12/28/2025\t12/28/2025
+    """
+    var data = try Data(text.utf8).gzipped()
+    var calls = 0
+    func model() -> ReportViewModel {
+      let vm = ReportViewModel(realm: db, source: {
+        SalesSource(accountID: "local") { _ in calls += 1; return data }
+      }, refreshRates: false)
+      vm.reportRange = .day1
+      vm.requestDataIgnoreCaches = false
+      return vm
+    }
+    let initial = model()
+    initial.loadApps()
+    await initial.task?.value
+    let restored = model()
+    restored.loadApps()
+    precondition(restored.task == nil && calls == 1)
+    for vm in [initial, restored] {
+      precondition(vm.totalSaleModel?.revenue == 6 && vm.totalSaleModel?.units == 4)
+      precondition(vm.totalSaleModel?.update == 5 && vm.appActivityBySKU == ["alpha": 7])
+      precondition(vm.dailySaleModels.first?.title == "示例" && vm.dailySaleModels.last?.productType == .iap)
+    }
+    let rows = db.objects(SaleModel.self)
+    precondition(rows.count == 4 && rows.filter("units == -1 AND beginDate == '12/28/2025'").count == 1)
+    data = try Data(text.replacingOccurrences(of: "0.75", with: "NaN").utf8).gzipped()
+    restored.requestDataIgnoreCaches = true
+    restored.loadApps()
+    await restored.task?.value
+    precondition(restored.coverage.failures.values.first == .invalidReport && rows.count == 4)
+    precondition(restored.totalSaleModel?.revenue == 6)
+    print("Refunds, updates, IAP, currency conversion, restored totals and nonfinite input passed")
+  }
+
   static func main() async throws {
+    try await checkLocalAggregation()
     let config = Realm.Configuration(inMemoryIdentifier: UUID().uuidString,
                                      objectTypes: [SaleModel.self, CurrencyModel.self])
     let db = try await Realm(configuration: config)

@@ -7,7 +7,6 @@
 
 import Foundation
 import RealmSwift
-import SwiftyJSON
 
 /// 总计后的报告
 struct SaleReportModel: Identifiable {
@@ -64,26 +63,6 @@ class SaleModel: BaseModel {
   // MARK: - Add by me
   @Persisted(indexed: true) var connectKeyId: String
   @Persisted(indexed: true) var day: String
-
-  init(json: JSON) {
-    id = json["Apple Identifier"].stringValue
-    sku = json["SKU"].stringValue
-    title = json["Title"].stringValue
-    units = json["Units"].intValue
-    developerProceeds = json["Developer Proceeds"].doubleValue
-    currencyOfProceeds = json["Currency of Proceeds"].stringValue
-    beginDate = json["Begin Date"].stringValue
-    endDate = json["End Date"].stringValue
-    productTypeIdentifier = json["Product Type Identifier"].stringValue
-  }
-
-  convenience init(dic: [String: String]) {
-    self.init(json: JSON(dic))
-  }
-
-  override convenience init() {
-    self.init(json: JSON.null)
-  }
 }
 
 extension Double {
