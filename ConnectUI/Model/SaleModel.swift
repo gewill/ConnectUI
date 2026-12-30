@@ -9,8 +9,8 @@ import Foundation
 import RealmSwift
 
 /// 总计后的报告
-struct SaleReportModel: Identifiable {
-  enum ProductType: String {
+struct SaleReportModel: Identifiable, Codable {
+  enum ProductType: String, Codable {
     case saleApp, iap, total
   }
 
@@ -31,18 +31,18 @@ class SaleModel: BaseModel {
     case saleApp, saleBundle, update, redwonload, iap, unknown
   }
 
-  @Persisted var id: String
-  @Persisted var sku: String
-  @Persisted var title: String
+  @Persisted var id: String { didSet { invalidateSummary() } }
+  @Persisted var sku: String { didSet { invalidateSummary() } }
+  @Persisted var title: String { didSet { invalidateSummary() } }
   /// 产品销量。负值表示退款；“CMB-C”表示先前购买 App 的 CMB 抵扣；“0”表示部分退款。
-  @Persisted var units: Int
+  @Persisted var units: Int { didSet { invalidateSummary() } }
   /// 收入
-  @Persisted var developerProceeds: Double
+  @Persisted var developerProceeds: Double { didSet { invalidateSummary() } }
   /// 收入的货币种类
-  @Persisted var currencyOfProceeds: String
+  @Persisted var currencyOfProceeds: String { didSet { invalidateSummary() } }
   @Persisted var beginDate: String
   @Persisted var endDate: String
-  @Persisted var productTypeIdentifier: String
+  @Persisted var productTypeIdentifier: String { didSet { invalidateSummary() } }
 
   var productType: ProductType {
     switch productTypeIdentifier {
@@ -63,6 +63,19 @@ class SaleModel: BaseModel {
   // MARK: - Add by me
   @Persisted(indexed: true) var connectKeyId: String
   @Persisted(indexed: true) var day: String
+
+  // One row per report carries the derived snapshot. Replacing or clearing
+  // its raw rows atomically removes the snapshot as well.
+  @Persisted var reportSummary: Data?
+
+  // Imports replace entire periods. Also cover in-place edits to a managed
+  // row, including an edit to a row that does not carry the snapshot.
+  private func invalidateSummary() {
+    guard let realm else { return }
+    let key = day, account = connectKeyId
+    let rows = realm.objects(SaleModel.self).where { $0.day == key && $0.connectKeyId == account }
+    rows.filter("reportSummary != nil").first?.reportSummary = nil
+  }
 }
 
 extension Double {

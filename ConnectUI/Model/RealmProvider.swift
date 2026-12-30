@@ -4,11 +4,11 @@ import RealmSwift
 
 enum RealmProvider {
   static func configuration(at url: URL) -> Realm.Configuration {
-    // v1.1 used schema 1. Realm adds AppModel and its optional cache fields
-    // automatically. Never replace a database that cannot be migrated.
+    // Schema 3 adds an optional summary to schema 2 sales rows. Existing
+    // rows are backfilled on demand. Never replace an unreadable database.
     Realm.Configuration(
       fileURL: url,
-      schemaVersion: 2,
+      schemaVersion: 3,
       deleteRealmIfMigrationNeeded: false,
       objectTypes: [SaleModel.self, CurrencyModel.self, AppModel.self]
     )

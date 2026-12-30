@@ -54,6 +54,34 @@ struct ReportChecks {
     await restored.task?.value
     precondition(restored.coverage.failures.values.first == .invalidReport && rows.count == 4)
     precondition(restored.totalSaleModel?.revenue == 6)
+    let owner = rows.filter("reportSummary != nil").first!
+    var damaged = owner.reportSummary!
+    // Keep the compressed payload intact but break its checksum.
+    damaged[damaged.count - 8] ^= 1
+    try db.write { owner.reportSummary = damaged }
+    let repaired = model()
+    repaired.loadApps()
+    precondition(repaired.task == nil && repaired.totalSaleModel?.revenue == 6)
+    precondition(owner.reportSummary != nil && owner.reportSummary != damaged)
+    try db.write { currency.rate = 1 }
+    let repriced = model()
+    repriced.loadApps()
+    precondition(repriced.totalSaleModel?.revenue == 10.5 && repriced.task == nil)
+    let addon = rows.filter("sku == 'addon'").first!
+    precondition(addon.reportSummary == nil)
+    try db.write { addon.units = 4 }
+    let edited = model()
+    edited.loadApps()
+    precondition(edited.totalSaleModel?.revenue == 12 && edited.totalSaleModel?.units == 6)
+    try db.write { db.delete(addon) }
+    edited.loadApps()
+    precondition(edited.totalSaleModel?.revenue == 9 && edited.totalSaleModel?.units == 2)
+    precondition(calls == 2)
+    try db.write { db.delete(rows) }
+    edited.loadApps()
+    await edited.task?.value
+    precondition(calls == 3 && edited.totalSaleModel == nil && edited.coverage.partial)
+    print("Damaged summary, rate changes, edited and deleted rows, and cache clearing passed")
     print("Refunds, updates, IAP, currency conversion, restored totals and nonfinite input passed")
   }
 
@@ -187,6 +215,12 @@ struct ReportChecks {
     batch.loadApps()
     await batch.task?.value
     precondition(count == 90 && peak == 4 && batch.totalSaleModel?.units == 270)
+    let snapshots = db.objects(SaleModel.self).filter("connectKeyId == 'batch' AND reportSummary != nil")
+    precondition(snapshots.count == 90)
+    let retainedKey = batch.selectedDays[20]
+    let retained = snapshots.filter("day == %@", retainedKey).first!
+    let originalID = retained.baseUuid
+    let originalData = retained.reportSummary
     precondition(batch.trend.count == 90 && batch.coverage.missing.isEmpty)
     batch.loadApps()
     precondition(batch.task == nil && count == 90)
@@ -195,6 +229,9 @@ struct ReportChecks {
     batch.loadApps()
     await batch.task?.value
     precondition(count == 91 && batch.totalSaleModel?.units == 270)
+    precondition(snapshots.count == 90 && !retained.isInvalidated && retained.baseUuid == originalID)
+    precondition(retained.reportSummary == originalData)
+    print("Incremental repair replaced only the missing day, retaining adjacent summaries")
     throttle = true
     batch.requestDataIgnoreCaches = true
     batch.loadApps()
