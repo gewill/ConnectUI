@@ -5,7 +5,79 @@ import Foundation
 
 @main @MainActor
 struct ReviewChecks {
+  static func checkDiscovery() async throws {
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    var instant = start
+    let apps = [("recent", "A"), ("quiet", "B"), ("empty", "C")]
+    var calls: [String] = []
+    var newReviews = false
+    var pause = false
+    func makeInbox() -> ReviewInbox {
+      ReviewInbox(now: { instant }) { id in
+        ReviewFeed { _ in
+          calls.append(id)
+          if pause { try await Task.sleep(nanoseconds: 20_000_000) }
+          var entries: [CustomerReview] = []
+          if id != "empty" {
+            let age: TimeInterval = id == "recent" ? 90 * 86400 : 91 * 86400
+            entries.append(.init(type: .customerReviews, id: id, attributes: .init(
+              rating: 4, createdDate: start.addingTimeInterval(-age))))
+          }
+          if newReviews {
+            entries.insert(.init(type: .customerReviews, id: id + "-new", attributes: .init(
+              rating: 5, createdDate: start.addingTimeInterval(60))), at: 0)
+          }
+          return CustomerReviewsResponse(data: entries, links: .init(this: id))
+        }
+      }
+    }
+    let overview = makeInbox()
+    let page = makeInbox()
+    let manual = makeInbox()
+    for box in [overview, page, manual] { await box.load(apps) }
+    newReviews = true
+    instant = start.addingTimeInterval(60)
+    calls = []
+    await manual.load(apps, force: true)
+    precondition(calls.count == 3 && manual.items.count == 5)
+    calls = []
+    instant = start.addingTimeInterval(599)
+    await overview.load(apps)
+    precondition(calls.isEmpty && overview.items.count == 2)
+    instant = start.addingTimeInterval(600)
+    await overview.load(apps)
+    precondition(calls == ["recent"] && overview.items.count == 3)
+    precondition(overview.updateRange() == start...instant && overview.updateRange(for: "empty") == start...start)
+    calls = []
+    pause = true
+    let partial = Task { await page.load(apps) }
+    for _ in 0..<100 where calls.isEmpty { try await Task.sleep(nanoseconds: 100_000) }
+    precondition(!calls.isEmpty)
+    await page.load(apps, reviewing: true)
+    await partial.value
+    pause = false
+    precondition(calls.count == 3 && page.items.count == 5 && page.updateRange() == instant...instant)
+    calls = []
+    instant = start.addingTimeInterval(1200)
+    await overview.load(apps)
+    precondition(Set(calls) == ["recent", "quiet"] && overview.items.count == 4)
+    calls = []
+    instant = start.addingTimeInterval(1800)
+    await overview.load(apps)
+    precondition(calls.count == 3 && overview.items.count == 5)
+    calls = []
+    instant = start.addingTimeInterval(2400)
+    await overview.load(apps)
+    precondition(calls.count == 3)
+    overview.invalidate()
+    precondition(overview.updateRange() == nil)
+    print("Discovery at 10/20/30 min, immediate manual refresh, concurrent page entry and promotion passed")
+  }
+
   static func main() async throws {
+    UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
+                                            forName: UserDefaults.argumentDomain)
+    try await checkDiscovery()
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     let first = CustomerReview(type: .customerReviews, id: "first", attributes: .init(
       rating: 5, title: "Searchable", body: "Body", reviewerNickname: "Example",
@@ -85,10 +157,10 @@ struct ReviewChecks {
     instant.addTimeInterval(601)
     failure = 500
     await inbox.load(apps)
-    precondition(calls.count == 18 && inbox.items.count == 2 && inbox.failure != nil)
+    precondition(calls.count == 10 && calls.last == "0" && inbox.items.count == 2 && inbox.failure != nil)
     failure = nil
     await inbox.load(apps)
-    precondition(calls.count == 19 && calls.last == "0" && inbox.failure == nil)
+    precondition(calls.count == 11 && calls.last == "0" && inbox.failure == nil)
     failure = 403
     await inbox.load(apps, force: true)
     precondition(inbox.items.isEmpty && inbox.failure != nil && !inbox.loading)

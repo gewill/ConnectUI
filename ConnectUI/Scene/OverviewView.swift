@@ -134,6 +134,7 @@ struct OverviewView: View {
         Spacer()
         Button("View all") { page = .reviews }.buttonStyle(.plain).foregroundStyle(.indigo)
       }
+      ReviewUpdateTime(inbox: inbox)
       if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
       if inbox.loading || catalog.waitingForSummary { ProgressView() }
       if let error = inbox.failure { Text(error).font(.caption) }

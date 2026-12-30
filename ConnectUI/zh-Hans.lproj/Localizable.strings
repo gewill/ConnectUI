@@ -195,3 +195,6 @@
 "Product ranking" = "产品排行";
 
 "Cached reviews" = "显示缓存评论";
+"Refresh all" = "全部刷新";
+"Updated %@" = "更新于 %@";
+"App updates: %@ – %@" = "各应用更新于 %1$@ 至 %2$@";

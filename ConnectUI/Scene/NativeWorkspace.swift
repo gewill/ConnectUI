@@ -159,6 +159,7 @@ struct NativeWorkspace: View {
 }
 
 private struct InboxLoader: View {
+  @Environment(\.scenePhase) private var phase
   @ObservedObject var catalog: AppsListViewModel
   let inbox: ReviewInbox
   let page: WorkspacePage
@@ -168,13 +169,16 @@ private struct InboxLoader: View {
     Color.clear
       .task(id: apps.map { $0.0 }) {
         guard !catalog.waitingForSummary else { return }
-        await inbox.load(apps)
+        await inbox.load(apps, reviewing: page == .reviews)
       }
       .onChange(of: page) { selected in
         if selected == .reviews || selected == .overview {
-          Task { await inbox.load(catalog.inboxApps) }
+          Task { await inbox.load(catalog.inboxApps, reviewing: selected == .reviews) }
         }
       }
-
+      .onChange(of: phase) { state in
+        guard state == .active, !catalog.waitingForSummary, page == .overview || page == .reviews else { return }
+        Task { await inbox.load(catalog.inboxApps, reviewing: page == .reviews) }
+      }
   }
 }

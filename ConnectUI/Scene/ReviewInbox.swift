@@ -14,8 +14,16 @@ struct InboxItem: Identifiable {
     let refreshed: Date
     var retry: Bool?
 
-    func needsRefresh(at date: Date) -> Bool {
-      retry == true || !(0..<600).contains(date.timeIntervalSince(refreshed))
+    // Classify at the last successful check so crossing the 90-day boundary
+    // cannot postpone an already-due request.
+    var overviewInterval: TimeInterval {
+      guard let newest = entries.lazy.map(\.date).max() else { return 30 * 60 }
+      return refreshed.timeIntervalSince(newest) <= 90 * 86400 ? 10 * 60 : 20 * 60
+    }
+
+    func needsRefresh(at date: Date, reviewing: Bool) -> Bool {
+      let interval = reviewing ? 10 * 60 : overviewInterval
+      return retry == true || !(0..<interval).contains(date.timeIntervalSince(refreshed))
     }
 
     func canDisplay(at date: Date) -> Bool {
@@ -52,19 +60,36 @@ struct InboxItem: Identifiable {
     loading = false
   }
 
-  func load(_ apps: [(String, String)], force: Bool = false) async {
+  // A partial refresh must not imply that every app was just checked.
+  func updateRange(for appID: String = "") -> ClosedRange<Date>? {
+    if !appID.isEmpty {
+      guard let date = cache[appID]?.refreshed else { return nil }
+      return date...date
+    }
+    let dates = cache.values.map(\.refreshed)
+    guard let first = dates.min(), let last = dates.max() else { return nil }
+    return first...last
+  }
+
+  func load(_ apps: [(String, String)], force: Bool = false, reviewing: Bool = false) async {
     guard !Task.isCancelled else { return }
     let ids = Set(apps.map { $0.0 })
-    guard !loading || ids != activeIDs else { return }
+    if loading && ids == activeIDs {
+      // A page change can arrive while the overview is refreshing only a subset.
+      guard reviewing || force else { return }
+      let current = generation
+      for await busy in $loading.values where !busy { break }
+      guard !Task.isCancelled, current == generation, failure == nil else { return }
+    }
     activeIDs = ids
     let token = UUID()
     generation = token
+    defer { if token == generation { loading = false } }
     let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
     if !restored, !apps.isEmpty, !bypass, let disk {
       loading = true
       let stored = await disk.read(.inbox, as: [String: Snapshot].self) ?? [:]
       guard generation == token else { return }
-      loading = false
       guard !Task.isCancelled else { return }
       cache = stored
     }
@@ -79,7 +104,9 @@ struct InboxItem: Identifiable {
     }
     let pending = apps.filter { id, _ in
       guard let snapshot = cache[id] else { return true }
-      return snapshot.needsRefresh(at: instant)
+      return snapshot.needsRefresh(at: instant, reviewing: reviewing)
+    }.sorted {
+      (cache[$0.0]?.overviewInterval ?? 0) < (cache[$1.0]?.overviewInterval ?? 0)
     }
     showingCachedReviews = pending.contains { cache[$0.0] != nil }
     publish(apps)
@@ -89,7 +116,6 @@ struct InboxItem: Identifiable {
       if removed && !cache.isEmpty { await disk?.write(cache, to: .inbox) }
       return
     }
-    defer { if token == generation { loading = false } }
 
     let factory = makeFeed
     await withTaskGroup(of: (String, ReviewFeed).self) { group in
@@ -132,7 +158,7 @@ struct InboxItem: Identifiable {
     }
     guard generation == token, !Task.isCancelled else { return }
     let completed = now()
-    showingCachedReviews = cache.values.contains { $0.needsRefresh(at: completed) }
+    showingCachedReviews = cache.values.contains { $0.needsRefresh(at: completed, reviewing: reviewing) }
     let retained = cache.filter { $0.value.canDisplay(at: completed) }
     await disk?.write(retained, to: .inbox)
   }
@@ -148,6 +174,30 @@ struct InboxItem: Identifiable {
     items = result.sorted { lhs, rhs in
       if lhs.review.date == rhs.review.date { return lhs.id < rhs.id }
       return lhs.review.date > rhs.review.date
+    }
+  }
+}
+
+struct ReviewUpdateTime: View {
+  @ObservedObject var inbox: ReviewInbox
+  var appID = ""
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    if let range = inbox.updateRange(for: appID) {
+      let style = Date.FormatStyle.dateTime.month().day().hour().minute().locale(locale)
+      let first = range.lowerBound.formatted(style)
+      let last = range.upperBound.formatted(style)
+      Group {
+        if first == last {
+          Text("Updated \(first)")
+        } else {
+          Text("App updates: \(first) – \(last)")
+        }
+      }
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .fixedSize(horizontal: false, vertical: true)
     }
   }
 }
@@ -181,9 +231,10 @@ struct InboxView: View {
           }.labelsHidden().pickerStyle(.menu)
           Spacer()
           Button { Task { await inbox.load(catalog.inboxApps, force: true) } } label: {
-            Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
-          }.disabled(inbox.loading)
+            Label("Refresh all", systemImage: "arrow.clockwise").fixedSize(horizontal: false, vertical: true)
+          }.disabled(inbox.loading || catalog.appModels.isEmpty)
         }
+        ReviewUpdateTime(inbox: inbox, appID: appID)
         TextField("Search loaded reviews", text: $filter.search).textFieldStyle(.roundedBorder)
         Picker("Reply status", selection: $filter.replies) {
           Text("All").tag(ReviewFilter.Replies.all)
@@ -195,7 +246,7 @@ struct InboxView: View {
         if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
         if inbox.loading { ProgressView() }
         if let error = inbox.failure {
-          RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps) } }
+          RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps, reviewing: true) } }
         }
         let matches = self.matches
         if matches.isEmpty && !inbox.loading && inbox.failure == nil {
