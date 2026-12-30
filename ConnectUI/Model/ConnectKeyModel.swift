@@ -9,6 +9,8 @@ struct ConnectKeyModel: Codable, DefaultsSerializable, Equatable {
   var privateKey = ""
   var isValid = false
   var nickname: String?
+  // Missing in legacy items. Only an explicit user action may assign this.
+  var cloudID: UUID?
   var displayName: String {
     if let nickname, !nickname.isEmpty { return nickname }
     return vendorNumber.isEmpty ? privateKeyID : vendorNumber
@@ -27,7 +29,7 @@ struct ConnectKeyModel: Codable, DefaultsSerializable, Equatable {
 // Commit the complete local account set and its selection in one Keychain update.
 // Keep the existing service and item to migrate without a second copy of the secret.
 struct AccountBook: Codable, Equatable {
-  enum Failure: Error { case duplicate, missing, damaged }
+  enum Failure: Error { case duplicate, missing, damaged, changeIdentity }
   private(set) var keys: [ConnectKeyModel] = []
   private(set) var selected: String?
   var current: ConnectKeyModel { keys.first { $0.id == selected } ?? ConnectKeyModel() }
@@ -40,7 +42,8 @@ struct AccountBook: Codable, Equatable {
       return Self(keys: [legacy], selected: legacy.id)
     }
     let book = try decoder.decode(Self.self, from: data)
-    guard Set(book.keys.map(\.id)).count == book.keys.count,
+    let links = book.keys.compactMap(\.cloudID)
+    guard Set(links).count == links.count, Set(book.keys.map(\.id)).count == book.keys.count,
           book.keys.isEmpty ? book.selected == nil : book.keys.contains(where: { $0.id == book.selected })
     else { throw Failure.damaged }
     return book
@@ -50,9 +53,17 @@ struct AccountBook: Codable, Equatable {
     guard !keys.contains(where: { $0.id == key.id && $0.id != original }) else { throw Failure.duplicate }
     if let original {
       guard let index = keys.firstIndex(where: { $0.id == original }) else { throw Failure.missing }
-      keys[index] = key
+      if keys[index].cloudID != nil && original != key.id { throw Failure.changeIdentity }
+      var replacement = key
+      replacement.cloudID = keys[index].cloudID
+      keys[index] = replacement
     } else { keys.append(key) }
     selected = key.id
+  }
+
+  mutating func link(_ id: String, to cloudID: UUID?) throws {
+    guard let index = keys.firstIndex(where: { $0.id == id }) else { throw Failure.missing }
+    keys[index].cloudID = cloudID
   }
 
   mutating func select(_ id: String) throws {
@@ -83,8 +94,7 @@ struct CredentialVault {
       kSecAttrService as String: service,
       kSecAttrAccount as String: "active"
     ]
-    // macOS uses the login keychain. Data protection on Mac would also
-    // require a provisioned keychain access group for local development.
+    // Preserve the original Mac login Keychain item. Never query synced rows here.
     #if !os(macOS)
     attributes[kSecUseDataProtectionKeychain as String] = true
     #endif

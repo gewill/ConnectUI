@@ -258,3 +258,15 @@
 "Rate limited" = "Rate limited";
 "Authentication failed" = "Authentication failed";
 "Check failed" = "Check failed";
+"Refresh iCloud Keychain" = "Refresh iCloud Keychain";
+"Matching accounts found. Local credentials were preserved." = "Matching accounts found. Local credentials were preserved.";
+"Checked this device’s Keychain. Other devices may take time to update." = "Checked this device’s Keychain. Other devices may take time to update.";
+"Only on this device" = "Only on this device";
+"iCloud Keychain" = "iCloud Keychain";
+"Sync with iCloud" = "Sync with iCloud";
+"Keep only on this device" = "Keep only on this device";
+"New accounts stay local until you enable sync. Cached data stays on each device." = "New accounts stay local until you enable sync. Cached data stays on each device.";
+"Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings." = "Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings.";
+"Keep a local copy here and remove the synced credentials from your other devices." = "Keep a local copy here and remove the synced credentials from your other devices.";
+"Remove credentials from all synced devices? Cached data will remain." = "Remove credentials from all synced devices? Cached data will remain.";
+"Keep this account local before changing its IDs." = "Keep this account local before changing its IDs.";

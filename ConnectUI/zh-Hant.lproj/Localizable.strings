@@ -258,3 +258,15 @@
 "Rate limited" = "請求受限，請稍後再試";
 "Authentication failed" = "身分驗證失敗";
 "Check failed" = "檢查失敗";
+"Refresh iCloud Keychain" = "重新整理 iCloud 鑰匙圈";
+"Matching accounts found. Local credentials were preserved." = "發現重複帳號，已保留本機憑證。";
+"Checked this device’s Keychain. Other devices may take time to update." = "已檢查本機鑰匙圈。其他裝置可能需要一些時間才能更新。";
+"Only on this device" = "只限此裝置";
+"iCloud Keychain" = "iCloud 鑰匙圈";
+"Sync with iCloud" = "透過 iCloud 同步";
+"Keep only on this device" = "只保留在此裝置";
+"New accounts stay local until you enable sync. Cached data stays on each device." = "新帳號預設只儲存在本機，可個別啟用同步。快取不會同步。";
+"Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings." = "將此帳號和私密金鑰同步到受信任的裝置。請在系統設定中開啟 iCloud「密碼與鑰匙圈」。";
+"Keep a local copy here and remove the synced credentials from your other devices." = "在本機保留副本，並從其他同步裝置移除此帳號的憑證。";
+"Remove credentials from all synced devices? Cached data will remain." = "要從所有同步裝置移除此帳號的憑證嗎？快取資料將保留。";
+"Keep this account local before changing its IDs." = "若要修改識別碼或供應商編號，請先改為只限此裝置。";

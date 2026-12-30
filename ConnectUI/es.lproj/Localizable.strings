@@ -258,3 +258,15 @@
 "Rate limited" = "Límite de solicitudes";
 "Authentication failed" = "Error de autenticación";
 "Check failed" = "Error de comprobación";
+"Refresh iCloud Keychain" = "Actualizar llavero de iCloud";
+"Matching accounts found. Local credentials were preserved." = "Cuentas duplicadas. Se conservaron las credenciales locales.";
+"Checked this device’s Keychain. Other devices may take time to update." = "Llavero local comprobado. Otros dispositivos pueden tardar en actualizarse.";
+"Only on this device" = "Solo en este dispositivo";
+"iCloud Keychain" = "Llavero de iCloud";
+"Sync with iCloud" = "Sincronizar con iCloud";
+"Keep only on this device" = "Mantener solo aquí";
+"New accounts stay local until you enable sync. Cached data stays on each device." = "Las cuentas nuevas son locales hasta activar la sincronización. La caché no se sincroniza.";
+"Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings." = "Sincroniza la cuenta y la clave privada con tus dispositivos de confianza. Activa Contraseñas y Llavero de iCloud en Ajustes.";
+"Keep a local copy here and remove the synced credentials from your other devices." = "Conserva una copia local y elimina las credenciales sincronizadas de otros dispositivos.";
+"Remove credentials from all synced devices? Cached data will remain." = "¿Eliminar las credenciales de todos los dispositivos sincronizados? Se conservará la caché.";
+"Keep this account local before changing its IDs." = "Antes de cambiar los ID, conserva la cuenta solo aquí.";

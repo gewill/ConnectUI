@@ -17,14 +17,74 @@ class Store: ObservableObject {
   private(set) var publicIcons = AppIconCache.scoped(to: "")
   @Published private(set) var clearing = false
 
-  @MainActor func update(_ change: (inout AccountBook) throws -> Void) throws {
-    guard !clearing, !vaultUnavailable, let vault = CredentialVault.current else { throw CredentialVault.Failure.unavailable }
-    var next = book
-    try change(&next)
+  enum SyncState { case idle, reading, checked, conflict, failed }
+  @Published private(set) var syncState = SyncState.idle
+  private var revision = UUID()
+
+  @MainActor private func commit(_ next: AccountBook) throws {
+    guard let vault = CredentialVault.current else { throw CredentialVault.Failure.unavailable }
     try vault.write(next)
+    revision = UUID()
     UserDefaults.standard.removeObject(forKey: UserDefaultsKeys.connectKeyModel.rawValue)
     if next.current == book.current { book = next }
     else { activate(next) }
+  }
+
+  @MainActor func update(_ change: (inout AccountBook) throws -> Void) throws {
+    guard !clearing, !vaultUnavailable else { throw CredentialVault.Failure.unavailable }
+    var next = book
+    try change(&next)
+    for old in book.keys {
+      guard let token = old.cloudID else { continue }
+      let replacement = next.keys.first { $0.id == old.id }
+      guard replacement != old else { continue }
+      guard let sync = AccountSync.current else { throw AccountSync.Failure.unavailable }
+      if let replacement { try sync.replace(old, with: replacement) }
+      else { try sync.delete(token) }
+    }
+    try commit(next)
+  }
+
+  @MainActor func setSync(_ enabled: Bool, for key: ConnectKeyModel) throws {
+    guard !clearing, !vaultUnavailable, book.keys.contains(key), let sync = AccountSync.current else {
+      throw AccountSync.Failure.conflict
+    }
+    var next = book
+    if enabled {
+      guard key.cloudID == nil else { return }
+      let id = try sync.publish(key)
+      try next.link(key.id, to: id)
+      try commit(next)
+    } else if let id = key.cloudID {
+      let state = try sync.snapshot()
+      guard !state.deleted.contains(id), state.records[id] == key else { throw AccountSync.Failure.conflict }
+      // Persist the retained copy before a deletion can arrive via Keychain.
+      try next.link(key.id, to: nil)
+      try commit(next)
+      do { try sync.markDeleted(id) }
+      catch {
+        var retry = next
+        try retry.link(key.id, to: id)
+        try commit(retry)
+        throw error
+      }
+      // Once marked, never relink the retained copy. Refresh retries password removal.
+      try sync.removePassword(id)
+    }
+  }
+
+  @MainActor func refreshAccounts() async {
+    guard !clearing, !vaultUnavailable, syncState != .reading, let sync = AccountSync.current else { return }
+    syncState = .reading
+    let start = revision
+    do {
+      let snapshot = try await Task.detached(priority: .utility) { try sync.snapshot() }.value
+      guard !clearing, start == revision else { syncState = .idle; return }
+      let merged = try snapshot.merge(into: book)
+      if merged.book != book { try commit(merged.book) }
+      for id in snapshot.deleted where snapshot.records[id] != nil { try sync.removePassword(id) }
+      syncState = merged.conflict ? .conflict : .checked
+    } catch { syncState = .failed }
   }
 
   @MainActor func retryRestore() {

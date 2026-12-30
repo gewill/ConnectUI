@@ -258,3 +258,15 @@
 "Rate limited" = "リクエスト制限";
 "Authentication failed" = "認証失敗";
 "Check failed" = "確認失敗";
+"Refresh iCloud Keychain" = "iCloud キーチェーンを更新";
+"Matching accounts found. Local credentials were preserved." = "重複するアカウントがあります。この端末の認証情報を保持しました。";
+"Checked this device’s Keychain. Other devices may take time to update." = "この端末のキーチェーンを確認しました。他の端末への反映には時間がかかる場合があります。";
+"Only on this device" = "この端末のみ";
+"iCloud Keychain" = "iCloud キーチェーン";
+"Sync with iCloud" = "iCloud と同期";
+"Keep only on this device" = "この端末にのみ残す";
+"New accounts stay local until you enable sync. Cached data stays on each device." = "新しいアカウントは同期を有効にするまで端末内に保存されます。キャッシュは同期されません。";
+"Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings." = "このアカウントと秘密鍵を信頼済みの端末に同期します。設定で iCloud の「パスワードとキーチェーン」を有効にしてください。";
+"Keep a local copy here and remove the synced credentials from your other devices." = "この端末にコピーを残し、他の同期端末から認証情報を削除します。";
+"Remove credentials from all synced devices? Cached data will remain." = "同期中の全端末から認証情報を削除しますか？キャッシュは残ります。";
+"Keep this account local before changing its IDs." = "ID の変更前に、この端末のみに残してください。";

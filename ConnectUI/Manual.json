@@ -23,7 +23,7 @@
           },
           {
             "title": "测试连接",
-            "body": "运行 API 测试，逐项查看访问权限，点「保存并启用」。可切换账户，或在「管理」中重命名、编辑和移除账户。"
+            "body": "运行 API 测试，逐项查看访问权限，点「保存并启用」。可切换账户，或在「管理」中重命名、编辑和移除账户。默认仅存本机。在「管理」中可逐个开启 iCloud 钥匙串同步，私钥会同步，缓存留在本机。移除同步账户会影响所有同步设备。"
           }
         ],
         "note": "只在 App 内填写私钥。请勿在网站、邮件或截图中提供私钥。Apple 密钥说明 ↗",
@@ -256,7 +256,7 @@
           },
           {
             "title": "Test the connection",
-            "body": "Run the API test and check each result. Select Save and activate. Switch accounts or use Manage to rename, edit or remove an account."
+            "body": "Run the API test and check each result. Select Save and activate. Switch accounts or use Manage to rename, edit or remove an account. Accounts start local. In Manage, enable iCloud Keychain per account. Private keys sync, caches stay local. Removing a synced account removes it on all synced devices."
           }
         ],
         "note": "Enter your private key only in the app. Keep it out of websites, email and screenshots. Apple API key guide ↗",
@@ -489,7 +489,7 @@
           },
           {
             "title": "測試連線",
-            "body": "執行 API 測試，逐項檢查存取權限，點「儲存並啟用」。可切換帳號，或在「管理」中重新命名、編輯與移除帳號。"
+            "body": "執行 API 測試，逐項檢查存取權限，點「儲存並啟用」。可切換帳號，或在「管理」中重新命名、編輯與移除帳號。預設僅存本機。在「管理」中可逐一開啟 iCloud 鑰匙圈同步，私密金鑰會同步，快取留在本機。移除同步帳號會影響所有同步裝置。"
           }
         ],
         "note": "只在 App 內填寫私鑰。請勿在網站、郵件或截圖中提供私鑰。Apple 金鑰說明 ↗",
@@ -722,7 +722,7 @@
           },
           {
             "title": "接続テスト",
-            "body": "API テストで各結果を確認し「保存して使用」を選びます。アカウントの切り替えや「管理」から名前変更、編集、削除ができます。"
+            "body": "API テストで各結果を確認し「保存して使用」を選びます。アカウントの切り替えや「管理」から名前変更、編集、削除ができます。初期設定はこのデバイスのみです。「管理」でアカウントごとに iCloud キーチェーンを有効にできます。秘密鍵は同期され、キャッシュは端末に残ります。同期中のアカウントを削除すると、すべての同期端末から削除されます。"
           }
         ],
         "note": "秘密鍵はアプリ内でのみ入力してください。",
@@ -955,7 +955,7 @@
           },
           {
             "title": "테스트",
-            "body": "API 테스트 결과를 확인하고 저장 및 활성화를 선택하세요. 계정을 전환하거나 관리에서 이름 변경, 편집, 제거를 할 수 있습니다."
+            "body": "API 테스트 결과를 확인하고 저장 및 활성화를 선택하세요. 계정을 전환하거나 관리에서 이름 변경, 편집, 제거를 할 수 있습니다. 기본적으로 기기에만 저장됩니다. 관리에서 계정별로 iCloud 키체인을 켜면 개인 키가 동기화되고 캐시는 기기에 남습니다. 동기화된 계정을 삭제하면 모든 동기화 기기에서 삭제됩니다."
           }
         ],
         "note": "개인 키는 앱 안에서만 입력하세요.",
@@ -1188,7 +1188,7 @@
           },
           {
             "title": "Comprobación",
-            "body": "Comprueba los resultados de la prueba de API y elige Guardar y activar. Cambia de cuenta o usa Gestionar para renombrar, editar o eliminar una cuenta."
+            "body": "Comprueba los resultados de la prueba de API y elige Guardar y activar. Cambia de cuenta o usa Gestionar para renombrar, editar o eliminar una cuenta. Las cuentas se guardan en el dispositivo. En Gestionar puedes activar el llavero de iCloud por cuenta. Se sincroniza la clave privada, pero la caché es local. Si eliminas una cuenta sincronizada, se elimina de todos los dispositivos sincronizados."
           }
         ],
         "note": "Introduce la clave privada solo en la app.",
@@ -1421,7 +1421,7 @@
           },
           {
             "title": "Vérification",
-            "body": "Vérifiez les résultats du test API et choisissez Enregistrer et activer. Changez de compte ou utilisez Gérer pour renommer, modifier ou retirer un compte."
+            "body": "Vérifiez les résultats du test API et choisissez Enregistrer et activer. Changez de compte ou utilisez Gérer pour renommer, modifier ou retirer un compte. Les comptes restent locaux par défaut. Dans Gérer, activez le trousseau iCloud par compte. La clé privée est synchronisée, le cache reste local. La suppression s’applique à tous les appareils synchronisés."
           }
         ],
         "note": "Saisissez la clé privée uniquement dans l’app.",
@@ -1654,7 +1654,7 @@
           },
           {
             "title": "Verbindung",
-            "body": "API-Testergebnisse prüfen und „Speichern und aktivieren“ wählen. Accounts wechseln oder unter „Verwalten“ umbenennen, bearbeiten oder entfernen."
+            "body": "API-Testergebnisse prüfen und „Speichern und aktivieren“ wählen. Accounts wechseln oder unter „Verwalten“ umbenennen, bearbeiten oder entfernen. Konten bleiben zunächst lokal. Unter „Verwalten“ lässt sich der iCloud-Schlüsselbund pro Konto aktivieren. Private Schlüssel werden synchronisiert, der Cache bleibt lokal. Das Löschen gilt für alle synchronisierten Geräte."
           }
         ],
         "note": "Gib den privaten Schlüssel nur in der App ein.",

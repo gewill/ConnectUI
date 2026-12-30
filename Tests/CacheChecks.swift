@@ -122,6 +122,33 @@ struct CacheChecks {
       precondition(APIAccess.classify(APIProvider.Error.requestFailure(code, nil, nil)) == expected)
     }
     print("Passed legacy Keychain decoding, account selection, rename, duplicate protection and access checks")
+    let tokenA = UUID()
+    var shared = a
+    shared.cloudID = tokenA
+    let remote = AccountSnapshot(records: [tokenA: shared])
+    let local = AccountBook(keys: [b], selected: b.id)
+    let linked = try remote.merge(into: local).book
+    precondition(linked.keys.count == 2 && linked.current == b)
+    let offlineSnapshot = try AccountSnapshot().merge(into: linked)
+    precondition(offlineSnapshot.book == linked)
+    let duplicate = try remote.merge(into: AccountBook(keys: [a], selected: a.id))
+    precondition(duplicate.conflict && duplicate.book.current.cloudID == nil)
+    var stale = shared
+    stale.nickname = "Edited while offline"
+    let deletion = AccountSnapshot(records: [tokenA: stale], deleted: [tokenA])
+    let afterDelete = try deletion.merge(into: linked).book
+    precondition(afterDelete == local)
+    let retained = try deletion.merge(into: duplicate.book).book
+    precondition(retained.current == a)
+    var reissued = shared
+    let nextToken = UUID()
+    reissued.cloudID = nextToken
+    let readded = try AccountSnapshot(records: [tokenA: stale, nextToken: reissued], deleted: [tokenA])
+      .merge(into: afterDelete).book
+    precondition(readded.keys == [b, reissued] && readded.current == b)
+    let conflict = try AccountSnapshot(records: [tokenA: stale, nextToken: reissued]).merge(into: local)
+    precondition(conflict.conflict && conflict.book == local)
+    print("Passed offline mirror, deletion vs stale edit, local-only, re-add and duplicate sync checks")
     let model = ConnectKeyViewModel()
     let token = UUID()
     model.begin(a, session: token)

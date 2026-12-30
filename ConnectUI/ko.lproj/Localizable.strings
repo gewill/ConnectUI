@@ -258,3 +258,15 @@
 "Rate limited" = "요청 제한";
 "Authentication failed" = "인증 실패";
 "Check failed" = "확인 실패";
+"Refresh iCloud Keychain" = "iCloud 키체인 새로 고침";
+"Matching accounts found. Local credentials were preserved." = "중복 계정이 있어 기기의 인증 정보를 유지했습니다.";
+"Checked this device’s Keychain. Other devices may take time to update." = "이 기기의 키체인을 확인했습니다. 다른 기기의 업데이트는 시간이 걸릴 수 있습니다.";
+"Only on this device" = "이 기기에서만";
+"iCloud Keychain" = "iCloud 키체인";
+"Sync with iCloud" = "iCloud와 동기화";
+"Keep only on this device" = "이 기기에만 유지";
+"New accounts stay local until you enable sync. Cached data stays on each device." = "새 계정은 동기화를 켜기 전까지 이 기기에만 저장됩니다. 캐시는 동기화되지 않습니다.";
+"Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings." = "이 계정과 개인 키를 신뢰하는 기기에 동기화합니다. 설정에서 iCloud 암호 및 키체인을 켜세요.";
+"Keep a local copy here and remove the synced credentials from your other devices." = "이 기기에 사본을 유지하고 다른 동기화 기기에서 인증 정보를 제거합니다.";
+"Remove credentials from all synced devices? Cached data will remain." = "모든 동기화 기기에서 인증 정보를 제거할까요? 캐시는 유지됩니다.";
+"Keep this account local before changing its IDs." = "ID를 변경하려면 먼저 이 기기에만 유지하세요.";

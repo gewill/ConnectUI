@@ -10,6 +10,7 @@ import RealmSwift
 
 struct MainView: View {
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.scenePhase) private var phase
   let realm: Realm
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
@@ -29,6 +30,7 @@ struct MainView: View {
           destinationView(for: target).workspaceScale()
         }
     }
+    .task(id: phase) { if phase == .active { await store.refreshAccounts() } }
     .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
     .environment(\.workspaceAccent, accent)
     .environment(\.workspaceTint, accent.tint(in: colorScheme))

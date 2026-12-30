@@ -258,3 +258,15 @@
 "Rate limited" = "Trop de requêtes";
 "Authentication failed" = "Échec de l’authentification";
 "Check failed" = "Échec du test";
+"Refresh iCloud Keychain" = "Actualiser le trousseau iCloud";
+"Matching accounts found. Local credentials were preserved." = "Comptes en double. Identifiants locaux conservés.";
+"Checked this device’s Keychain. Other devices may take time to update." = "Trousseau local vérifié. La mise à jour des autres appareils peut prendre du temps.";
+"Only on this device" = "Sur cet appareil uniquement";
+"iCloud Keychain" = "Trousseau iCloud";
+"Sync with iCloud" = "Synchroniser avec iCloud";
+"Keep only on this device" = "Conserver uniquement ici";
+"New accounts stay local until you enable sync. Cached data stays on each device." = "Les nouveaux comptes restent locaux tant que la synchronisation est désactivée. Le cache reste local.";
+"Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings." = "Synchronisez ce compte et sa clé privée avec vos appareils de confiance. Activez Mots de passe et trousseau iCloud dans les réglages.";
+"Keep a local copy here and remove the synced credentials from your other devices." = "Conservez une copie ici et supprimez les identifiants synchronisés des autres appareils.";
+"Remove credentials from all synced devices? Cached data will remain." = "Supprimer les identifiants sur tous les appareils synchronisés ? Le cache sera conservé.";
+"Keep this account local before changing its IDs." = "Conservez ce compte uniquement ici avant de modifier ses identifiants.";

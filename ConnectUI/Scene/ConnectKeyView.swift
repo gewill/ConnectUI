@@ -7,9 +7,11 @@ struct AccountsView: View {
     let original: String?
   }
   @EnvironmentObject private var store: Store
+  @Environment(\.scenePhase) private var phase
   @State private var editor: Editor?
-  @State private var removing: String?
-  @State private var renaming: String?
+  @State private var changing: ConnectKeyModel?
+  @State private var removing: ConnectKeyModel?
+  @State private var renaming: ConnectKeyModel?
   @State private var name = ""
   @State private var failed = false
 
@@ -20,12 +22,25 @@ struct AccountsView: View {
           Text("Keychain unavailable. Unlock your device and retry.")
           Button("Retry") { store.retryRestore() }
         } else {
+          Button { Task { await store.refreshAccounts() } } label: {
+            Label("Refresh iCloud Keychain", systemImage: "arrow.triangle.2.circlepath")
+              .frame(minHeight: 44)
+          }.disabled(store.syncState == .reading)
+          switch store.syncState {
+          case .failed: Text("Keychain unavailable. Unlock your device and retry.")
+          case .conflict: Text("Matching accounts found. Local credentials were preserved.")
+          case .reading: ProgressView()
+          case .checked: Text("Checked this device’s Keychain. Other devices may take time to update.").font(.caption)
+          case .idle: EmptyView()
+          }
           ForEach(store.book.keys, id: \.id) { key in
             VStack(alignment: .leading, spacing: 10) {
               if key.id == store.book.selected {
                 Label("Active account", systemImage: "checkmark.circle.fill")
                   .foregroundStyle(.tint).font(.subheadline)
               }
+              Label(LocalizedStringKey(key.cloudID == nil ? "Only on this device" : "iCloud Keychain"),
+                    systemImage: key.cloudID == nil ? "lock" : "icloud").font(.caption)
               Text(verbatim: key.displayName).font(.headline)
               Text(verbatim: [key.vendorNumber, key.privateKeyID].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
@@ -38,9 +53,12 @@ struct AccountsView: View {
                 Spacer()
                 Menu {
                   Button("Edit account") { editor = Editor(original: key.id) }
-                  Button("Rename") { name = key.nickname ?? ""; renaming = key.id }
+                  Button("Rename") { name = key.nickname ?? ""; renaming = key }
+                  Button { changing = key } label: {
+                    Text(LocalizedStringKey(key.cloudID == nil ? "Sync with iCloud" : "Keep only on this device"))
+                  }
                   Divider()
-                  Button("Remove account", role: .destructive) { removing = key.id }
+                  Button("Remove account", role: .destructive) { removing = key }
                 } label: {
                   Label("Manage", systemImage: "ellipsis.circle").frame(minHeight: 44)
                 }
@@ -51,12 +69,19 @@ struct AccountsView: View {
           Button { editor = Editor(original: nil) } label: {
             Label("Add account", systemImage: "plus.circle").frame(minHeight: 44)
           }
-          Text("Credentials stay in this device’s Keychain.").font(.callout).foregroundStyle(.secondary)
+          Text("New accounts stay local until you enable sync. Cached data stays on each device.").font(.callout).foregroundStyle(.secondary)
         }
       }.padding().frame(maxWidth: 720).frame(maxWidth: .infinity)
     }
     .disabled(store.clearing)
     .navigationTitle("Accounts")
+    .task(id: phase) {
+      guard phase == .active else { return }
+      while !Task.isCancelled {
+        await store.refreshAccounts()
+        do { try await Task.sleep(nanoseconds: 30_000_000_000) } catch { return }
+      }
+    }
     .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
     .sheet(item: $editor) { item in
       NavigationStack { ConnectKeyView(original: item.original).workspaceScale() }
@@ -65,26 +90,46 @@ struct AccountsView: View {
         #endif
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
-    .alert("Rename", isPresented: showing($renaming), presenting: renaming) { id in
+    .alert("Rename", isPresented: showing($renaming), presenting: renaming) { key in
       TextField("Account name", text: $name)
-      Button("Save") { change { try $0.rename(id, to: name) } }
+      Button("Save") {
+        change {
+          guard $0.keys.contains(key) else { throw AccountSync.Failure.conflict }
+          try $0.rename(key.id, to: name)
+        }
+      }
       Button("Cancel", role: .cancel) {}
     }
-    .alert("Remove account", isPresented: showing($removing), presenting: removing) { id in
-      Button("Remove account", role: .destructive) { change { try $0.remove(id) } }
+    .alert("iCloud Keychain", isPresented: showing($changing), presenting: changing) { key in
+      Button {
+        do { try store.setSync(key.cloudID == nil, for: key) }
+        catch { failed = true }
+      } label: { Text(LocalizedStringKey(key.cloudID == nil ? "Sync with iCloud" : "Keep only on this device")) }
       Button("Cancel", role: .cancel) {}
-    } message: { id in
-      let key = store.book.keys.first { $0.id == id }
-      Text(verbatim: [key?.nickname, key?.vendorNumber, key?.privateKeyID, key?.issuerID]
-        .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") + "\n")
-        + Text("Removes local credentials only. Clear cached data separately before removal.")
+    } message: { key in
+      Text(verbatim: key.displayName + "\n") + (key.cloudID == nil
+        ? Text("Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings.")
+        : Text("Keep a local copy here and remove the synced credentials from your other devices."))
+    }
+    .alert("Remove account", isPresented: showing($removing), presenting: removing) { key in
+      Button("Remove account", role: .destructive) {
+        change {
+          guard $0.keys.contains(key) else { throw AccountBook.Failure.missing }
+          try $0.remove(key.id)
+        }
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: { key in
+      Text(verbatim: key.displayName + " · " + key.privateKeyID + "\n") + (key.cloudID == nil
+        ? Text("Removes local credentials only. Clear cached data separately before removal.")
+        : Text("Remove credentials from all synced devices? Cached data will remain."))
     }
     .alert("Could not update accounts. Try again.", isPresented: $failed) {
       Button("Done", role: .cancel) {}
     }
   }
 
-  private func showing(_ id: Binding<String?>) -> Binding<Bool> {
+  private func showing<T>(_ id: Binding<T?>) -> Binding<Bool> {
     Binding(get: { id.wrappedValue != nil }, set: { if !$0 { id.wrappedValue = nil } })
   }
 
@@ -114,9 +159,10 @@ struct ConnectKeyView: View {
       } else {
         Section {
           field("Account name", Binding(get: { model.draft.nickname ?? "" }, set: { model.draft.nickname = $0 }))
-          field("Issuer ID", $model.draft.issuerID)
-          field("Vendor number (required for sales)", $model.draft.vendorNumber)
-          field("Private Key ID", $model.draft.privateKeyID)
+          if saved.cloudID != nil { Text("Keep this account local before changing its IDs.").font(.caption) }
+          field("Issuer ID", $model.draft.issuerID).disabled(saved.cloudID != nil)
+          field("Vendor number (required for sales)", $model.draft.vendorNumber).disabled(saved.cloudID != nil)
+          field("Private Key ID", $model.draft.privateKeyID).disabled(saved.cloudID != nil)
           VStack(alignment: .leading, spacing: 8) {
             Text("Private Key").bold()
             SecureField("Private Key", text: $model.draft.privateKey)
@@ -167,6 +213,7 @@ struct ConnectKeyView: View {
     .navigationTitle("Connect API Key")
     .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
     .onAppear { model.begin(saved, session: store.sessionID) }
+    .onChange(of: saved) { _ in if original != nil { dismiss() } }
     .onChange(of: store.sessionID) { _ in dismiss() }
     .onDisappear { model.invalidate() }
     .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in

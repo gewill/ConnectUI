@@ -258,3 +258,15 @@
 "Rate limited" = "请求受限，请稍后重试";
 "Authentication failed" = "身份验证失败";
 "Check failed" = "检查失败";
+"Refresh iCloud Keychain" = "刷新 iCloud 钥匙串";
+"Matching accounts found. Local credentials were preserved." = "发现重复账户，已保留本机凭据。";
+"Checked this device’s Keychain. Other devices may take time to update." = "已检查本机钥匙串。其他设备可能需要一些时间才能更新。";
+"Only on this device" = "仅本机";
+"iCloud Keychain" = "iCloud 钥匙串";
+"Sync with iCloud" = "通过 iCloud 同步";
+"Keep only on this device" = "仅保留在本机";
+"New accounts stay local until you enable sync. Cached data stays on each device." = "新账户默认仅保存在本机，可单独开启同步。缓存不会同步。";
+"Sync this account and its private key to your trusted devices. Turn on iCloud Passwords & Keychain in system settings." = "将此账户和私钥同步至受信任的设备。请在系统设置中开启 iCloud「密码与钥匙串」。";
+"Keep a local copy here and remove the synced credentials from your other devices." = "在本机保留副本，并从其他同步设备移除此账户的凭据。";
+"Remove credentials from all synced devices? Cached data will remain." = "从所有同步设备移除此账户的凭据？缓存数据会保留。";
+"Keep this account local before changing its IDs." = "如需修改标识或供应商编号，请先将账户改为仅本机。";
