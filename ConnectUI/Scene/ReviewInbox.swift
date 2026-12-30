@@ -7,14 +7,24 @@ struct InboxItem: Identifiable {
   var id: String { appID + "/" + review.id }
 }
 
-// The full per-app feed stays in memory. Restore only fresh, authenticated inbox snapshots.
+// The full per-app feed stays in memory. Use authenticated snapshots for up to a day while refreshing.
 @MainActor final class ReviewInbox: ObservableObject {
   private struct Snapshot: Codable {
     let entries: [ReviewEntry]
     let refreshed: Date
+    var retry: Bool?
+
+    func needsRefresh(at date: Date) -> Bool {
+      retry == true || !(0..<600).contains(date.timeIntervalSince(refreshed))
+    }
+
+    func canDisplay(at date: Date) -> Bool {
+      (0..<86400).contains(date.timeIntervalSince(refreshed))
+    }
   }
 
   @Published private(set) var items: [InboxItem] = []
+  @Published private(set) var showingCachedReviews = false
   @Published private(set) var loading = false
   @Published private(set) var failure: LocalizedStringKey?
   private var cache: [String: Snapshot] = [:]
@@ -38,6 +48,7 @@ struct InboxItem: Identifiable {
     disk?.remove(.inbox)
     cache.removeAll()
     items = []
+    showingCachedReviews = false
     loading = false
   }
 
@@ -55,22 +66,22 @@ struct InboxItem: Identifiable {
       guard generation == token else { return }
       loading = false
       guard !Task.isCancelled else { return }
-      let instant = now()
-      cache = stored.filter { (0..<600).contains(instant.timeIntervalSince($0.value.refreshed)) }
-      if cache.count != stored.count { disk.remove(.inbox) }
+      cache = stored
     }
     if !apps.isEmpty { restored = true }
-    let removed = !Set(cache.keys).isSubset(of: ids)
-    cache = cache.filter { ids.contains($0.key) }
+    let instant = now()
+    let previousCount = cache.count
+    cache = cache.filter { ids.contains($0.key) && $0.value.canDisplay(at: instant) }
+    let removed = cache.count != previousCount
     if removed || bypass { disk?.remove(.inbox) }
     if bypass {
-      cache = cache.mapValues { Snapshot(entries: $0.entries, refreshed: .distantPast) }
+      for id in cache.keys { cache[id]?.retry = true }
     }
-    let instant = now()
     let pending = apps.filter { id, _ in
       guard let snapshot = cache[id] else { return true }
-      return !(0..<600).contains(instant.timeIntervalSince(snapshot.refreshed))
+      return snapshot.needsRefresh(at: instant)
     }
+    showingCachedReviews = pending.contains { cache[$0.0] != nil }
     publish(apps)
     failure = nil
     loading = !pending.isEmpty
@@ -106,7 +117,7 @@ struct InboxItem: Identifiable {
           }
           throttled = throttled || feed.throttled
           // Keep the last good result visible but retry it on the next load.
-          if let old = cache[id] { cache[id] = Snapshot(entries: old.entries, refreshed: .distantPast) }
+          cache[id]?.retry = true
         } else if feed.loaded {
           cache[id] = Snapshot(entries: feed.entries, refreshed: now())
           changed += 1
@@ -121,8 +132,9 @@ struct InboxItem: Identifiable {
     }
     guard generation == token, !Task.isCancelled else { return }
     let completed = now()
-    let fresh = cache.filter { (0..<600).contains(completed.timeIntervalSince($0.value.refreshed)) }
-    await disk?.write(fresh, to: .inbox)
+    showingCachedReviews = cache.values.contains { $0.needsRefresh(at: completed) }
+    let retained = cache.filter { $0.value.canDisplay(at: completed) }
+    await disk?.write(retained, to: .inbox)
   }
 
   private func publish(_ apps: [(String, String)]) {
@@ -180,6 +192,7 @@ struct InboxView: View {
         }.pickerStyle(.segmented).labelsHidden()
         Text("Up to 200 latest reviews per app. Open an app for full history.")
           .font(.caption).foregroundStyle(.secondary)
+        if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
         if inbox.loading { ProgressView() }
         if let error = inbox.failure {
           RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps) } }

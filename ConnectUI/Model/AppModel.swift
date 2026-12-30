@@ -60,12 +60,14 @@ class AppModel: BaseModel {
 
   func saveVersions(_ versions: PlatformVersions) throws {
     guard let realm, !isInvalidated else { return }
-    let snapshot = try JSONEncoder().encode(versions)
-    try realm.write {
-      versionSnapshot = snapshot
-      for platform in PlatformType.allCases {
-        setVersion(versions[platform]?.liveVersion ?? "", for: platform)
-      }
+    try realm.write { try applyVersions(versions) }
+  }
+
+  // The caller owns the Realm write so a directory page can commit as one unit.
+  func applyVersions(_ versions: PlatformVersions) throws {
+    versionSnapshot = try JSONEncoder().encode(versions)
+    for platform in PlatformType.allCases {
+      setVersion(versions[platform]?.liveVersion ?? "", for: platform)
     }
   }
 

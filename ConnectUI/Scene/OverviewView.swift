@@ -93,6 +93,7 @@ struct OverviewView: View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
         Text("Apps").font(.title2.bold())
+        if catalog.isLoading && !catalog.appModels.isEmpty { ProgressView().controlSize(.small) }
         Spacer()
         Button("View all") { page = .apps }.buttonStyle(.plain).foregroundStyle(.indigo)
       }
@@ -133,6 +134,7 @@ struct OverviewView: View {
         Spacer()
         Button("View all") { page = .reviews }.buttonStyle(.plain).foregroundStyle(.indigo)
       }
+      if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
       if inbox.loading || catalog.waitingForSummary { ProgressView() }
       if let error = inbox.failure { Text(error).font(.caption) }
       else if !catalog.waitingForSummary && !inbox.loading && inbox.items.isEmpty { Text("No customer reviews yet.").foregroundStyle(.secondary) }

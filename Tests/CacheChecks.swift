@@ -88,10 +88,12 @@ struct CacheChecks {
       rating: 5, body: "Never save this in plaintext", createdDate: clock))
     var reads = 0
     var denied = false
+    var offline = false
     func inbox() -> ReviewInbox {
       ReviewInbox(disk: disk(), now: { clock }) { id in
         ReviewFeed { _ in
           reads += 1
+          if offline { throw URLError(.notConnectedToInternet) }
           if denied { throw APIProvider.Error.requestFailure(403, nil, nil) }
           return CustomerReviewsResponse(data: [sample], links: .init(this: id))
         }
@@ -125,8 +127,22 @@ struct CacheChecks {
     await inbox().load(names)
     precondition(reads == 2)
     clock.addTimeInterval(600)
-    await inbox().load(names)
-    precondition(reads == 3)
+    offline = true
+    let expired = inbox()
+    await expired.load(names)
+    precondition(reads == 3 && expired.showingCachedReviews && expired.failure != nil)
+    precondition(expired.items.count == 1)
+    let offlineRestart = inbox()
+    await offlineRestart.load(names)
+    precondition(offlineRestart.items.count == 1 && reads == 4)
+    clock.addTimeInterval(86400 - 600)
+    let tooOld = inbox()
+    await tooOld.load(names)
+    precondition(tooOld.items.isEmpty && reads == 5)
+    offline = false
+    await tooOld.load(names)
+    precondition(tooOld.items.count == 1 && !tooOld.showingCachedReviews && reads == 6)
+    print("Expired display, offline restart, 24-hour cutoff and recovery passed")
     denied = true
     await restored.load(names, force: true)
     precondition(restored.items.isEmpty && !FileManager.default.fileExists(atPath: url.path))

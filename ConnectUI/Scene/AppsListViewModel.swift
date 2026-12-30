@@ -4,9 +4,42 @@ import SwiftUI
 
 typealias CatalogApp = AppStoreConnect_Swift_SDK.App
 
+struct CatalogBatch {
+  static let limit = 50
+  var apps: [CatalogApp] = []
+  var versions: [String: PlatformVersions] = [:]
+
+  mutating func append(_ page: AppsResponse) {
+    apps.append(contentsOf: page.data)
+    var included: [String: AppStoreVersion] = [:]
+    for item in page.included ?? [] {
+      if case .appStoreVersion(let version) = item { included[version.id] = version }
+    }
+    for app in page.data {
+      guard let relationship = app.relationships?.appStoreVersions,
+            let paging = relationship.meta?.paging, let ids = relationship.data?.map(\.id),
+            Self.complete(ids, paging: paging, included: included) else { continue }
+      versions[app.id] = ids.compactMap { included[$0] }.getVersionsByPlatform()
+    }
+  }
+
+  static func complete(_ ids: [String], paging: PagingInformation.Paging,
+                       included: [String: AppStoreVersion]) -> Bool {
+    // ASC can report total == limit even when the relationship is truncated.
+    guard ids.count < min(limit, paging.limit), paging.nextCursor == nil,
+          paging.total == ids.count, Set(ids).count == ids.count else { return false }
+    return ids.allSatisfy { id in
+      guard let attributes = included[id]?.attributes else { return false }
+      return attributes.platform != nil && attributes.versionString?.isEmpty == false &&
+        (attributes.appStoreState != nil || attributes.appVersionState != nil)
+    }
+  }
+}
+
 struct AppCatalog {
   var apps: () async throws -> [CatalogApp]
   var versions: (String) async throws -> PlatformVersions
+  var batch: (([String]?) async throws -> CatalogBatch)? = nil
 
   static func live(_ provider: APIProvider) -> Self {
     Self(apps: {
@@ -19,7 +52,17 @@ struct AppCatalog {
       }
       try Task.checkCancellation()
       return apps
-    }, versions: provider.versions(for:))
+    }, versions: provider.versions(for:), batch: { ids in
+      let request = APIEndpoint.v1.apps.get(parameters: .init(
+        filterID: ids, sort: [.bundleID], fieldsApps: [.name, .bundleID, .sku, .appStoreVersions],
+        fieldsAppStoreVersions: [.platform, .versionString, .appStoreState, .appVersionState],
+        limit: 50, include: [.appStoreVersions], limitAppStoreVersions: CatalogBatch.limit
+      ))
+      var result = CatalogBatch()
+      for try await page in provider.paged(request) { result.append(page) }
+      try Task.checkCancellation()
+      return result
+    })
   }
 }
 
@@ -46,7 +89,7 @@ final class CatalogFreshness {
     guard !restored, let disk else { return }
     let token = revision
     guard let record = await disk.read(.catalog, as: Record.self), token == revision,
-          record.accountID == account, valid(record.directoryDate, at: now) else { return }
+          record.accountID == account, record.directoryDate <= now else { return }
     restored = true
     accountID = account
     membership = record.membership
@@ -155,11 +198,25 @@ final class CatalogFreshness {
       let ids = Set(appModels.map(\.appId))
       var fetched: [CatalogApp] = []
       var refreshed = false
+      var bundled: [String: PlatformVersions] = [:]
+      if !ids.isEmpty { loadIcons() }
       if bypass || freshness.accountID != accountID || freshness.membership != ids ||
           !freshness.valid(freshness.directoryDate, at: instant) {
         if bypass || freshness.accountID != accountID { freshness.reset() }
         freshness.directoryDate = nil
-        fetched = try await catalog.apps()
+        if let batch = catalog.batch, !ids.isEmpty {
+          do {
+            let result = try await batch(nil)
+            fetched = result.apps
+            bundled = result.versions
+          } catch {
+            guard ReportFailure.classify(error) == .request(400) else { throw error }
+            fetched = try await catalog.apps()
+          }
+        } else {
+          // Keep the cold first screen independent of the larger version payload.
+          fetched = try await catalog.apps()
+        }
         try Task.checkCancellation()
         try saveApps(fetched)
         refreshed = true
@@ -180,9 +237,24 @@ final class CatalogFreshness {
         return nil
       }
       for id in pending { freshness.versionDates[id] = nil }
-      loadIcons()
+      if ids.isEmpty || ids != freshness.membership { loadIcons() }
+      if let batch = catalog.batch, pending.count > 1, !refreshed || ids.isEmpty {
+        for offset in stride(from: 0, to: pending.count, by: 50) {
+          let chunk = Array(pending[offset..<min(offset + 50, pending.count)])
+          do {
+            let result = try await batch(chunk)
+            bundled.merge(result.versions) { _, newer in newer }
+          } catch {
+            guard ReportFailure.classify(error) == .request(400) else { throw error }
+            break
+          }
+          try Task.checkCancellation()
+        }
+      }
+      let fallback = pending.filter { bundled[$0] == nil }
+      try applyBatch(bundled, pending: pending)
       await withTaskGroup(of: Void.self) { group in
-        for (index, id) in pending.enumerated() {
+        for (index, id) in fallback.enumerated() {
           if index >= 8 { await group.next() }
           guard !Task.isCancelled else { break }
           group.addTask(priority: .utility) { await self.refreshVersions(id, using: catalog) }
@@ -195,12 +267,29 @@ final class CatalogFreshness {
       if !Task.isCancelled {
         if ReportFailure.classify(error) == .credentials, freshness === Store.shared.catalogFreshness {
           Store.shared.clearOverviewCache()
-        } else if !appModels.isEmpty {
-          loadIcons()
         }
         loadError = "Could not refresh apps. Check your connection and API key, then retry."
       }
     }
+  }
+
+  private func applyBatch(_ bundled: [String: PlatformVersions], pending: [String]) throws {
+    guard !bundled.isEmpty else { return }
+    var changes: [(AppModel, PlatformVersions)] = []
+    var accepted: [String: PlatformVersions] = [:]
+    for id in pending {
+      guard let details = bundled[id], let model = cachedApp(id) else { continue }
+      if model.cachedVersions != details { changes.append((model, details)) }
+      accepted[id] = details
+    }
+    if !changes.isEmpty {
+      try realm.write {
+        for (model, details) in changes { try model.applyVersions(details) }
+      }
+      versionDetails.merge(accepted) { _, updated in updated }
+    }
+    let timestamp = now()
+    for id in accepted.keys { freshness.versionDates[id] = timestamp }
   }
 
   // Only reconcile membership after every page succeeds. Keep old snapshots
@@ -214,9 +303,13 @@ final class CatalogFreshness {
       for app in apps {
         let existing = realm.object(ofType: AppModel.self, forPrimaryKey: app.id)
         if let model = existing, model.accountID == accountID {
-          model.name = app.attributes?.name ?? model.name
-          model.bundleID = app.attributes?.bundleID ?? model.bundleID
-          model.sku = app.attributes?.sku ?? model.sku
+          let name = app.attributes?.name ?? model.name
+          let bundle = app.attributes?.bundleID ?? model.bundleID
+          let sku = app.attributes?.sku ?? model.sku
+          if !model.isArchived && model.name == name && model.bundleID == bundle && model.sku == sku { continue }
+          model.name = name
+          model.bundleID = bundle
+          model.sku = sku
           model.isArchived = false
           model.timestamp = Date()
         } else {
@@ -233,13 +326,19 @@ final class CatalogFreshness {
     do {
       let details = try await catalog.versions(id)
       try Task.checkCancellation()
-      guard let model = cachedApp(id) else { return }
-      try model.saveVersions(details)
-      freshness.versionDates[id] = now()
-      versionDetails[id] = details
+      try storeVersions(details, for: id)
     } catch {
       if !Task.isCancelled { loadError = "Some version information could not be updated." }
     }
+  }
+
+  private func storeVersions(_ details: PlatformVersions, for id: String) throws {
+    guard let model = cachedApp(id) else { return }
+    if model.cachedVersions != details {
+      try model.saveVersions(details)
+      versionDetails[id] = details
+    }
+    freshness.versionDates[id] = now()
   }
 
   private func cachedApp(_ id: String) -> AppModel? {

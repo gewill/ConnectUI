@@ -77,6 +77,15 @@ struct CatalogChecks {
       version("1.8", .rejected), version("3.0", .removedFromSale),
       version("4.0", .inReview, .macOs), version("2.1", .readyForSale, .tvOs),
     ]
+    let included = Dictionary(uniqueKeysWithValues: input.map { ($0.id, $0) })
+    let one = PagingInformation.Paging(total: 1, limit: 50)
+    precondition(CatalogBatch.complete(["1.9"], paging: one, included: included))
+    precondition(!CatalogBatch.complete(["absent"], paging: one, included: included))
+    precondition(!CatalogBatch.complete(["1.9"], paging: .init(total: 2, limit: 50), included: included))
+    precondition(!CatalogBatch.complete(["1.9"], paging: .init(total: 1, limit: 50, nextCursor: "next"), included: included))
+    let capped = (0..<50).map { version(String($0), .readyForSale) }
+    precondition(!CatalogBatch.complete(capped.map(\.id), paging: .init(total: 50, limit: 50),
+                                        included: Dictionary(uniqueKeysWithValues: capped.map { ($0.id, $0) })))
     let expected = input.getVersionsByPlatform()
     precondition(expected == Array(input.reversed()).getVersionsByPlatform())
     precondition(expected[.iOS] == .init(liveVersion: "1.10", upcomingVersion: "1.11", stateKey: "preparing_for_submit"))
@@ -167,6 +176,25 @@ struct CatalogChecks {
     try db.write { db.delete(warm.appModels) }
     await reopen().loadApps(using: counted)
     precondition(calls == 4 && requests.count == 10)
+    var batches = 0
+    var fallback: [String] = []
+    let mixed = AppCatalog(apps: { fatalError("Expected directory with relationships") }, versions: { id in
+      fallback.append(id)
+      return [:]
+    }, batch: { ids in
+      precondition(ids == nil)
+      batches += 1
+      return CatalogBatch(apps: [app, second], versions: ["42": expected])
+    })
+    let mixedVM = reopen()
+    await mixedVM.loadApps(using: mixed, force: true)
+    await mixedVM.loadApps(using: mixed)
+    precondition(batches == 1 && fallback == ["43"] && mixedVM.versionDetails["42"] == expected)
+    var limited = mixed
+    limited.batch = { _ in throw ReportFailure.request(429) }
+    await mixedVM.loadApps(using: limited, force: true)
+    precondition(fallback == ["43"] && mixedVM.loadError != nil && mixedVM.versionDetails["42"] == expected)
+    print("Batch cap, incomplete results, targeted fallback and rate limiting passed")
     let replacement = AppsListViewModel(realm: db, accountID: "first", freshness: CatalogFreshness())
     await replacement.loadApps(using: counted)
     precondition(calls == 5 && requests.count == 12)
