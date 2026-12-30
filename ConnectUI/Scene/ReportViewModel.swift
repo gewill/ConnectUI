@@ -6,176 +6,212 @@ import SwiftCSV
 import SwiftUI
 import SwiftyJSON
 
+struct SalesSource {
+  let accountID: String
+  let fetch: @MainActor (String) async throws -> Data
+
+  static func current() -> SalesSource? {
+    let key = store.connectKeyModel
+    guard key.isValid else { return nil }
+    let api = provider
+    let vendor = key.vendorNumber
+    return SalesSource(accountID: key.id) { day in
+      guard let api else { throw ReportFailure.credentials }
+      let request = APIEndpoint.v1.salesReports.get(parameters: .init(
+        filterVendorNumber: [vendor],
+        filterReportType: [.sales], filterReportSubType: [.summary],
+        filterFrequency: [.daily], filterReportDate: [day]
+      ))
+      return try await api.request(request)
+    }
+  }
+}
+
+enum ReportFailure: Error, Equatable {
+  case offline, network, credentials, unavailable, invalidReport, storage, request(Int), other
+
+  static func classify(_ error: Error) -> Self {
+    if let failure = error as? Self { return failure }
+    if let apiError = error as? APIProvider.Error {
+      switch apiError {
+      case .requestExecutorError(let underlying): return classify(underlying)
+      case .requestFailure(let code, _, _):
+        switch code {
+        case 401, 403: return .credentials
+        case 404: return .unavailable
+        default: return .request(code)
+        }
+      default: return .other
+      }
+    }
+    if let urlError = error as? URLError {
+      return urlError.code == .notConnectedToInternet ? .offline : .network
+    }
+    return .other
+  }
+}
+
+struct ReportCoverage {
+  var days: [String] = []
+  var available: [String: Date] = [:]
+  var failures: [String: ReportFailure] = [:]
+
+  var missing: [String] { days.filter { available[$0] == nil } }
+  var affected: [String] { days.filter { available[$0] == nil || failures[$0] != nil } }
+  var partial: Bool { available.count < days.count }
+}
+
 @MainActor final class ReportViewModel: ObservableObject {
   @Published var totalSaleModel: SaleReportModel?
   @Published var dailySaleModels: [SaleReportModel] = []
+  @Published private(set) var coverage = ReportCoverage()
+  @Published private(set) var isLoadingPage = false
+
   @AppStorage(UserDefaultsKeys.selectedDate.rawValue) var selectedDate: Date = Date.now.addingTimeInterval(Date.oneDayInSeconds * -2)
-  
-  @Published var errorMessage: String = ""
-  @Published var showToast = false
-  @Published var isLoadingPage = false
-  
   @AppStorage(UserDefaultsKeys.reportRange.rawValue) var reportRange: ReportRange = .day1
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) var requestDataIgnoreCaches: Bool = false
   @AppStorage(UserDefaultsKeys.lastCheckRatesDate.rawValue) var lastCheckRatesDate: TimeInterval = Date().yesterday.unixTimestamp
-  
-  var filterReportDate: [Date] {
+
+  var selectedDays: [String] {
+    let calendar = Calendar(identifier: .gregorian)
+    let end = selectedDate
+    let count: Int
     switch reportRange {
-    case .day1:
-      return (0 ... 0)
-        .map { selectedDate.addingTimeInterval(Date.oneDayInSeconds * Double($0)) }
-    case .day7:
-      return (-6 ... 0)
-        .map { selectedDate.addingTimeInterval(Date.oneDayInSeconds * Double($0)) }
-    case .day30:
-      return (-29 ... 0)
-        .map { selectedDate.addingTimeInterval(Date.oneDayInSeconds * Double($0)) }
-    case .thisMonth:
-      let day = -(selectedDate.day - 1)
-      return (day ... 0)
-        .map { selectedDate.addingTimeInterval(Date.oneDayInSeconds * Double($0)) }
+    case .day1: count = 1
+    case .day7: count = 7
+    case .day30: count = 30
+    case .thisMonth: count = calendar.component(.day, from: end)
+    }
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.calendar = calendar
+    formatter.dateFormat = "yyyy-MM-dd"
+    return ((1 - count)...0).compactMap { offset in
+      calendar.date(byAdding: .day, value: offset, to: end).map(formatter.string(from:))
     }
   }
-  
+
   let realm: Realm
-  var saleModels: Results<SaleModel>!
-  var currencyModels: Results<CurrencyModel>!
-  
-  var task: Task<Void, Never>?
-  var token: NotificationToken?
-  
-  // MARK: - life cycle
-  
-  init(realm: Realm) {
+  private var saleModels: Results<SaleModel>?
+  private let currencyModels: Results<CurrencyModel>
+  private let source: () -> SalesSource?
+  private var accountID: String?
+  private(set) var task: Task<Void, Never>?
+  private var token: NotificationToken?
+
+  init(realm: Realm, source: @escaping () -> SalesSource? = SalesSource.current, refreshRates: Bool = true) {
     self.realm = realm
-    updateSaleModelWhere()
+    self.source = source
     currencyModels = realm.objects(CurrencyModel.self)
-    getRates()
-    token = currencyModels.observe { [weak self] _ in
-      guard let self else { return }
-      self.calSum()
-    }
+    if refreshRates { getRates() }
+    token = currencyModels.observe { [weak self] _ in self?.calSum() }
   }
-  
-  /*
-   Doc https://developer.apple.com/documentation/appstoreconnectapi/download_sales_and_trends_reports
-   
-   https://developer.apple.com/help/app-store-connect/reference/sales-and-trends-reports-availability
-   Sales and Trends reports availability
-   Sales and Trends reports are available to download at the following times:
-   
-   Daily reports are available the following day.
-   Weekly reports are available on Mondays.
-   Monthly reports are available five days after the end of the month.
-   Yearly reports are available six days after the end of the year.
-   
-   Reports are generally available by 8 a.m. Pacific Time (PT).
-   北京的晚上11:00
-   */
-  
-  func loadApps() {
-    guard store.connectKeyModel.isValid else {
+
+  func loadApps(retryAffected: Bool = false) {
+    cancelTask()
+    let days = selectedDays
+    guard let source = source() else {
+      accountID = nil
+      saleModels = nil
+      coverage = ReportCoverage()
+      calSum()
       return
     }
-    
-    updateSaleModelWhere()
-    cancelTask()
-    
+
+    let retry = retryAffected && days == coverage.days && accountID == source.accountID
+    let failures = retry ? coverage.failures : [:]
+    accountID = source.accountID
+    saleModels = realm.objects(SaleModel.self).where {
+      $0.day.in(days) && $0.connectKeyId == source.accountID
+    }
+    coverage = ReportCoverage(days: days, failures: failures)
+    calSum()
+
+    let pending = requestDataIgnoreCaches && !retry ? days : coverage.affected
+    guard !pending.isEmpty else { return }
+    isLoadingPage = true
     task = Task {
-      guard !self.isLoadingPage else {
-        return
+      defer {
+        if !Task.isCancelled { isLoadingPage = false }
       }
-      
-      self.isLoadingPage = true
-      
-      do {
-        _ = try await self.loadAllSales()
-        //        self.saveApps(models: models)
-        self.calSum()
-      } catch {
-        self.showError(message: "Request sales reports error: \(error.localizedDescription)")
+      for day in pending.reversed() {
+        guard !Task.isCancelled else { return }
+        do {
+          let data = try await source.fetch(day)
+          try Task.checkCancellation()
+          guard self.source()?.accountID == source.accountID else { return }
+          let rows = try Self.parseReport(data, day: day, account: source.accountID)
+          try replaceDay(day, account: source.accountID, with: rows)
+          coverage.failures[day] = nil
+          calSum()
+        } catch {
+          guard !Task.isCancelled else { return }
+          coverage.failures[day] = ReportFailure.classify(error)
+        }
       }
-      self.isLoadingPage = false
     }
   }
-  
-  func resetApps() {
-    totalSaleModel = nil
-    dailySaleModels = []
-  }
-  
+
   func cancelTask() {
-    isLoadingPage = false
     task?.cancel()
+    task = nil
+    isLoadingPage = false
   }
-  
-  // MARK: - private methods
-  
-  private func loadAllSales() async throws -> [SaleModel] {
-    try await filterReportDate.reversed()
-      .asyncReduce([SaleModel]()) { result, date in
-        var result = result
-        try result.append(contentsOf: await loadDailySales(date: date))
-        return result
-      }
-  }
-  
-  private func checkCaches(date: Date) -> Bool {
-    let oldModelsCount = realm.objects(SaleModel.self).where {
-      $0.day == date.string()
-        && $0.connectKeyId == store.connectKeyModel.id
-    }.count
-    return oldModelsCount > 0
-  }
-  
-  private func loadDailySales(date: Date) async throws -> [SaleModel] {
-    guard let provider = provider else { return [] }
-    guard requestDataIgnoreCaches || checkCaches(date: date) == false else {
-      return []
+
+  // Never replace a cached day with an empty or malformed response.
+  private static func parseReport(_ data: Data, day: String, account: String) throws -> [SaleModel] {
+    guard let raw = try? data.gunzipped(), let text = String(data: raw, encoding: .utf8),
+          let csv = try? CSV<Named>(string: text, delimiter: .tab), !csv.rows.isEmpty
+    else { throw ReportFailure.invalidReport }
+
+    return try csv.rows.map { fields in
+      guard let sku = fields["SKU"], !sku.isEmpty,
+            let id = fields["Apple Identifier"], !id.isEmpty,
+            let units = fields["Units"], Int(units) != nil,
+            let type = fields["Product Type Identifier"], !type.isEmpty,
+            let proceeds = fields["Developer Proceeds"], Double(proceeds)?.isFinite == true,
+            fields["Currency of Proceeds"] != nil
+      else { throw ReportFailure.invalidReport }
+      let model = SaleModel(dic: fields)
+      model.connectKeyId = account
+      model.day = day
+      return model
     }
-    
-    let request = APIEndpoint
-      .v1
-      .salesReports
-      .get(parameters: .init(
-        filterVendorNumber: [store.connectKeyModel.vendorNumber],
-        filterReportType: [.sales],
-        filterReportSubType: [.summary],
-        filterFrequency: [.daily],
-        filterReportDate: [date.string()]
-      ))
-    let gz = try await provider.request(request)
-    let data = try gz.gunzipped()
-    var result = [SaleModel]()
-    if let string = String(data: data, encoding: .utf8) {
-      let csv = try CSV<Named>.init(string: string, delimiter: .tab)
-      let models = csv.rows.compactMap { dic in
-        let model = SaleModel(dic: dic)
-        model.connectKeyId = store.connectKeyModel.id
-        model.day = date.string()
-        return model
-      }
-      result = models
-    }
-    saveDailyApps(date: date, models: result)
-    return result
   }
-  
+
+  private func replaceDay(_ day: String, account: String, with models: [SaleModel]) throws {
+    let previous = realm.objects(SaleModel.self).where { $0.day == day && $0.connectKeyId == account }
+    do {
+      try realm.write {
+        realm.delete(previous)
+        realm.add(models)
+      }
+    } catch {
+      throw ReportFailure.storage
+    }
+  }
+
+  private func calSum() {
+    let rows = saleModels.map { Array($0) } ?? []
+    coverage.available = Dictionary(rows.map { ($0.day, $0.baseCreateAt) }, uniquingKeysWith: max)
+    guard !rows.isEmpty else {
+      totalSaleModel = nil
+      dailySaleModels = []
+      return
+    }
+    updateApps(models: rows)
+  }
+
   @MainActor
   private func updateApps(models: [SaleModel]) {
     // SKU分组
     let dic = Dictionary(grouping: models) { model in
       model.sku
     }
-    let showDateRange: String
-    if reportRange == .day1 {
-      showDateRange = selectedDate.string()
-    } else {
-      showDateRange = filterReportDate.first!.string()
-        + " - "
-        + selectedDate.string()
-    }
-    
+    let showDateRange = coverage.days.count == 1
+      ? coverage.days[0]
+      : [coverage.days.first, coverage.days.last].compactMap { $0 }.joined(separator: " – ")
+
     dailySaleModels = dic.keys
       .compactMap { sku -> SaleReportModel? in
         if let models = dic[sku],
@@ -253,51 +289,6 @@ import SwiftyJSON
     }
   }
 
-  @MainActor
-  private func showError(message: String) {
-    errorMessage = message
-    showToast = true
-    print(errorMessage)
-    resetApps()
-  }
-
-  // MARK: - Realm
-
-  func updateSaleModelWhere() {
-    saleModels = realm.objects(SaleModel.self).where {
-      $0.day.in(filterReportDate.map { date in date.string() })
-        && $0.connectKeyId == store.connectKeyModel.id
-    }
-  }
-
-//  @MainActor
-//  private func saveApps(models: [SaleModel]) {
-//    realm.writeAsync {
-//      self.realm.delete(self.saleModels)
-//      self.realm.add(models)
-//    } onComplete: { _ in
-//      self.calSum()
-//    }
-//  }
-
-  @MainActor
-  private func saveDailyApps(date: Date, models: [SaleModel]) {
-    let oldModels = realm.objects(SaleModel.self).where {
-      $0.day == date.string()
-        && $0.connectKeyId == store.connectKeyModel.id
-    }
-    realm.writeAsync {
-      self.realm.delete(oldModels)
-      self.realm.add(models)
-    } onComplete: { _ in
-      self.calSum()
-    }
-  }
-
-  func calSum() {
-    updateApps(models: Array(saleModels))
-  }
-  
   func saveCurrencies(currencies: [CurrencyModel]) {
     realm.writeAsync {
       self.realm.add(currencies, update: .all)

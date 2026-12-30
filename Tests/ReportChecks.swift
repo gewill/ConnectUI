@@ -1,0 +1,116 @@
+// Use run-catalog-checks.sh <DerivedData> reports with a macOS Debug build.
+@testable import ConnectUI
+import Foundation
+import Gzip
+import RealmSwift
+
+@main @MainActor
+struct ReportChecks {
+  static func fixture(units: Int) throws -> Data {
+    let header = "Apple Identifier\tSKU\tTitle\tProduct Type Identifier\tUnits\tDeveloper Proceeds\tCurrency of Proceeds"
+    return try Data("\(header)\n1\tDemo\tExample\t1\t\(units)\t2.50\tUSD\n".utf8).gzipped()
+  }
+
+  static func main() async throws {
+    let config = Realm.Configuration(inMemoryIdentifier: UUID().uuidString,
+                                     objectTypes: [SaleModel.self, CurrencyModel.self])
+    let db = try await Realm(configuration: config)
+    let first = try fixture(units: 3)
+    let replacement = try fixture(units: 1)
+    let day = "2026-12-28"
+    var responses = [day: first]
+    var requested: [String] = []
+    var account = "fixture"
+    var suspended: CheckedContinuation<Data, Never>?
+    var pause = false
+    let vm = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: account) { date in
+        requested.append(date)
+        if pause { return await withCheckedContinuation { suspended = $0 } }
+        guard let data = responses[date] else { throw URLError(.notConnectedToInternet) }
+        return data
+      }
+    }, refreshRates: false)
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyy-MM-dd"
+    vm.selectedDate = formatter.date(from: day)!
+    vm.reportRange = .day1
+    vm.requestDataIgnoreCaches = true
+    func load(retry: Bool = false) async {
+      requested = []
+      vm.loadApps(retryAffected: retry)
+      await vm.task?.value
+      precondition(!vm.isLoadingPage)
+    }
+
+    await load()
+    precondition(vm.totalSaleModel?.revenue == 7.5 && vm.dailySaleModels.count == 1)
+    let timestamp = vm.coverage.available[day]
+    responses = [:]
+    await load()
+    precondition(vm.coverage.failures[day] == .offline && vm.coverage.available[day] == timestamp)
+    precondition(vm.totalSaleModel?.units == 3 && vm.dailySaleModels.first?.units == 3)
+    responses[day] = Data("bad gzip".utf8)
+    await load(retry: true)
+    precondition(vm.coverage.failures[day] == .invalidReport && vm.totalSaleModel?.units == 3)
+    responses[day] = try Data("SKU\tUnits\n".utf8).gzipped()
+    await load(retry: true)
+    precondition(vm.coverage.failures[day] == .invalidReport && vm.totalSaleModel?.units == 3)
+    print("Failed refresh, malformed and empty responses preserve cache")
+
+    vm.reportRange = .day7
+    vm.requestDataIgnoreCaches = false
+    responses = [:]
+    await load()
+    precondition(requested.count == 6 && !requested.contains(day))
+    precondition(vm.coverage.missing.count == 6 && vm.coverage.available.count == 1)
+    precondition(vm.totalSaleModel?.units == 3 && vm.coverage.partial)
+    let oldest = vm.selectedDays[0]
+    responses[oldest] = replacement
+    await load(retry: true)
+    precondition(vm.coverage.missing.count == 5 && vm.totalSaleModel?.units == 4)
+    let missing = vm.coverage.missing
+    for date in missing { responses[date] = replacement }
+    vm.requestDataIgnoreCaches = true
+    await load(retry: true)
+    precondition(requested == Array(missing.reversed()))
+    precondition(vm.coverage.affected.isEmpty && vm.totalSaleModel?.units == 9)
+    await load()
+    precondition(vm.coverage.failures == [day: .offline] && vm.totalSaleModel?.units == 9)
+    responses[day] = replacement
+    await load(retry: true)
+    precondition(requested == [day] && vm.totalSaleModel?.units == 7)
+    precondition(db.objects(SaleModel.self).count == 7)
+    print("Partial week, selective retries, cached fallback and atomic replacement passed")
+
+    account = "other"
+    responses = [:]
+    await load()
+    precondition(vm.coverage.missing.count == 7 && vm.totalSaleModel == nil && vm.dailySaleModels.isEmpty)
+    account = "fixture"
+    vm.requestDataIgnoreCaches = false
+    await load()
+    precondition(requested.isEmpty && vm.totalSaleModel?.units == 7)
+
+    vm.requestDataIgnoreCaches = true
+    vm.reportRange = .day1
+    pause = true
+    vm.loadApps()
+    for _ in 0..<100 where suspended == nil { await Task.yield() }
+    precondition(suspended != nil)
+    pause = false
+    let cancelled = vm.task
+    vm.selectedDate = formatter.date(from: "2026-12-29")!
+    await load()
+    suspended?.resume(returning: first)
+    await cancelled?.value
+    precondition(vm.totalSaleModel == nil && vm.coverage.missing == ["2026-12-29"])
+    precondition(db.objects(SaleModel.self).filter("day == %@", day).first?.units == 1)
+    vm.reportRange = .day30
+    precondition(vm.selectedDays.count == 30 && Set(vm.selectedDays).count == 30)
+    vm.reportRange = .thisMonth
+    precondition(vm.selectedDays.first == "2026-12-01" && vm.selectedDays.count == 29)
+    print("Account isolation, empty range, cache hit and date change passed")
+  }
+}

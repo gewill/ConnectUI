@@ -5,7 +5,6 @@
 //  Created by will on Constant.padding23/2/19.
 //
 
-import AlertToast
 import RealmSwift
 import SwiftUI
 
@@ -32,21 +31,24 @@ struct ReportView: View {
         Divider().padding(.horizontal)
         loadingView
 
-        ScrollView(.vertical, showsIndicators: true) {
-          reportList
-            .padding(Constant.padding)
+        if !viewModel.coverage.affected.isEmpty {
+          ReportStatusView(coverage: viewModel.coverage, loading: viewModel.isLoadingPage) {
+            viewModel.loadApps(retryAffected: true)
+          }
+          .padding(.horizontal, Constant.padding)
         }
+        reportList
+          .padding(Constant.padding)
       }
     }
     .refreshable {
       viewModel.loadApps()
+      await viewModel.task?.value
     }
-    .onAppear {
-      viewModel.loadApps()
-    }
-    .toast(isPresenting: $viewModel.showToast, duration: 3, tapToDismiss: true, alert: {
-      AlertToast(displayMode: .alert, type: .regular, title: viewModel.errorMessage)
-    })
+    .onAppear { viewModel.loadApps() }
+    .onDisappear { viewModel.cancelTask() }
+    .onChange(of: store.connectKeyModel.id) { _ in viewModel.loadApps() }
+    .onChange(of: store.connectKeyModel.isValid) { _ in viewModel.loadApps() }
   }
 
   var menuView: some View {
@@ -194,7 +196,7 @@ struct ReportView: View {
     VStack {
       if let model = viewModel.totalSaleModel {
         VStack(alignment: .leading, spacing: Constant.padding) {
-          Text("Total")
+          Text(viewModel.coverage.partial ? "Partial total" : "Total")
             .font(.title3)
           Text(model.showDateRange)
           Divider()
@@ -244,3 +246,61 @@ struct ReportView: View {
   }
 }
 #endif
+
+struct ReportStatusView: View {
+  let coverage: ReportCoverage
+  let loading: Bool
+  let retry: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Reports available for \(coverage.available.count) of \(coverage.days.count) days")
+        .font(.headline)
+      if coverage.partial {
+        Text("Missing days are excluded from totals.")
+      }
+      if !coverage.failures.isEmpty, let timestamp = coverage.affected.compactMap({ coverage.available[$0] }).min() {
+        Text("Refresh failed. Showing cached data from \(timestamp.formatted(date: .abbreviated, time: .shortened)).")
+      }
+      DisclosureGroup("Report details") {
+        ForEach(coverage.affected, id: \.self) { day in
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: day).monospacedDigit()
+            if let date = coverage.available[day] {
+              Text("Cached \(date.formatted(date: .abbreviated, time: .shortened))")
+            } else {
+              Text("Missing report")
+            }
+            if let reason = coverage.failures[day] {
+              Text(reason.message).foregroundStyle(.secondary)
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.vertical, 4)
+        }
+      }
+      if !loading {
+        Button("Retry affected days", action: retry)
+          .buttonStyle(.bordered)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding()
+    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Constant.cornerRadius))
+  }
+}
+
+private extension ReportFailure {
+  var message: LocalizedStringKey {
+    switch self {
+    case .offline: return "Offline"
+    case .network: return "Network request failed."
+    case .credentials: return "Check your API key and sales permissions."
+    case .unavailable: return "Report unavailable."
+    case .invalidReport: return "Empty or invalid report."
+    case .storage: return "Could not save the report."
+    case .request(let code): return "App Store Connect returned HTTP \(String(code))."
+    case .other: return "Could not load the report."
+    }
+  }
+}

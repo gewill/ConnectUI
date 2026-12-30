@@ -89,3 +89,20 @@
 "Some version information could not be updated." = "部分版本信息更新失败。";
 "Could not save the app icon cache." = "无法保存应用图标缓存。";
 "Could not refresh app details." = "应用详情刷新失败。";
+
+"Partial total" = "已获取部分的合计";
+"Reports available for %lld of %lld days" = "已获取 %1$lld/%2$lld 天的报表";
+"Missing days are excluded from totals." = "合计不含缺失日期。";
+"Refresh failed. Showing cached data from %@." = "刷新失败，已保留 %@ 的缓存数据。";
+"Report details" = "查看受影响的日期";
+"Cached %@" = "缓存于 %@";
+"Missing report" = "缺少报表";
+"Retry affected days" = "仅重试受影响的日期";
+"Offline" = "网络已断开";
+"Network request failed." = "网络请求失败。";
+"Check your API key and sales permissions." = "请检查 API 密钥和销售报表权限。";
+"Report unavailable." = "报表暂不可用。";
+"Empty or invalid report." = "报表为空或格式有误。";
+"Could not save the report." = "无法保存报表。";
+"App Store Connect returned HTTP %@." = "App Store Connect 返回了 HTTP %@。";
+"Could not load the report." = "无法加载报表。";
