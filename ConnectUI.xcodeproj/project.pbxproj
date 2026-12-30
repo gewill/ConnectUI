@@ -657,7 +657,7 @@
 			repositoryURL = "https://github.com/realm/realm-swift";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 20.0.0;
+				minimumVersion = 20.0.6;
 			};
 		};
 		BE0D0B0D2A8000C700F8EA91 /* XCRemoteSwiftPackageReference "FileKit" */ = {
@@ -665,7 +665,7 @@
 			repositoryURL = "https://github.com/nvzqz/FileKit";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 6.0.0;
+				minimumVersion = 6.1.0;
 			};
 		};
 		BE6393EF299CCF7A009FCB70 /* XCRemoteSwiftPackageReference "appstoreconnect-swift-sdk" */ = {
@@ -673,7 +673,7 @@
 			repositoryURL = "https://github.com/AvdLee/appstoreconnect-swift-sdk";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 3.0.0;
+				minimumVersion = 4.6.2;
 			};
 		};
 		BEB6AFBE299E1CB6004E5F16 /* XCRemoteSwiftPackageReference "AlertToast" */ = {
@@ -681,7 +681,7 @@
 			repositoryURL = "https://github.com/elai950/AlertToast";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.0;
+				minimumVersion = 1.3.9;
 			};
 		};
 		BECD8A0A29A1544E00979CDB /* XCRemoteSwiftPackageReference "SwiftCSV" */ = {
@@ -689,7 +689,7 @@
 			repositoryURL = "https://github.com/swiftcsv/SwiftCSV";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 0.8.1;
+				minimumVersion = 0.10.0;
 			};
 		};
 		BECD8A0D29A1610C00979CDB /* XCRemoteSwiftPackageReference "GzipSwift" */ = {
@@ -697,7 +697,7 @@
 			repositoryURL = "https://github.com/1024jp/GzipSwift";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 5.0.0;
+				minimumVersion = 7.0.0;
 			};
 		};
 		BECD8A1529A1688300979CDB /* XCRemoteSwiftPackageReference "SwiftyJSON" */ = {
@@ -705,7 +705,7 @@
 			repositoryURL = "https://github.com/SwiftyJSON/SwiftyJSON";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 5.0.0;
+				minimumVersion = 5.0.2;
 			};
 		};
 		BEEEFB042A7D0F6B00FFC46D /* XCRemoteSwiftPackageReference "SwiftyUserDefaults" */ = {
@@ -713,7 +713,7 @@
 			repositoryURL = "https://github.com/sunshinejr/SwiftyUserDefaults";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 5.0.0;
+				minimumVersion = 5.3.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
