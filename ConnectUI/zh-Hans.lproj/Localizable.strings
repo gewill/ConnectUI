@@ -1,17 +1,12 @@
-// MARK: - 通用
 ": " = "：";
 "," = "，";
 "OK" = "好的";
 "Help" = "帮助";
-
-// MARK: - 报告
 "Apps Sales Reports" = "应用销售报告";
-
 "day1" = "1天";
 "day7" = "7天";
 "day30" = "30天";
 "thisMonth" = "本月";
-
 "Select date" = "选择日期";
 "Revenue" = "收入";
 "Units" = "销量";
@@ -24,39 +19,17 @@
 "Range" = "范围";
 "Refresh" = "刷新";
 "Missing `Connect API Key` or invalid" = "缺少`Connect API 密钥`或无效";
-
-// MARK: - 密钥
 "Connect API Key" = "Connect API 密钥";
 "Verify" = "验证";
 "API test" = "接口测试";
 "Testing..." = "测试中...";
 "Success" = "成功";
-
-// MARK: - 帮助
-"Generate-Key" = "
-**如何生成和获取 AppStore Connect API 密钥**
-
-1. 登录 AppStore Connect。
-2. 选择 'Users and Access'（用户和访问） -> 'Keys'（密钥）选项卡。
-3. 点击 'Generate API Key'（生成 API 密钥）按钮。
-4. 选择 'Sales and Reports'（销售和报告）角色。
-5. 生成并下载密钥，用文本编辑器打开并复制所有内容。
-6. 在该页面上复制新建的密钥的 Key ID（密钥 ID）和Issuer ID（发放者 ID）。
-";
-"Get-Vendor-Number" = "
-**如何获取 Vendor Number**
-
-1. 打开 'Payments and Financial Reports'（付款和财务报告）页面。
-2. 在该页面上找到您的 Vendor Number（供应商编号）。
-";
-
-// MARK: - 设置
+"Generate-Key" = "在 App Store Connect 的用户和访问中打开「集成」中的 App Store Connect API。请管理员提供能读取所需应用、销售报表和评论的团队密钥。记录 Issuer ID 和 Key ID，妥善保存 .p8 文件。\n\n打开设置 → Connect API Key。填入 Issuer ID、Vendor Number 和 Private Key ID。用文本编辑器打开 .p8，将包含首尾标记的完整内容粘贴到 Private Key。";
+"Get-Vendor-Number" = "打开「付款和财务报告」，找到对应销售主体的 Vendor Number。同一团队有多个编号时，请选要查看报表的那个。";
 "Settings" = "设置";
-
 "App Icon" = "应用图标";
 "App Version" = "应用版本";
 "Review on App Store" = "去App Store评价";
-
 "Open Source" = "开源库";
 "Type" = "类型";
 "Version" = "版本";
@@ -64,23 +37,18 @@
 "Share App to friends" = "分享应用给朋友";
 "Feedback" = "反馈";
 "Email copied" = "已复制邮箱";
-
 "Language & Font" = "语言与字体";
 "Language" = "语言";
 "Font" = "字体";
 "Follow system" = "跟随系统";
-
 "Appearance" = "外观";
 "Light" = "浅色";
 "Dark" = "深色";
-
 "Haptic Feedback" = "触感反馈";
-
 "Caches" = "缓存";
 "Clear all caches" = "清空缓存";
 "Request data, ignore caches in database" = "请求数据，忽略数据库中的缓存";
 "All sales reports save in database by default." = "默认情况下，所有销售报表都保存在数据库中。";
-
 "Could not open the local database." = "无法打开本地数据库。";
 "Your database was not deleted. Check available storage and try again." = "数据库未删除。请检查剩余存储空间后重试。";
 "Retry" = "重试";
@@ -89,7 +57,6 @@
 "Some version information could not be updated." = "部分版本信息更新失败。";
 "Could not save the app icon cache." = "无法保存应用图标缓存。";
 "Could not refresh app details." = "应用详情刷新失败。";
-
 "Partial total" = "已获取部分的合计";
 "Reports available for %lld of %lld days" = "已获取 %1$lld/%2$lld 天的报表";
 "Missing days are excluded from totals." = "合计不含缺失日期。";
@@ -106,7 +73,6 @@
 "Could not save the report." = "无法保存报表。";
 "App Store Connect returned HTTP %@." = "App Store Connect 返回了 HTTP %@。";
 "Could not load the report." = "无法加载报表。";
-
 "Apps" = "应用";
 "Reports" = "报表";
 "Search apps" = "搜索应用";
@@ -147,8 +113,6 @@
 "This API key cannot read customer reviews." = "此 API 密钥无权读取客户评论。";
 "Check your App Store Connect API key." = "请检查 App Store Connect API 密钥。";
 "Could not load reviews. Check your connection and retry." = "评论加载失败，请检查网络后重试。";
-
-// App Store version states
 "live" = "已上架";
 "in_review" = "审核中";
 "waiting_for_review" = "等待审核";
@@ -167,13 +131,11 @@
 "waiting_for_export_compliance" = "等待出口合规审核";
 "preorder_ready_for_sale" = "可预订";
 "Version info copied" = "已复制版本信息";
-
 "Select an app" = "选择应用";
 "No matching apps" = "没有匹配的应用";
 "Clear search" = "清除搜索";
 "Loading apps…" = "正在加载应用…";
 "Copy version information" = "复制版本信息";
-
 "Overview" = "总览";
 "Sales reports" = "销售报表";
 "day90" = "90天";
@@ -193,14 +155,12 @@
 "View all" = "查看全部";
 "Latest reviews" = "最新评论";
 "Product ranking" = "产品排行";
-
 "Cached reviews" = "显示缓存评论";
 "Refresh all" = "全部刷新";
 "Updated %@" = "更新于 %@";
 "App updates: %@ – %@" = "各应用更新于 %1$@ 至 %2$@";
 "Daily detail" = "按日查看";
 "Daily average by report period" = "各报表区间的日均值";
-
 "Dock Icon" = "程序坞图标";
 "Cat’s Eye" = "经典猫眼";
 "Rainbow" = "彩虹";
@@ -208,7 +168,6 @@
 "Glacier" = "冰川";
 "Changes the Dock icon while ConnectUI is running." = "仅在 ConnectUI 运行时更改程序坞图标。";
 "Couldn’t change the app icon. Please try again." = "无法更改应用图标，请重试。";
-
 "General" = "通用";
 "Theme color" = "主题色";
 "Indigo" = "靛蓝";
@@ -217,5 +176,32 @@
 "Amber" = "琥珀";
 "Forest" = "森林绿";
 "Teal" = "青碧";
-
 "User manual" = "使用手册";
+"Close" = "关闭";
+"Issuer ID" = "签发者 ID";
+"Vendor Number" = "供应商编号";
+"Private Key ID" = "私钥 ID";
+"Private Key" = "私钥";
+"App Icons" = "应用图标";
+"App icon cache size" = "图标缓存大小";
+"Clear app icon cache" = "清除图标缓存";
+"App Data" = "应用数据";
+"App data cache size" = "应用数据缓存大小";
+"Clear app data cache" = "清除应用数据缓存";
+"Database" = "数据库";
+"Clear all database caches" = "清除所有数据库缓存";
+"Request data, ignore database caches" = "请求数据时忽略数据库缓存";
+"Day" = "日期";
+"Previous" = "上期";
+"Period" = "周期";
+"Start" = "开始";
+"End" = "结束";
+"Zero" = "零";
+"Average" = "平均值";
+"Current" = "本期";
+"App ID · %@" = "应用 ID · %@";
+"Language changed" = "语言已更改";
+"Later" = "稍后";
+"Restart" = "重新启动";
+"Some changes take effect after restarting the app." = "部分内容需要重新启动应用后才会更新。";
+"Follow app language" = "跟随应用语言";

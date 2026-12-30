@@ -15,10 +15,10 @@ import AppKit
 
 @main
 struct ConnectUIApp: App {
+  @ObservedObject private var language = AppLanguage.shared
   @State private var database = Result { try RealmProvider.open() }
   let store = Store.shared
   @StateObject var pathManager = PathManager()
-  @AppStorage(UserDefaultsKeys.selectedLocale.rawValue) var selectedLocale: LocaleConstants = .system
 #if os(macOS)
   @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 #endif
@@ -42,7 +42,7 @@ struct ConnectUIApp: App {
           DatabaseFailureView { database = Result { try RealmProvider.open() } }
         }
       }
-      .environment(\.locale, Locale(identifier: selectedLocale.identifier))
+      .environment(\.locale, Locale(identifier: language.selection.identifier))
     }
     .commands {
       CommandGroup(replacing: .newItem) {}

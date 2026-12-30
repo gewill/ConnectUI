@@ -10,7 +10,7 @@ import SwiftUI
 struct SettingsView: View {
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.workspaceTint) private var tint
-  @AppStorage(UserDefaultsKeys.selectedLocale.rawValue) private var language = LocaleConstants.system
+  @ObservedObject private var language = AppLanguage.shared
   @AppStorage("workspace.appearance") private var appearance = 0
   @AppStorage(WorkspaceAccent.preferenceKey) private var accent = WorkspaceAccent.indigo
   private let storeURL = URL(string: "https://apps.apple.com/app/id1672859290")!
@@ -101,7 +101,7 @@ struct SettingsView: View {
       }
       Divider()
       NavigationLink(value: PathManager.Target.languageView) {
-        row("Language", "globe", detail: language.title)
+        row("Language", "globe", detail: language.selection.title)
       }
       Divider()
       NavigationLink(value: PathManager.Target.cacheView) {

@@ -1,36 +1,73 @@
 import SwiftUI
 
 struct ChangeLanguageScene: View {
-  @AppStorage(UserDefaultsKeys.selectedLocale.rawValue) var selectedLocale: LocaleConstants = .system
+  @ObservedObject private var language = AppLanguage.shared
+  @State private var changed = false
 
   var body: some View {
-    VStack(alignment: .leading) {
-      list
-    }
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text("Language").font(.title)
-      }
-    }
-  }
-
-  var list: some View {
-    ScrollView {
-      VStack(alignment: .leading) {
-        Picker("Language", selection: $selectedLocale) {
-          ForEach(LocaleConstants.allCases) {
-            Text($0.title)
+    List(LocaleConstants.allCases) { option in
+      Button {
+        guard option != language.selection else { return }
+        language.select(option)
+      } label: {
+        HStack {
+          VStack(alignment: .leading) {
+            Text(option.title)
+            if option == .system {
+              Text(LocaleConstants.systemLanguage.title).font(.caption).foregroundStyle(.secondary)
+            }
+          }
+          Spacer()
+          if option == language.selection {
+            Image(systemName: "checkmark").foregroundStyle(.tint)
           }
         }
-        .pickerStyle(InlinePickerStyle())
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
       }
-      .padding()
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(option == language.selection ? .isSelected : [])
+    }
+    .toolbar {
+      ToolbarItem(placement: .principal) { Text("Language").font(.headline) }
+    }
+    // Present only after the root has propagated the selected locale.
+    .onChange(of: language.selection) { _ in changed = true }
+    .safeAreaInset(edge: .bottom) {
+      if changed { restartNotice }
     }
   }
-}
 
-struct ChangeLanguageScene_Previews: PreviewProvider {
-  static var previews: some View {
-    ChangeLanguageScene()
+  private var restartNotice: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      Text("Language changed").font(.headline)
+      Text("Some changes take effect after restarting the app.")
+        .fixedSize(horizontal: false, vertical: true)
+      HStack {
+        Spacer()
+        #if os(macOS)
+        Button("Later") { changed = false }.keyboardShortcut(.cancelAction)
+        Button("Restart", action: restart).keyboardShortcut(.defaultAction)
+        #else
+        Button("OK") { changed = false }.buttonStyle(.borderedProminent)
+        #endif
+      }
+    }
+    .padding(24)
+    .background(.regularMaterial)
   }
+
+  #if os(macOS)
+  private func restart() {
+    let config = NSWorkspace.OpenConfiguration()
+    config.createsNewApplicationInstance = true
+    NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { app, error in
+      DispatchQueue.main.async {
+        if let error { NSAlert(error: error).runModal(); return }
+        guard let app, app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+        NSApp.terminate(nil)
+      }
+    }
+  }
+  #endif
 }

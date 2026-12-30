@@ -50,14 +50,12 @@ private struct Guide: Decodable {
 
 private struct ManualView: View {
   @Environment(\.dismiss) private var dismiss
-  @AppStorage(UserDefaultsKeys.selectedLocale.rawValue) private var appLanguage = LocaleConstants.system
+  @ObservedObject private var appLanguage = AppLanguage.shared
   @AppStorage("manual.language") private var override = ""
   @State var chapter: ManualChapter
 
   private var guide: Guide? {
-    let preferred = appLanguage == .system ? Locale.preferredLanguages : [appLanguage.identifier]
-    let match = Bundle.preferredLocalizations(from: ["en","zh-Hans","zh-Hant","ja","ko","es","fr","de"],
-                                               forPreferences: preferred).first ?? "en"
+    let match = appLanguage.selection.identifier
     return Guide.books[override] ?? Guide.books[match] ?? Guide.books["en"]
   }
 
@@ -119,7 +117,7 @@ private struct ManualView: View {
         ToolbarItem(placement: .primaryAction) {
           Menu {
             Picker("Language", selection: $override) {
-              Text("System").tag("")
+              Text("Follow app language").tag("")
               ForEach(Guide.books.keys.sorted(), id: \.self) { code in
                 Text(Guide.books[code]?.name ?? code).tag(code)
               }

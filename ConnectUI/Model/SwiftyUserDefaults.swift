@@ -9,7 +9,6 @@ extension DefaultsKeys {
 enum UserDefaultsKeys: String {
   case connectKeyModel
   case reportRange
-  case selectedLocale
   case requestDataIgnoreCaches
   case lastCheckRatesDate
   case selectedDate

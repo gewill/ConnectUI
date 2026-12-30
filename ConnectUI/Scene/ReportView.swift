@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ReportView: View {
+  @Environment(\.locale) private var locale
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
   @ObservedObject var viewModel: ReportViewModel
@@ -166,14 +167,15 @@ struct ReportView: View {
 
   @ViewBuilder private func values(_ model: SaleReportModel) -> some View {
     Text(model.revenue, format: .currency(code: "USD")).bold()
-    Text("Units") + Text(" ") + Text(model.units.formatted())
+    Text("Units") + Text(" ") + Text(model.units.formatted(.number.locale(locale)))
     if model.productType != .iap {
-      Text("Updates") + Text(" ") + Text(model.update.formatted())
+      Text("Updates") + Text(" ") + Text(model.update.formatted(.number.locale(locale)))
     }
   }
 }
 
 struct ReportStatusView: View {
+  @Environment(\.locale) private var locale
   let coverage: ReportCoverage
   let loading: Bool
   let retry: () -> Void
@@ -186,14 +188,14 @@ struct ReportStatusView: View {
         Text("Missing days are excluded from totals.")
       }
       if !coverage.failures.isEmpty, let timestamp = coverage.affected.compactMap({ coverage.available[$0] }).min() {
-        Text("Refresh failed. Showing cached data from \(timestamp.formatted(date: .abbreviated, time: .shortened)).")
+        Text("Refresh failed. Showing cached data from \(timestamp.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))).")
       }
       DisclosureGroup("Report details") {
         ForEach(coverage.affected, id: \.self) { day in
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: day).monospacedDigit()
             if let date = coverage.available[day] {
-              Text("Cached \(date.formatted(date: .abbreviated, time: .shortened))")
+              Text("Cached \(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale)))")
             } else {
               Text("Missing report")
             }

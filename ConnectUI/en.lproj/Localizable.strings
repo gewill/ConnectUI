@@ -1,29 +1,118 @@
-// MARK: - Reports
-"day1" = "1Day";
-"day7" = "7Days";
-"day30" = "30Days";
+": " = ": ";
+"," = ",";
+"OK" = "OK";
+"Help" = "Help";
+"Apps Sales Reports" = "Apps Sales Reports";
+"day1" = "1 day";
+"day7" = "7 days";
+"day30" = "30 days";
 "thisMonth" = "This Month";
-
-// MARK: - Help
-"Generate-Key" = "
-**How to Generate AppStore Connect API Key**
-
-1. Login to AppStore Connect.
-2. Select 'Users and Access' -> 'Keys' tab.
-3. Click on 'Generate API Key'.
-4. Choose the 'Sales and Reports' role.
-5. Generate and Download the key, open with text editor and copy all content.
-6. Copy the new Key ID and Issuer ID in the same page.
-";
-"Get-Vendor-Number" = "
-**How to Get Vendor Number**
-
-Open 'Payments and Financial Reports'.
-Locate your Vendor Number.
-";
-
-
-// App Store version states
+"Select date" = "Select date";
+"Revenue" = "Revenue";
+"Units" = "Units";
+"Updates" = "Updates";
+"Total" = "Total";
+"IAP" = "IAP";
+"App" = "App";
+"Stop" = "Stop";
+"Loading sales reports" = "Loading sales reports";
+"Range" = "Range";
+"Refresh" = "Refresh";
+"Missing `Connect API Key` or invalid" = "Missing `Connect API Key` or invalid";
+"Connect API Key" = "Connect API Key";
+"Verify" = "Verify";
+"API test" = "API test";
+"Testing..." = "Testing...";
+"Success" = "Success";
+"Generate-Key" = "Open Integrations under Users and Access in App Store Connect. Ask your administrator for a team key with access to the apps, sales reports and reviews you need. Note the Issuer ID and Key ID and keep the .p8 file safe.\n\nOpen Settings → Connect API Key. Fill in Issuer ID, Vendor Number and Private Key ID. Open the .p8 in a text editor and paste the entire file, including the first and last lines, into Private Key.";
+"Get-Vendor-Number" = "Open Payments and Financial Reports. If you see several vendor numbers, pick the one for the sales entity you want to track.";
+"Settings" = "Settings";
+"App Icon" = "App Icon";
+"App Version" = "App Version";
+"Review on App Store" = "Review on App Store";
+"Open Source" = "Open Source";
+"Type" = "Type";
+"Version" = "Version";
+"Unknown" = "Unknown";
+"Share App to friends" = "Share App to friends";
+"Feedback" = "Feedback";
+"Email copied" = "Email copied";
+"Language & Font" = "Language & Font";
+"Language" = "Language";
+"Font" = "Font";
+"Follow system" = "Follow system";
+"Appearance" = "Appearance";
+"Light" = "Light";
+"Dark" = "Dark";
+"Haptic Feedback" = "Haptic Feedback";
+"Caches" = "Caches";
+"Clear all caches" = "Clear all caches";
+"Request data, ignore caches in database" = "Request data, ignore caches in database";
+"All sales reports save in database by default." = "All sales reports save in database by default.";
+"Could not open the local database." = "Could not open the local database.";
+"Your database was not deleted. Check available storage and try again." = "Your database was not deleted. Check available storage and try again.";
+"Retry" = "Retry";
+"Connect your API key to see your apps" = "Connect your API key to see your apps";
+"Could not refresh apps. Check your connection and API key, then retry." = "Could not refresh apps. Check your connection and API key, then retry.";
+"Some version information could not be updated." = "Some version information could not be updated.";
+"Could not save the app icon cache." = "Could not save the app icon cache.";
+"Could not refresh app details." = "Could not refresh app details.";
+"Partial total" = "Partial total";
+"Reports available for %lld of %lld days" = "Reports available for %lld of %lld days";
+"Missing days are excluded from totals." = "Missing days are excluded from totals.";
+"Refresh failed. Showing cached data from %@." = "Refresh failed. Showing cached data from %@.";
+"Report details" = "Report details";
+"Cached %@" = "Cached %@";
+"Missing report" = "Missing report";
+"Retry affected days" = "Retry affected days";
+"Offline" = "Offline";
+"Network request failed." = "Network request failed.";
+"Check your API key and sales permissions." = "Check your API key and sales permissions.";
+"Report unavailable." = "Report unavailable.";
+"Empty or invalid report." = "Empty or invalid report.";
+"Could not save the report." = "Could not save the report.";
+"App Store Connect returned HTTP %@." = "App Store Connect returned HTTP %@.";
+"Could not load the report." = "Could not load the report.";
+"Apps" = "Apps";
+"Reports" = "Reports";
+"Search apps" = "Search apps";
+"No Apps Found" = "No Apps Found";
+"App details" = "App details";
+"Versions" = "Versions";
+"Customer Reviews" = "Customer Reviews";
+"Version Information" = "Version Information";
+"No version information available." = "No version information available.";
+"View on App Store" = "View on App Store";
+"Search loaded reviews" = "Search loaded reviews";
+"Sort by" = "Sort by";
+"Newest first" = "Newest first";
+"Oldest first" = "Oldest first";
+"Highest rating" = "Highest rating";
+"Lowest rating" = "Lowest rating";
+"Rating" = "Rating";
+"All ratings" = "All ratings";
+"Territory" = "Territory";
+"All territories" = "All territories";
+"Date range" = "Date range";
+"All time" = "All time";
+"Last 7 days" = "Last 7 days";
+"Last 30 days" = "Last 30 days";
+"Last 90 days" = "Last 90 days";
+"Filter and sort" = "Filter and sort";
+"Reset filters" = "Reset filters";
+"Reply status" = "Reply status";
+"All" = "All";
+"Replied" = "Replied";
+"Unreplied" = "Unreplied";
+"Matching reviews: %lld of %lld loaded" = "Matching reviews: %lld of %lld loaded";
+"Ratings reflect matching written reviews only." = "Ratings reflect matching written reviews only.";
+"Developer response" = "Developer response";
+"No matching reviews." = "No matching reviews.";
+"No customer reviews yet." = "No customer reviews yet.";
+"Load more reviews" = "Load more reviews";
+"This API key cannot read customer reviews." = "This API key cannot read customer reviews.";
+"Check your App Store Connect API key." = "Check your App Store Connect API key.";
+"Could not load reviews. Check your connection and retry." = "Could not load reviews. Check your connection and retry.";
 "live" = "Live";
 "in_review" = "In review";
 "waiting_for_review" = "Waiting for review";
@@ -42,6 +131,77 @@ Locate your Vendor Number.
 "waiting_for_export_compliance" = "Waiting for export compliance";
 "preorder_ready_for_sale" = "Ready for pre-order";
 "Version info copied" = "Version info copied";
+"Select an app" = "Select an app";
+"No matching apps" = "No matching apps";
+"Clear search" = "Clear search";
+"Loading apps…" = "Loading apps…";
+"Copy version information" = "Copy version information";
+"Overview" = "Overview";
+"Sales reports" = "Sales reports";
 "day90" = "90 days";
-
+"System" = "System";
+"Done" = "Done";
+"All apps" = "All apps";
+"Up to 200 latest reviews per app. Open an app for full history." = "Up to 200 latest reviews per app. Open an app for full history.";
+"No matching reviews" = "No matching reviews";
+"Estimated proceeds · USD" = "Estimated proceeds · USD";
+"Cached report" = "Cached report";
+"vs. previous period" = "vs. previous period";
+"No sales reports available." = "No sales reports available.";
+"Check report coverage" = "Check report coverage";
+"Apps and IAP" = "Apps and IAP";
+"Review average" = "Review average";
+"Latest sample · %lld" = "Latest sample · %lld";
+"View all" = "View all";
+"Latest reviews" = "Latest reviews";
+"Product ranking" = "Product ranking";
+"Cached reviews" = "Cached reviews";
+"Refresh all" = "Refresh all";
+"Updated %@" = "Updated %@";
+"App updates: %@ – %@" = "App updates: %@ – %@";
+"Daily detail" = "Daily detail";
+"Daily average by report period" = "Daily average by report period";
+"Dock Icon" = "Dock Icon";
+"Cat’s Eye" = "Cat’s Eye";
+"Rainbow" = "Rainbow";
+"Galaxy" = "Galaxy";
+"Glacier" = "Glacier";
+"Changes the Dock icon while ConnectUI is running." = "Changes the Dock icon while ConnectUI is running.";
+"Couldn’t change the app icon. Please try again." = "Couldn’t change the app icon. Please try again.";
+"General" = "General";
+"Theme color" = "Theme color";
+"Indigo" = "Indigo";
+"Violet" = "Violet";
+"Rose" = "Rose";
+"Amber" = "Amber";
+"Forest" = "Forest";
+"Teal" = "Teal";
 "User manual" = "User manual";
+"Close" = "Close";
+"Issuer ID" = "Issuer ID";
+"Vendor Number" = "Vendor Number";
+"Private Key ID" = "Private Key ID";
+"Private Key" = "Private Key";
+"App Icons" = "App Icons";
+"App icon cache size" = "App icon cache size";
+"Clear app icon cache" = "Clear app icon cache";
+"App Data" = "App Data";
+"App data cache size" = "App data cache size";
+"Clear app data cache" = "Clear app data cache";
+"Database" = "Database";
+"Clear all database caches" = "Clear all database caches";
+"Request data, ignore database caches" = "Request data, ignore database caches";
+"Day" = "Day";
+"Previous" = "Previous";
+"Period" = "Period";
+"Start" = "Start";
+"End" = "End";
+"Zero" = "Zero";
+"Average" = "Average";
+"Current" = "Current";
+"App ID · %@" = "App ID · %@";
+"Language changed" = "Language changed";
+"Later" = "Later";
+"Restart" = "Restart";
+"Some changes take effect after restarting the app." = "Some changes take effect after restarting the app.";
+"Follow app language" = "Follow app language";

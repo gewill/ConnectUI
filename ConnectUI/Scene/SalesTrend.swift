@@ -10,6 +10,7 @@ struct SalesPoint: Identifiable, Equatable {
 }
 
 struct SalesTrend: View {
+  @Environment(\.locale) private var locale
   @Environment(\.workspaceAccent) private var workspaceAccent
   @ObservedObject var model: ReportViewModel
   var units = false
@@ -20,7 +21,7 @@ struct SalesTrend: View {
   }
 
   private func display(_ row: SaleReportModel) -> String {
-    units ? row.units.formatted() : row.revenue.formatted(.currency(code: "USD"))
+    units ? row.units.formatted(.number.locale(locale)) : row.revenue.formatted(.currency(code: "USD").locale(locale))
   }
 
   var body: some View {

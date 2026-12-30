@@ -1,0 +1,52 @@
+"""Run on macOS with python3 Tests/check-language.py, without touching app preferences."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1] / "ConnectUI"
+books = json.loads((root / "Manual.json").read_text())
+resources = {p.parent.stem: json.loads(subprocess.check_output(
+    ["plutil", "-convert", "json", "-o", "-", p]))
+    for p in root.glob("*.lproj/Localizable.strings")}
+assert resources.keys() == books.keys()
+def placeholders(s):
+    return sorted(re.findall(r"%(?:\d+\$)?(lld|@|d|f)", s))
+for lang, strings in resources.items():
+    assert strings.keys() == resources["en"].keys(), lang
+    for key, value in strings.items():
+        assert value and placeholders(key) == placeholders(value), (lang,key)
+swift = (root / "Constants.swift").read_text().split("enum Theme:")[0]
+with tempfile.TemporaryDirectory() as temp:
+    path = Path(temp) / "main.swift"
+    path.write_text(swift + r"""
+let domain = "ConnectUI.LanguageTest." + UUID().uuidString
+let defaults = UserDefaults(suiteName: domain)!
+defer { defaults.removePersistentDomain(forName: domain) }
+func load() -> LocaleConstants { .restored(defaults: defaults, domain: domain) }
+func stored() -> [String]? { defaults.persistentDomain(forName: domain)?["AppleLanguages"] as? [String] }
+precondition(load() == .system && stored() == nil)
+for (tag, expected) in ["zh_Hant":"zh-Hant","zh-TW":"zh-Hant","zh-HK":"zh-Hant","zh-MO":"zh-Hant","zh-Hans-HK":"zh-Hans","es-MX":"es","fr-CA":"fr","de-DE":"de","en-US":"en","ko-KR":"ko","ja-JP":"ja"] {
+  precondition(LocaleConstants.match(tag)?.rawValue == expected)
+}
+defaults.set("zh_Hant", forKey: "selectedLocale")
+precondition(load() == .zh_Hant && stored() == ["zh-Hant"])
+precondition(defaults.string(forKey:"selectedLocale") == nil)
+defaults.set("en", forKey:"selectedLocale")
+precondition(load() == .zh_Hant && defaults.string(forKey:"selectedLocale") == nil)
+for choice in LocaleConstants.allCases where choice != .system {
+  choice.save(to:defaults)
+  precondition(load() == choice && stored() == [choice.rawValue])
+}
+LocaleConstants.system.save(to:defaults)
+precondition(load() == .system && stored() == nil)
+LocaleConstants.zh_Hant.save(to:defaults)
+defaults.setVolatileDomain(["AppleLanguages":["ja"]], forName: UserDefaults.argumentDomain)
+precondition(load() == .ja && stored() == ["zh-Hant"])
+defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+print(LocaleConstants.allCases.dropFirst().map(\.rawValue).sorted().joined(separator:","))
+""")
+    result = subprocess.check_output(["swift", str(path)], text=True)
+    assert result.strip().split(",") == sorted(books)
+print(f"Passed {len(books)} languages, {len(resources['en'])} keys, formats and isolated selection checks")

@@ -3,29 +3,85 @@ import Foundation
 import SwiftUI
 
 enum LocaleConstants: String, CaseIterable, Identifiable {
-  case system
-  case en
-  case zh_Hans = "zh-Hans"
+  case system, en, zh_Hans = "zh-Hans", zh_Hant = "zh-Hant", ja, ko, es, fr, de
 
-  static let zhLanguageCode = "zh"
+  var id: LocaleConstants { self }
 
-  var identifier: String {
-    switch self {
-    case .system: return Locale.current.language.languageCode?.identifier == LocaleConstants.zhLanguageCode ? LocaleConstants.zh_Hans.rawValue : LocaleConstants.en.rawValue
-    case .en: return self.rawValue
-    case .zh_Hans: return self.rawValue
+  static func match(_ tag: String) -> Self? {
+    let parts = tag.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" })
+    guard let code = parts.first else { return nil }
+    if code == "zh" {
+      if parts.contains("hans") { return .zh_Hans }
+      if parts.contains("hant") || parts.contains(where: { ["tw", "hk", "mo"].contains($0) }) { return .zh_Hant }
+      return .zh_Hans
     }
+    return allCases.first { $0 != .system && $0.rawValue == code }
   }
+
+  static var systemLanguage: Self {
+    let global = UserDefaults(suiteName: ".GlobalPreferences")?.stringArray(forKey: "AppleLanguages")
+    // The website and the app use English if no preferred language is supported.
+    return (global ?? Locale.preferredLanguages).compactMap(match).first ?? .en
+  }
+
+  var identifier: String { self == .system ? Self.systemLanguage.rawValue : rawValue }
 
   var title: LocalizedStringKey {
     switch self {
     case .system: return "Follow system"
     case .en: return "English"
     case .zh_Hans: return "简体中文"
+    case .zh_Hant: return "繁體中文"
+    case .ja: return "日本語"
+    case .ko: return "한국어"
+    case .es: return "Español"
+    case .fr: return "Français"
+    case .de: return "Deutsch"
     }
   }
 
-  var id: LocaleConstants { self }
+  static func restored(defaults: UserDefaults, domain: String) -> Self {
+    let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+    if let injected = arguments["AppleLanguages"] as? [String], !injected.isEmpty {
+      // Never persist launch arguments or discard a pending migration.
+      return injected.compactMap(match).first ?? .en
+    }
+    let stored = defaults.persistentDomain(forName: domain) ?? [:]
+    let legacy = stored["selectedLocale"] as? String
+    defer { if legacy != nil { defaults.removeObject(forKey: "selectedLocale") } }
+    if let explicit = stored["AppleLanguages"] as? [String], !explicit.isEmpty {
+      return explicit.compactMap(match).first ?? .en
+    }
+    guard let legacy, let migrated = match(legacy) else { return .system }
+    migrated.save(to: defaults)
+    return migrated
+  }
+
+  func save(to defaults: UserDefaults) {
+    if self == .system {
+      defaults.removeObject(forKey: "AppleLanguages")
+    } else {
+      defaults.set([rawValue], forKey: "AppleLanguages")
+    }
+    defaults.removeObject(forKey: "selectedLocale")
+    defaults.synchronize()
+  }
+}
+
+@MainActor final class AppLanguage: ObservableObject {
+  static let shared = AppLanguage()
+  @Published private(set) var selection: LocaleConstants
+
+  private init() {
+    selection = Bundle.main.bundleIdentifier.map {
+      LocaleConstants.restored(defaults: .standard, domain: $0)
+    } ?? .system
+  }
+
+  func select(_ language: LocaleConstants) {
+    language.save(to: .standard)
+    selection = language
+  }
 }
 
 enum Theme: String, CaseIterable, Identifiable {

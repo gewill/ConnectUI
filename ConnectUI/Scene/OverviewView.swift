@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct OverviewView: View {
+  @Environment(\.locale) private var locale
   let catalog: AppsListViewModel
   @ObservedObject var sales: ReportViewModel
   let inbox: ReviewInbox
@@ -61,7 +62,7 @@ struct OverviewView: View {
         VStack(alignment: .leading, spacing: 8) {
           Label("Units", systemImage: "shippingbox.fill").foregroundStyle(.teal)
           HStack {
-            Text(verbatim: sales.totalSaleModel?.units.formatted() ?? "—").font(.title.bold())
+            Text(verbatim: sales.totalSaleModel?.units.formatted(.number.locale(locale)) ?? "—").font(.title.bold())
             if wide && !sales.grouped && !sales.coverage.partial && sales.trend.count > 1 {
               Spacer()
               UnitsSparkline(points: sales.trend)
@@ -78,6 +79,7 @@ struct OverviewView: View {
 }
 
 private struct RatingCard: View {
+  @Environment(\.locale) private var locale
   @ObservedObject var catalog: AppsListViewModel
   @ObservedObject var inbox: ReviewInbox
   let wide: Bool
@@ -87,7 +89,7 @@ private struct RatingCard: View {
       Label("Review average", systemImage: "star.fill").foregroundStyle(.orange)
       let count = inbox.items.count
       let sum = inbox.items.reduce(0) { $0 + $1.review.rating }
-      Text(verbatim: count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1))))
+      Text(verbatim: count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1)).locale(locale)))
         .font(.title.bold())
       if count == 0 && (catalog.waitingForSummary || inbox.loading) {
         ProgressView().controlSize(.small)
