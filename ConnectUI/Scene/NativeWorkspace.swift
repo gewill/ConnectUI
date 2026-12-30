@@ -91,7 +91,8 @@ struct NativeWorkspace: View {
     }
     .background(Color.indigo.opacity(0.046))
     .task {
-      await catalog.loadApps(using: provider.map(AppCatalog.live))
+      sales.loadApps()
+      await catalog.loadApps(using: provider.map(AppCatalog.live), prioritizeSummary: sales.prioritizeSummary)
     }
     .onChange(of: page) { selected in
       if selected == .overview || selected == .apps {
@@ -99,7 +100,6 @@ struct NativeWorkspace: View {
       }
     }
     .background(InboxLoader(catalog: catalog, inbox: inbox, page: page))
-    .onAppear { sales.loadApps() }
     .onDisappear { sales.cancelTask() }
   }
 
@@ -161,9 +161,12 @@ private struct InboxLoader: View {
   let page: WorkspacePage
 
   var body: some View {
-    let apps = catalog.inboxApps
+    let apps = catalog.waitingForSummary ? [] : catalog.inboxApps
     Color.clear
-      .task(id: apps.map { $0.0 }) { await inbox.load(apps) }
+      .task(id: apps.map { $0.0 }) {
+        guard !catalog.waitingForSummary else { return }
+        await inbox.load(apps)
+      }
       .onChange(of: page) { selected in
         if selected == .reviews || selected == .overview {
           Task { await inbox.load(catalog.inboxApps) }

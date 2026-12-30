@@ -161,6 +161,25 @@ struct ReportCoverage {
     }
   }
 
+  // Give a cold overview its first summary before starting per-app requests.
+  // A missing day, slow connection or a longer range must not block the inbox.
+  func prioritizeSummary() async {
+    guard isLoadingPage, coverage.partial else { return }
+    let target = min(7, coverage.days.count)
+    await withTaskGroup(of: Void.self) { group in
+      group.addTask { @MainActor in
+        for await (state, loading) in self.$coverage.combineLatest(self.$isLoadingPage).values {
+          if !loading || Set(state.available.keys).union(state.failures.keys).count >= target {
+            return
+          }
+        }
+      }
+      group.addTask { try? await Task.sleep(nanoseconds: 1_500_000_000) }
+      await group.next()
+      group.cancelAll()
+    }
+  }
+
   private typealias Batch = (day: String, rows: Result<[[String: String]], ReportFailure>)
 
   private func download(_ days: [String], using source: SalesSource) async {
@@ -180,7 +199,9 @@ struct ReportCoverage {
           }
         }
       }
-      for _ in 0..<min(days.count, 4) {
+      // Only an empty seven-day overview needs the whole week in the first wave.
+      let limit = coverage.days.count == 7 && coverage.available.isEmpty ? 7 : 4
+      for _ in 0..<min(days.count, limit) {
         if let day = queue.next() { enqueue(day) }
       }
       while let result = await group.next() {

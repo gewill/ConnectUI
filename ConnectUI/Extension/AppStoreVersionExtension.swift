@@ -11,7 +11,7 @@ typealias PlatformVersions = [PlatformType: AppVersionInfo]
 
 extension APIProvider {
   func versions(for appID: String) async throws -> PlatformVersions {
-    let request = APIEndpoint.v1.apps.id(appID).appStoreVersions.get(parameters: .init(limit: 50))
+    let request = APIEndpoint.v1.apps.id(appID).appStoreVersions.get(parameters: .init(limit: 200))
     var versions: [AppStoreVersion] = []
     for try await page in paged(request) {
       versions.append(contentsOf: page.data)

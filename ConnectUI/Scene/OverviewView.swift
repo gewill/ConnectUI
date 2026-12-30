@@ -79,7 +79,11 @@ struct OverviewView: View {
           let sum = inbox.items.reduce(0) { $0 + $1.review.rating }
           Text(verbatim: count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1))))
             .font(.title.bold())
-          Text("Latest sample · \(count)").font(.caption).foregroundStyle(.secondary)
+          if count == 0 && (catalog.waitingForSummary || inbox.loading) {
+            ProgressView().controlSize(.small)
+          } else {
+            Text("Latest sample · \(count)").font(.caption).foregroundStyle(.secondary)
+          }
         }.frame(maxHeight: wide ? .infinity : nil, alignment: .leading).proCard()
       }
     }.buttonStyle(.plain)
@@ -129,9 +133,9 @@ struct OverviewView: View {
         Spacer()
         Button("View all") { page = .reviews }.buttonStyle(.plain).foregroundStyle(.indigo)
       }
-      if inbox.loading { ProgressView() }
+      if inbox.loading || catalog.waitingForSummary { ProgressView() }
       if let error = inbox.failure { Text(error).font(.caption) }
-      else if !inbox.loading && inbox.items.isEmpty { Text("No customer reviews yet.").foregroundStyle(.secondary) }
+      else if !catalog.waitingForSummary && !inbox.loading && inbox.items.isEmpty { Text("No customer reviews yet.").foregroundStyle(.secondary) }
       ForEach(inbox.items.prefix(3)) { item in
         Divider()
         Button { path.path.append(PathManager.Target.reviews(item.appID)) } label: {

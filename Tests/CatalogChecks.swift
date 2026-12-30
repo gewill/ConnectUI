@@ -139,7 +139,14 @@ struct CatalogChecks {
       if fail && id == "43" { throw URLError(.timedOut) }
       return id == "42" ? expected : [:]
     })
-    await reopen().loadApps(using: counted)
+    let startup = reopen()
+    var directoryPublished = false
+    await startup.loadApps(using: counted) {
+      precondition(startup.waitingForSummary && startup.appModels.count == 2)
+      precondition(requests.isEmpty)
+      directoryPublished = true
+    }
+    precondition(directoryPublished && !startup.waitingForSummary)
     clock.addTimeInterval(599)
     let warm = reopen()
     await warm.loadApps(using: counted)

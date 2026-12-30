@@ -79,7 +79,7 @@ struct ReviewChecks {
     async let one: Void = inbox.load(apps)
     async let two: Void = inbox.load(apps)
     _ = await (one, two)
-    precondition(peak == 4 && calls.count == 9 && inbox.items.count == 2)
+    precondition(peak == 8 && calls.count == 9 && inbox.items.count == 2)
     await inbox.load(apps)
     precondition(calls.count == 9)
     instant.addTimeInterval(601)
@@ -95,7 +95,7 @@ struct ReviewChecks {
     calls = []
     failure = 429
     await inbox.load(apps)
-    precondition(calls.count == 4 && inbox.failure != nil)
+    precondition(calls.count == 8 && inbox.failure != nil)
     failure = nil
     await inbox.load(apps)
     precondition(inbox.items.count == 2)

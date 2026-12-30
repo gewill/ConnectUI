@@ -151,6 +151,37 @@ struct ReportChecks {
     batch.loadApps()
     await batch.task?.value
     precondition(count == 95 && batch.coverage.failures.count == 90 && batch.totalSaleModel?.units == 270)
+    var weekCalls = 0
+    let week = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: "cold") { _ in
+        weekCalls += 1
+        try await Task.sleep(nanoseconds: 20_000_000)
+        return first
+      }
+    }, refreshRates: false)
+    week.reportRange = .day7
+    week.requestDataIgnoreCaches = false
+    week.loadApps()
+    await week.prioritizeSummary()
+    precondition(weekCalls == 7 && week.coverage.available.count == 7 && week.totalSaleModel?.units == 21)
+    await week.task?.value
+    week.loadApps()
+    precondition(week.task == nil && weekCalls == 7)
+    let slow = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: "delayed") { _ in
+        try await Task.sleep(nanoseconds: 5_000_000_000)
+        return first
+      }
+    }, refreshRates: false)
+    slow.reportRange = .day1
+    slow.loadApps()
+    let outstanding = slow.task
+    await slow.prioritizeSummary()
+    precondition(slow.isLoadingPage && slow.coverage.available.isEmpty)
+    slow.cancelTask()
+    await outstanding?.value
+    precondition(!slow.isLoadingPage && slow.coverage.available.isEmpty)
+    print("Cold week summary, timeout, cancellation and cached reentry passed")
     print("Bounded 90-day loading, request coalescing, invalidation and 429 backoff passed")
     print("Account isolation, empty range, cache hit and date change passed")
   }

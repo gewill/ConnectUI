@@ -67,7 +67,7 @@ struct InboxItem: Identifiable {
           return (id, feed)
         }
       }
-      for _ in 0..<min(4, pending.count) {
+      for _ in 0..<min(8, pending.count) {
         if let (id, _) = queue.next() { enqueue(id) }
       }
       var changed = 0

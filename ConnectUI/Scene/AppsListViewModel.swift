@@ -41,6 +41,7 @@ final class CatalogFreshness {
   @Published private(set) var appIcons: [String: PlatformImage] = [:]
   @Published private(set) var versionDetails: [String: PlatformVersions] = [:]
   @Published private(set) var isLoading = false
+  @Published private(set) var waitingForSummary = false
   @Published private(set) var lastUpdated: Date?
   @Published private(set) var loadError: LocalizedStringKey?
 
@@ -92,7 +93,8 @@ final class CatalogFreshness {
     versionDetails = versions
   }
 
-  func loadApps(using catalog: AppCatalog?, force: Bool = false) async {
+  func loadApps(using catalog: AppCatalog?, force: Bool = false,
+                prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
     guard !isLoading, !Task.isCancelled else { return }
     loadError = nil
     guard let catalog else {
@@ -100,7 +102,11 @@ final class CatalogFreshness {
       return
     }
     isLoading = true
-    defer { isLoading = false }
+    waitingForSummary = prioritizeSummary != nil && appModels.isEmpty
+    defer {
+      waitingForSummary = false
+      isLoading = false
+    }
 
     do {
       let instant = now()
@@ -119,6 +125,11 @@ final class CatalogFreshness {
         freshness.versionDates = freshness.versionDates.filter { freshness.membership.contains($0.key) && ids.contains($0.key) }
         freshness.directoryDate = now()
       }
+      if waitingForSummary && !fetched.isEmpty {
+        await prioritizeSummary?()
+        try Task.checkCancellation()
+      }
+      waitingForSummary = false
       let checkDate = now()
       let pending = Array(appModels).compactMap { app -> String? in
         guard self.freshness.valid(self.freshness.versionDates[app.appId], at: checkDate),
@@ -126,14 +137,16 @@ final class CatalogFreshness {
         return nil
       }
       for id in pending { freshness.versionDates[id] = nil }
+      let iconApps = fetched
+      async let icons: Void = loadIcons(iconApps)
       await withTaskGroup(of: Void.self) { group in
-        for app in fetched {
-          group.addTask { await self.loadAppIcon(app: app) }
-        }
-        for id in pending {
-          group.addTask { await self.refreshVersions(id, using: catalog) }
+        for (index, id) in pending.enumerated() {
+          if index >= 8 { await group.next() }
+          guard !Task.isCancelled else { break }
+          group.addTask(priority: .utility) { await self.refreshVersions(id, using: catalog) }
         }
       }
+      await icons
       try Task.checkCancellation()
       if loadError == nil { lastUpdated = freshness.directoryDate }
     } catch {
@@ -192,6 +205,15 @@ final class CatalogFreshness {
     if let data, model.iconData != data {
       do { try realm.write { model.iconData = data } }
       catch { loadError = "Could not save the app icon cache." }
+    }
+  }
+
+  private func loadIcons(_ apps: [CatalogApp]) async {
+    await withTaskGroup(of: Void.self) { group in
+      for app in apps {
+        guard !Task.isCancelled else { break }
+        group.addTask(priority: .utility) { await self.loadAppIcon(app: app) }
+      }
     }
   }
 
