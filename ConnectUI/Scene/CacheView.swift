@@ -37,6 +37,7 @@ struct CacheView: View {
             Button {
               Task {
                 await iconCache.clearCache()
+                await store.buildIcons?.clear()
                 // Older versions also kept a duplicate PNG in Realm.
                 try? realm.write {
                   for app in realm.objects(AppModel.self) { app.iconData = nil }
@@ -164,7 +165,7 @@ struct CacheView: View {
   }
 
   private func updateIconCacheSize() {
-    Task { appIconCacheSize = await iconCache.getCacheSizeFormatted() }
+    Task { appIconCacheSize = await iconCache.getCacheSizeFormatted(additional: store.buildIconSize) }
   }
 
   private func updateDataCacheSize() {

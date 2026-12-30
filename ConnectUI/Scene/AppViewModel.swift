@@ -52,7 +52,7 @@ final class AppViewModel: ObservableObject {
 
   @MainActor func load(force: Bool = false) {
     guard !isLoading, store.sessionID == sessionID else { return }
-    if appIcon == nil, let cachedBundleID { loadAppIcon(bundle: cachedBundleID) }
+    if let cachedBundleID { loadAppIcon(bundle: cachedBundleID, force: force) }
     guard let provider else {
       loadError = "Connect your API key to see your apps"
       return
@@ -110,13 +110,14 @@ final class AppViewModel: ObservableObject {
   }
 
   @MainActor
-  private func loadAppIcon(bundle: String) {
+  private func loadAppIcon(bundle: String, force: Bool = false) {
     iconTask?.cancel()
     let request = IconRequest(id: appId, bundle: bundle)
+    let source = BuildIconSource.current(account: accountID, versions: force ? [:] : [appId: versionsByPlatform])
     iconTask = Task(priority: .utility) { [weak self] in
-      await AppIconCache.shared.load([request]) { [weak self] batch in
-        guard let data = batch[request], !Task.isCancelled else { return }
-        self?.appIcon = PlatformImage(data: data)
+      await AppIconCache.shared.load([request], builds: source, force: force) { [weak self] batch in
+        guard let self, sessionID == store.sessionID, let data = batch[request], !Task.isCancelled else { return }
+        appIcon = data.isEmpty ? nil : PlatformImage(data: data)
       }
     }
   }

@@ -1,11 +1,11 @@
 import CryptoKit
 import Foundation
 
-// The Realm rows remain authoritative. Only freshness metadata and the short-lived
-// inbox are stored here. Bind both ciphertexts to the credential and their purpose.
+// The Realm rows remain authoritative. Keep freshness metadata, reviews and private
+// build artwork encrypted and bound to the credential and their purpose.
 // The serial queue protects the only mutable field and orders all filesystem operations.
 final class OverviewCache: @unchecked Sendable {
-  enum Part: String { case catalog, inbox }
+  enum Part: String { case catalog, inbox, icons }
   private let key: SymmetricKey
   private let directory: URL
   private let queue = DispatchQueue(label: "ConnectUI.overview-cache", qos: .utility)
@@ -53,6 +53,10 @@ final class OverviewCache: @unchecked Sendable {
         }
       }
     }
+  }
+
+  var iconSize: Int64 {
+    Int64((try? directory.appendingPathComponent(Part.icons.rawValue).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
   }
 
   var size: Int64 {

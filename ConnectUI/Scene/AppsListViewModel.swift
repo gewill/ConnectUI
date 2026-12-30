@@ -231,7 +231,7 @@ final class CatalogFreshness {
       var fetched: [CatalogApp] = []
       var refreshed = false
       var bundled: [String: PlatformVersions] = [:]
-      if !ids.isEmpty { loadIcons() }
+      if !ids.isEmpty && !bypass { loadIcons() }
       if bypass || freshness.accountID != accountID || freshness.membership != ids ||
           !freshness.valid(freshness.directoryDate, at: instant) {
         if bypass || freshness.accountID != accountID { freshness.reset() }
@@ -269,7 +269,7 @@ final class CatalogFreshness {
         return nil
       }
       for id in pending { freshness.versionDates[id] = nil }
-      if ids.isEmpty || ids != freshness.membership { loadIcons() }
+      if bypass || ids.isEmpty || ids != freshness.membership { loadIcons(force: bypass) }
       if let batch = catalog.batch, pending.count > 1, !refreshed || ids.isEmpty {
         for offset in stride(from: 0, to: pending.count, by: 50) {
           let chunk = Array(pending[offset..<min(offset + 50, pending.count)])
@@ -383,16 +383,30 @@ final class CatalogFreshness {
     appIcons.removeAll()
   }
 
-  private func loadIcons() {
+  private func loadIcons(force: Bool = false) {
     iconTask?.cancel()
     let requests = Array(appModels).map { IconRequest(id: $0.appId, bundle: $0.bundleID) }
     let active = Set(requests)
     displayedIcons = displayedIcons.filter { active.contains($0.key) }
+    // Do not put cold artwork behind the catalog's slowest version request.
+    // A restored catalog can already be fresh while loadApps is still running.
+    let instant = now()
+    let versions = versionDetails.filter { id, _ in
+      !force && freshness.accountID == accountID && freshness.valid(freshness.directoryDate, at: instant)
+        && freshness.valid(freshness.versionDates[id], at: instant)
+    }
+    let source = BuildIconSource.current(account: accountID, versions: versions)
+    let session = store.sessionID
     iconTask = Task(priority: .utility) { [weak self] in
-      await AppIconCache.shared.load(requests) { [weak self] batch in
-        guard let self, !Task.isCancelled else { return }
+      await AppIconCache.shared.load(requests, builds: source, force: force) { [weak self] batch in
+        guard let self, !Task.isCancelled, session == store.sessionID else { return }
         var updates: [String: PlatformImage] = [:]
         for (app, data) in batch where cachedApp(app.id)?.bundleID == app.bundle {
+          if data.isEmpty {
+            displayedIcons[app] = nil
+            if appIcons[app.id] != nil { appIcons[app.id] = nil }
+            continue
+          }
           guard displayedIcons[app] != data || appIcons[app.id] == nil,
                 let image = PlatformImage(data: data) else { continue }
           displayedIcons[app] = data

@@ -23,9 +23,12 @@ class Store: ObservableObject {
   static let shared = Store()
 
   private var disk: OverviewCache?
+  private(set) var buildIcons: BuildIconCache?
+  var buildIconSize: Int64 { disk?.iconSize ?? 0 }
 
   private init() {
     disk = OverviewCache(connectKeyModel)
+    buildIcons = disk.map { BuildIconCache(disk: $0) }
     catalogFreshness = CatalogFreshness(disk: disk)
   }
 
@@ -53,6 +56,7 @@ class Store: ObservableObject {
   func updateAPIProvider() {
     sessionID = UUID()
     disk = OverviewCache(connectKeyModel)
+    buildIcons = disk.map { BuildIconCache(disk: $0) }
     catalogFreshness = CatalogFreshness(disk: disk)
     sessionInbox = nil
     provider = try? APIProvider(

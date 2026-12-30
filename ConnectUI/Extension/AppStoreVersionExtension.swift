@@ -5,6 +5,9 @@ struct AppVersionInfo: Codable, Equatable {
   let liveVersion: String?
   let upcomingVersion: String?
   let stateKey: String
+  // Optional for Realm snapshots saved before linked-build artwork.
+  var liveID: String?
+  var upcomingID: String?
 }
 
 typealias PlatformVersions = [PlatformType: AppVersionInfo]
@@ -34,13 +37,15 @@ extension Array where Element == AppStoreVersion {
         item.state != "live" && (live.map { item > $0 } ?? true)
       }.max()
       guard let state = next?.state ?? live?.state else { continue }
-      result[key] = AppVersionInfo(liveVersion: live?.number, upcomingVersion: next?.number, stateKey: state)
+      result[key] = AppVersionInfo(liveVersion: live?.number, upcomingVersion: next?.number, stateKey: state,
+                                   liveID: live?.id, upcomingID: next?.id)
     }
     return result
   }
 }
 
 private struct VersionCandidate: Comparable {
+  let id: String
   let number: String
   let state: String
 
@@ -49,6 +54,7 @@ private struct VersionCandidate: Comparable {
           !number.isEmpty,
           let status = attributes.appStoreState?.rawValue ?? attributes.appVersionState?.rawValue
     else { return nil }
+    id = version.id
     self.number = number
     // Keep removed, replaced and unknown records out of both columns.
     switch status {

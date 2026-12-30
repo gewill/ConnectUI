@@ -25,6 +25,73 @@ private actor IconServer {
 
 @main @MainActor
 struct CacheChecks {
+  static func checkBuildIcons(root: URL, key: ConnectKeyModel) async throws {
+    let app = IconRequest(id: "15", bundle: "example")
+    let missing = IconRequest(id: "16", bundle: "missing")
+    let start = Date()
+    func asset(_ id: String, _ state: String?, age: TimeInterval = 0) -> BuildArtwork {
+      BuildArtwork(id: id, uploaded: start.addingTimeInterval(-age), state: state,
+                   url: BuildArtwork.imageURL("https://example.mzstatic.com/" + id + "/{w}x{h}.{f}")!)
+    }
+    let review = asset("old", "IN_REVIEW", age: 60)
+    let draft = asset("new", "PREPARE_FOR_SUBMISSION", age: 10)
+    let beta = asset("beta", nil)
+    precondition(review.preferred(to: draft) && draft.preferred(to: beta))
+    precondition(asset("live", "READY_FOR_DISTRIBUTION", age: 100).preferred(to: review))
+    precondition(beta.preferred(to: asset("prior", nil, age: 10)))
+    precondition(review.url.lastPathComponent == "128x128.png")
+    precondition(BuildArtwork.imageURL("https://example.mzstatic.com.invalid/1.png") == nil)
+    let server = IconServer()
+    let disk = OverviewCache(key, root: root)!
+    var cache = BuildIconCache(disk: disk)
+    var hits: [Data] = []
+    let receive: @MainActor ([IconRequest: Data]) -> Void = { values in
+      if let value = values[app] { hits.append(value) }
+    }
+    let download: BuildIconCache.Download = { try await server.fetch($0) }
+    let resolve: BuildIconCache.Resolve = { requests in
+      precondition(Set(requests) == [app, missing])
+      return [app: review]
+    }
+    await cache.load([app, missing], force: false, now: start, resolve: resolve, download: download, receive: receive)
+    precondition(hits.count == 1 && disk.iconSize > 0)
+    cache = BuildIconCache(disk: OverviewCache(key, root: root)!)
+    await cache.load([app, missing], force: false, now: start.addingTimeInterval(599),
+                     resolve: { _ in fatalError("Fresh cache hit expected") }, download: download, receive: receive)
+    precondition(hits.count == 2)
+    await cache.load([app, missing], force: false, now: start.addingTimeInterval(600),
+                     resolve: resolve, download: download, receive: receive)
+    let count = await server.requests
+    precondition(count == 1)
+    let later = start.addingTimeInterval(601)
+    await cache.load([app], force: true, now: later, resolve: { _ in [app: draft] },
+                     download: download, receive: receive)
+    let replaced = await server.requests
+    precondition(replaced == 2)
+    let offline: BuildIconCache.Resolve = { _ in throw URLError(.notConnectedToInternet) }
+    hits = []
+    await cache.load([app], force: false, now: later.addingTimeInterval(600),
+                     resolve: offline, download: download, receive: receive)
+    precondition(hits.count == 1)
+    var other = key
+    other.vendorNumber = "other"
+    let isolated = BuildIconCache(disk: OverviewCache(other, root: root)!)
+    await isolated.load([app], force: false, now: later, resolve: offline, download: download, receive: receive)
+    precondition(hits.count == 1)
+    await cache.load([app], force: true, now: later, resolve: { _ in [:] }, download: download, receive: receive)
+    precondition(hits.last?.isEmpty == true)
+    let current = cache
+    let delayed = Task {
+      await current.load([app], force: true, now: later, resolve: { _ in [app: review] },
+                         download: download, receive: receive)
+    }
+    while await server.requests < 3 { await Task.yield() }
+    await current.clear()
+    await delayed.value
+    precondition(disk.iconSize == 0 && hits.last?.isEmpty == true)
+    print("Build priority, identity, expiry, reuse, removal, isolation, offline fallback and clear during download passed")
+  }
+
   static func main() async throws {
     UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
                                             forName: UserDefaults.argumentDomain)
@@ -65,6 +132,7 @@ struct CacheChecks {
 
     let key = ConnectKeyModel(issuerID: "test", vendorNumber: "123", privateKeyID: "test",
                               privateKey: UUID().uuidString, isValid: true)
+    try await checkBuildIcons(root: root, key: key)
     func disk() -> OverviewCache { OverviewCache(key, root: root)! }
     var clock = Date()
     let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString, objectTypes: [AppModel.self]))

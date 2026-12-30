@@ -88,8 +88,8 @@ struct CatalogChecks {
                                         included: Dictionary(uniqueKeysWithValues: capped.map { ($0.id, $0) })))
     let expected = input.getVersionsByPlatform()
     precondition(expected == Array(input.reversed()).getVersionsByPlatform())
-    precondition(expected[.iOS] == .init(liveVersion: "1.10", upcomingVersion: "1.11", stateKey: "preparing_for_submit"))
-    precondition(expected[.mac] == .init(liveVersion: nil, upcomingVersion: "4.0", stateKey: "in_review"))
+    precondition(expected[.iOS] == .init(liveVersion: "1.10", upcomingVersion: "1.11", stateKey: "preparing_for_submit", liveID: "1.10", upcomingID: "1.11"))
+    precondition(expected[.mac] == .init(liveVersion: nil, upcomingVersion: "4.0", stateKey: "in_review", upcomingID: "4.0"))
     precondition(expected[.appleTV]?.liveVersion == "2.1")
     precondition([version("1.0", .replacedWithNewVersion)].getVersionsByPlatform().isEmpty)
 

@@ -36,6 +36,7 @@
 		BE880EBE29A20F3300B9B511 /* ColumnsName.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EBD29A20F3300B9B511 /* ColumnsName.swift */; };
 		BE880EC029A21A3400B9B511 /* ImageExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EBF29A21A3400B9B511 /* ImageExtensions.swift */; };
 		BE880EC129A21B1000B9B511 /* PlatformImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EC029A21B1000B9B511 /* PlatformImage.swift */; };
+		5FC54AF6A9D34CD8B640F401 /* BuildIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FC54AF6A9D34CD8B640F402 /* BuildIcons.swift */; };
 		BE880EC229A21EDF00B9B511 /* ConnectKeyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EC129A21EDF00B9B511 /* ConnectKeyModel.swift */; };
 		BE880EC429A27C5C00B9B511 /* currency.json in Resources */ = {isa = PBXBuildFile; fileRef = BE880EC329A27C5B00B9B511 /* currency.json */; };
 		BE880EC729A27CA400B9B511 /* CurrencyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EC629A27CA400B9B511 /* CurrencyModel.swift */; };
@@ -114,6 +115,7 @@
 		BE880EBD29A20F3300B9B511 /* ColumnsName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColumnsName.swift; sourceTree = "<group>"; };
 		BE880EBF29A21A3400B9B511 /* ImageExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageExtensions.swift; sourceTree = "<group>"; };
 		BE880EC029A21B1000B9B511 /* PlatformImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformImage.swift; sourceTree = "<group>"; };
+		5FC54AF6A9D34CD8B640F402 /* BuildIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildIcons.swift; sourceTree = "<group>"; };
 		BE880EC129A21EDF00B9B511 /* ConnectKeyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectKeyModel.swift; sourceTree = "<group>"; };
 		BE880EC329A27C5B00B9B511 /* currency.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = currency.json; sourceTree = "<group>"; };
 		BE880EC629A27CA400B9B511 /* CurrencyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyModel.swift; sourceTree = "<group>"; };
@@ -286,6 +288,7 @@
 				BE880EB929A1F55400B9B511 /* Pasteboard.swift */,
 				BE880EBF29A21A3400B9B511 /* ImageExtensions.swift */,
 				BE880EC029A21B1000B9B511 /* PlatformImage.swift */,
+				5FC54AF6A9D34CD8B640F402 /* BuildIcons.swift */,
 				BE8E6F082A7E3466008860F6 /* SwiftyUserDefaultsExtensions.swift */,
 				BE8E6F0C2A7E3C39008860F6 /* StringExtensions.swift */,
 				BED99F1F2A7FD39000D0ABF6 /* ColorExtensions.swift */,
@@ -427,6 +430,7 @@
 				BEB56F292A8BE55F00CA5104 /* OpenSourceModel.swift in Sources */,
 				BE880EC029A21A3400B9B511 /* ImageExtensions.swift in Sources */,
 				BE880EC129A21B1000B9B511 /* PlatformImage.swift in Sources */,
+				5FC54AF6A9D34CD8B640F401 /* BuildIcons.swift in Sources */,
 				BED1A7DF2A83386D0042E333 /* CacheView.swift in Sources */,
 				BE0D0B0A2A80007A00F8EA91 /* BaseModel.swift in Sources */,
 				BE8E6F042A7E0CFC008860F6 /* ConnectAPIProvider.swift in Sources */,

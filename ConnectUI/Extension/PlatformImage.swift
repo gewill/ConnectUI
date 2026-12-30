@@ -65,14 +65,16 @@ actor AppIconCache {
     return directory.appendingPathComponent(hash.map { String(format: "%02x", $0) }.joined())
   }
 
-  private static func valid(_ data: Data) -> Bool {
+  static func valid(_ data: Data) -> Bool {
     guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
     return CGImageSourceGetStatus(source) == .statusComplete && CGImageSourceGetCount(source) > 0
   }
 
-  func load(_ apps: [IconRequest], receive: @escaping @MainActor ([IconRequest: Data]) -> Void) async {
+  func load(_ apps: [IconRequest], builds: BuildIconSource? = nil, force: Bool = false,
+            receive: @escaping @MainActor ([IconRequest: Data]) -> Void) async {
     let epoch = generation
     var missing: [IconRequest] = []
+    var fallback: [IconRequest] = []
     var jobs: [IconRequest: Task<Data?, Never>] = [:]
     var cached: [IconRequest: Data] = [:]
     for app in apps where !app.bundle.isEmpty && Int(app.id) != nil {
@@ -81,8 +83,8 @@ actor AppIconCache {
       if let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
          let data = try? Data(contentsOf: url), data.isEmpty || Self.valid(data) {
         let age = Date().timeIntervalSince(date)
-        if age >= 0 && age < (data.isEmpty ? 600 : 86400) {
-          if !data.isEmpty { cached[app] = data }
+        if (!force || !data.isEmpty) && age >= 0 && age < (data.isEmpty ? 600 : 86400) {
+          if data.isEmpty { fallback.append(app) } else { cached[app] = data }
           continue
         }
         if !data.isEmpty { cached[app] = data }
@@ -117,7 +119,7 @@ actor AppIconCache {
             guard generation == epoch, !Task.isCancelled else { return nil }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: file(app), options: .atomic)
-            return data.isEmpty ? nil : data
+            return data
           } catch { return nil }
         }
         pending[app] = job
@@ -130,8 +132,12 @@ actor AppIconCache {
       for (app, job) in jobs { group.addTask { (app, await job.value) } }
       for await (app, data) in group {
         guard epoch == generation, !Task.isCancelled else { return }
-        if let data { await receive([app: data]) }
+        if let data, !data.isEmpty { await receive([app: data]) }
+        else if data != nil || cached[app] == nil { fallback.append(app) }
       }
+    }
+    if let builds, !fallback.isEmpty, epoch == generation, !Task.isCancelled {
+      await builds.cache.load(fallback, force: force, resolve: builds.resolve, download: fetch, receive: receive)
     }
   }
 
@@ -142,9 +148,9 @@ actor AppIconCache {
     try? FileManager.default.removeItem(at: directory)
   }
 
-  func getCacheSizeFormatted() -> String {
+  func getCacheSizeFormatted(additional: Int64 = 0) -> String {
     let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])) ?? []
     let total = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
-    return ByteCountFormatter.string(fromByteCount: Int64(total), countStyle: .file)
+    return ByteCountFormatter.string(fromByteCount: Int64(total) + additional, countStyle: .file)
   }
 }
