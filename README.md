@@ -8,6 +8,11 @@ SDK：https://github.com/AvdLee/appstoreconnect-swift-sdk.git
 
 
 
+## 开发指南
+
+- [Native Pro 界面设计规范](docs/UI_DESIGN.md)
+- [多语言维护](LANGUAGES.md)
+
 ## 发版前运行脚本，更新汇率
 
 ```bash
