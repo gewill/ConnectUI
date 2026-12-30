@@ -6,12 +6,11 @@
 //
 
 import AlertToast
-import AppStoreConnect_Swift_SDK
 import SwiftUI
 
 struct VersionInfoRow: View {
   @State private var showToast = false
-  @State private var copyMessage = ""
+  @Environment(\.locale) private var locale
 
   var platform: PlatformType
   var liveVersion: String?
@@ -44,98 +43,39 @@ struct VersionInfoRow: View {
   // MARK: - Body
 
   var body: some View {
-    HStack(spacing: 12) {
-      // Platform Icon & Name
+    VStack(alignment: .leading, spacing: 6) {
+      HStack {
+        Label(platform.rawValue, systemImage: platform.icon).font(.subheadline.bold())
+        Spacer(minLength: 4)
+        if let liveVersion {
+          Text(verbatim: liveVersion).monospacedDigit()
+        }
+      }
       HStack(spacing: 6) {
-        Image(systemName: platform.icon)
-          .font(.subheadline)
-          .foregroundColor(.secondary)
-        Text(platform.rawValue)
-          .font(.headline)
+        Circle().fill(stateColor).frame(width: 8, height: 8)
+        if let upcomingVersion { Text(verbatim: upcomingVersion) }
+        Text(LocalizedStringKey(stateKey))
       }
-
-      Spacer()
-
-      // Live Version
-      versionRow(
-        label: "liveVersion",
-        value: liveVersion ?? "--",
-        color: .green
-      )
-
-      // Upcoming Version
-      if let upcoming = upcomingVersion, !upcoming.isEmpty {
-        versionRow(
-          label: "upcomingVersion",
-          value: upcoming,
-          color: stateColor
-        )
-      }
-
-      // State Key
-      versionRow(
-        label: "stateKey",
-        value: stateKey,
-        color: stateColor
-      )
+      .font(.caption)
+      .foregroundStyle(.secondary)
     }
-    .padding()
-    .background(Color.secondary.opacity(0.1))
-    .cornerRadius(8)
+    .padding(10)
+    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
     .contentShape(Rectangle())
-    .onTapGesture {
-      copyToClipboard()
-    }
+    .onTapGesture { copyToClipboard() }
     .toast(isPresenting: $showToast) {
-      AlertToast(
-        displayMode: .banner(.pop),
-        type: .regular,
-        title: copyMessage
-      )
-    }
-  }
-
-  // MARK: - Helper Views
-
-  @ViewBuilder
-  private func versionRow(label: String, value: String, color: Color) -> some View {
-    HStack(spacing: 6) {
-      // Color Indicator
-      Circle()
-        .fill(color)
-        .frame(width: 8, height: 8)
-
-      // Label
-      Text("\(label):")
-        .font(.subheadline)
-        .foregroundColor(.secondary)
-        .frame(width: 120, alignment: .leading)
-        .lineLimit(1)
-
-      // Value
-      Text(value)
-        .font(.subheadline)
-        .fontWeight(.medium)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
+      AlertToast(displayMode: .banner(.pop), type: .regular, title: String(localized: "Version info copied", locale: locale))
     }
   }
 
   // MARK: - Actions
 
   private func copyToClipboard() {
-    var textToCopy = ""
-    if let live = liveVersion {
-      textToCopy += "liveVersion: \(live)\n"
-    }
-    if let upcoming = upcomingVersion {
-      textToCopy += "upcomingVersion: \(upcoming)\n"
-    }
-    textToCopy += "stateKey: \(stateKey)"
-
-    setPaste(string: textToCopy)
-    copyMessage = "Version Info Copied"
+    let bundle = Bundle.main.path(forResource: locale.identifier, ofType: "lproj")
+      .flatMap(Bundle.init(path:)) ?? .main
+    let state = bundle.localizedString(forKey: stateKey, value: nil, table: nil)
+    setPaste(string: [platform.rawValue, liveVersion, upcomingVersion, state]
+      .compactMap { $0 }.joined(separator: " · "))
     showToast = true
   }
 }

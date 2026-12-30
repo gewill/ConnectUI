@@ -77,7 +77,7 @@ struct SettingsView: View {
             Image.chevronRight
           }
           
-          NavigationLink(value: PathManager.Target.openSource(nil)) {
+          NavigationLink(value: PathManager.Target.licenses) {
             HStack {
               Text("Open Source")
               Spacer()

@@ -191,6 +191,7 @@ struct AppsListView: View {
                   upcomingVersion: versionInfo.upcomingVersion,
                   stateKey: versionInfo.stateKey
                 )
+                .allowsHitTesting(false)
               }
             }
           }

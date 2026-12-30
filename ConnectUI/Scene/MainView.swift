@@ -52,17 +52,14 @@ struct MainView: View {
       ChangeLanguageScene()
     case .cacheView:
       CacheView(realm: realm)
+    case .licenses:
+      OpenSourceScene()
     case let .openSource(model):
-      if let model = model {
-        OpenSourceDetailView(model: model)
-      }
+      OpenSourceDetailView(model: model)
     case let .app(appId):
       let cached = realm.object(ofType: AppModel.self, forPrimaryKey: appId)
       AppView(appId: appId, cachedApp: cached?.accountID == store.connectKeyModel.id ? cached : nil)
-        .id(store.connectKeyModel.id)
-        .environmentObject(store)
-    default:
-      EmptyView()
+        .id([store.connectKeyModel.id, appId])
     }
   }
 }

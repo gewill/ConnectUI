@@ -5,7 +5,8 @@ derived=${1:?Pass the DerivedData directory for the macOS Debug build}
 case ${2:-catalog} in
   catalog) suite=CatalogChecks ;;
   reports) suite=ReportChecks ;;
-  *) echo "Expected catalog or reports" >&2; exit 2 ;;
+  reviews) suite=ReviewChecks ;;
+  *) echo "Expected catalog, reports or reviews" >&2; exit 2 ;;
 esac
 products="$derived/Build/Products/Debug"
 packages="$derived/SourcePackages/checkouts"

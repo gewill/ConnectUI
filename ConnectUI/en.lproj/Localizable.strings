@@ -22,3 +22,23 @@ Open 'Payments and Financial Reports'.
 Locate your Vendor Number.
 ";
 
+
+// App Store version states
+"live" = "Live";
+"in_review" = "In review";
+"waiting_for_review" = "Waiting for review";
+"pending_apple_release" = "Pending Apple release";
+"pending_developer_release" = "Pending developer release";
+"preparing_for_submit" = "Prepare for submission";
+"developer_rejected" = "Developer rejected";
+"rejected" = "Rejected";
+"metadata_rejected" = "Metadata rejected";
+"invalid_binary" = "Invalid binary";
+"ready_for_review" = "Ready for review";
+"accepted" = "Accepted";
+"pending_contract" = "Pending contract";
+"processing_for_app_store" = "Processing";
+"processing_for_distribution" = "Processing";
+"waiting_for_export_compliance" = "Waiting for export compliance";
+"preorder_ready_for_sale" = "Ready for pre-order";
+"Version info copied" = "Version info copied";

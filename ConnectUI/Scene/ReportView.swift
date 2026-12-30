@@ -17,7 +17,6 @@ struct ReportView: View {
     _viewModel = StateObject(wrappedValue: ReportViewModel(realm: realm))
   }
 
-  @AppStorage("ReportViewColumnsName") var columnsName: ColumnsName = .adaptive
 
   var body: some View {
     ZStack {
