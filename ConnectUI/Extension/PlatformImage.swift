@@ -28,14 +28,17 @@ struct IconRequest: Hashable {
 
 // One shared pipeline for list and detail. Cache the original bytes outside Realm.
 actor AppIconCache {
-  static let shared = AppIconCache()
+  static func scoped(to account: String, root: URL = .cachesDirectory) -> AppIconCache {
+    let name = SHA256.hash(data: Data(account.utf8)).map { String(format: "%02x", $0) }.joined()
+    return AppIconCache(directory: root.appendingPathComponent("ConnectUI/AccountIcons/").appendingPathComponent(name))
+  }
   static let cleared = Notification.Name("ConnectUI.iconsCleared")
   private let directory: URL
   private let fetch: @Sendable (URL) async throws -> Data
   private var pending: [IconRequest: Task<Data?, Never>] = [:]
   private var generation = UUID()
 
-  init(directory: URL = URL.cachesDirectory.appendingPathComponent("ConnectUI/AppIcons"),
+  init(directory: URL,
        fetch: (@Sendable (URL) async throws -> Data)? = nil) {
     self.directory = directory
     let config = URLSessionConfiguration.ephemeral
@@ -141,11 +144,12 @@ actor AppIconCache {
     }
   }
 
-  func clearCache() {
+  func clearCache() throws {
     generation = UUID()
     for job in pending.values { job.cancel() }
     pending.removeAll()
-    try? FileManager.default.removeItem(at: directory)
+    do { try FileManager.default.removeItem(at: directory) }
+    catch CocoaError.fileNoSuchFile { }
   }
 
   func getCacheSizeFormatted(additional: Int64 = 0) -> String {

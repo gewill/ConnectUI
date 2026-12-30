@@ -712,6 +712,17 @@ struct ReportCoverage {
     cacheValid = true
   }
 
+  func clearMemory() {
+    stopPrefetch()
+    cancelTask()
+    periods = []
+    accountID = nil
+    invalidateSummaries()
+    summaries = [:]
+    previous = []
+    publish(ReportCoverage())
+  }
+
   func cancelTask() {
     task?.cancel()
     task = nil

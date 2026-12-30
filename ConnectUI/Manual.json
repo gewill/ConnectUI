@@ -19,11 +19,11 @@
           },
           {
             "title": "在 ConnectUI 中填写",
-            "body": "打开设置 → Connect API Key。填入 Issuer ID、Vendor Number 和 Private Key ID。用文本编辑器打开 .p8，将包含首尾标记的完整内容粘贴到 Private Key。"
+            "body": "填写两个 ID 和供应商编号，导入 .p8 文件或粘贴私钥。"
           },
           {
             "title": "测试连接",
-            "body": "点 API test。看到 Success 后回到总览，核对应用列表。再打开销售报表确认供应商编号正确。"
+            "body": "运行 API 测试，验证通过后点「保存」。修改后需要重新验证。"
           }
         ],
         "note": "只在 App 内填写私钥。请勿在网站、邮件或截图中提供私钥。Apple 密钥说明 ↗",
@@ -252,11 +252,11 @@
           },
           {
             "title": "Enter your details in ConnectUI",
-            "body": "Open Settings → Connect API Key. Fill in Issuer ID, Vendor Number and Private Key ID. Open the .p8 in a text editor and paste the entire file, including the first and last lines, into Private Key."
+            "body": "Enter both IDs and the vendor number. Import the .p8 file or paste the private key."
           },
           {
             "title": "Test the connection",
-            "body": "Select API test. After Success, return to Overview and check your apps. Open Sales to verify the vendor number separately."
+            "body": "Run the API test. Save after verification. Edits require another test."
           }
         ],
         "note": "Enter your private key only in the app. Keep it out of websites, email and screenshots. Apple API key guide ↗",
@@ -485,11 +485,11 @@
           },
           {
             "title": "在 ConnectUI 中填寫",
-            "body": "開啟設定 → Connect API Key。填入 Issuer ID、Vendor Number 和 Private Key ID。用文本編輯器開啟 .p8，將包含首尾標記的完整內容貼上到 Private Key。"
+            "body": "填寫兩個 ID 和供應商編號，匯入 .p8 檔案或貼上私鑰。"
           },
           {
             "title": "測試連線",
-            "body": "點 API test。看到 Success 後回到總覽，核對應用列表。再開啟銷售報表確認供應商編號正確。"
+            "body": "執行 API 測試，驗證通過後點「儲存」。修改後需重新驗證。"
           }
         ],
         "note": "只在 App 內填寫私鑰。請勿在網站、郵件或截圖中提供私鑰。Apple 金鑰說明 ↗",
@@ -718,11 +718,11 @@
           },
           {
             "title": "設定",
-            "body": "Connect API Key に Issuer ID、Vendor Number、Private Key ID と .p8 の全文を入力します。"
+            "body": "両方の ID とベンダー番号を入力し、.p8 を読み込むか秘密鍵を貼り付けます。"
           },
           {
             "title": "接続テスト",
-            "body": "API test で Success を確認し、概要と売上を開きます。"
+            "body": "API テストに成功したら保存します。編集後は再検証してください。"
           }
         ],
         "note": "秘密鍵はアプリ内でのみ入力してください。",
@@ -951,11 +951,11 @@
           },
           {
             "title": "설정",
-            "body": "Connect API Key에 Issuer ID, Vendor Number, Private Key ID와 .p8 파일 전체를 입력하세요."
+            "body": "두 ID와 공급업체 번호를 입력하고 .p8을 가져오거나 개인 키를 붙여넣으세요."
           },
           {
             "title": "테스트",
-            "body": "API test에서 Success를 확인한 후 개요와 판매 화면을 여세요."
+            "body": "API 테스트 후 저장하세요. 수정하면 다시 확인하세요."
           }
         ],
         "note": "개인 키는 앱 안에서만 입력하세요.",
@@ -1184,11 +1184,11 @@
           },
           {
             "title": "Configuración",
-            "body": "En Ajustes abre Connect API Key. Introduce Issuer ID, Vendor Number, Private Key ID y el contenido completo del archivo .p8."
+            "body": "Introduce ambos ID y el número de proveedor. Importa el .p8 o pega la clave."
           },
           {
             "title": "Comprobación",
-            "body": "Pulsa API test. Cuando veas Success, comprueba el resumen y las ventas."
+            "body": "Ejecuta la prueba de API y guarda. Repite la prueba si editas los datos."
           }
         ],
         "note": "Introduce la clave privada solo en la app.",
@@ -1417,11 +1417,11 @@
           },
           {
             "title": "Réglages",
-            "body": "Ouvrez Connect API Key. Renseignez Issuer ID, Vendor Number, Private Key ID et tout le contenu du fichier .p8."
+            "body": "Saisissez les deux identifiants et le numéro de fournisseur. Importez le fichier .p8 ou collez la clé."
           },
           {
             "title": "Vérification",
-            "body": "Touchez API test. Après Success, vérifiez l’aperçu et les ventes."
+            "body": "Testez l’API puis enregistrez. Après modification, refaites le test."
           }
         ],
         "note": "Saisissez la clé privée uniquement dans l’app.",
@@ -1650,11 +1650,11 @@
           },
           {
             "title": "Einstellungen",
-            "body": "Öffne Connect API Key. Trage Issuer ID, Vendor Number, Private Key ID und den gesamten Inhalt der .p8-Datei ein."
+            "body": "Beide IDs und Anbieternummer eingeben. .p8 importieren oder Schlüssel einfügen."
           },
           {
             "title": "Verbindung",
-            "body": "Wähle API test. Prüfe nach Success die Übersicht und die Verkäufe."
+            "body": "API testen und danach sichern. Nach Änderungen erneut prüfen."
           }
         ],
         "note": "Gib den privaten Schlüssel nur in der App ein.",

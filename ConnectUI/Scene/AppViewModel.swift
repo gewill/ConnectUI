@@ -114,8 +114,9 @@ final class AppViewModel: ObservableObject {
     iconTask?.cancel()
     let request = IconRequest(id: appId, bundle: bundle)
     let source = BuildIconSource.current(account: accountID, versions: force ? [:] : [appId: versionsByPlatform])
+    let icons = store.publicIcons
     iconTask = Task(priority: .utility) { [weak self] in
-      await AppIconCache.shared.load([request], builds: source, force: force) { [weak self] batch in
+      await icons.load([request], builds: source, force: force) { [weak self] batch in
         guard let self, sessionID == store.sessionID, let data = batch[request], !Task.isCancelled else { return }
         appIcon = data.isEmpty ? nil : PlatformImage(data: data)
       }

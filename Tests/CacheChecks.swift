@@ -92,7 +92,75 @@ struct CacheChecks {
     print("Build priority, identity, expiry, reuse, removal, isolation, offline fallback and clear during download passed")
   }
 
+  static func checkAccounts() async throws {
+    let a = ConnectKeyModel(issuerID: UUID().uuidString, vendorNumber: "11111",
+                            privateKeyID: "SYNTHETIC1", privateKey: "fixture", isValid: true)
+    var b = a
+    b.vendorNumber = "22222"
+    let model = ConnectKeyViewModel()
+    let token = UUID()
+    model.begin(a, session: token)
+    precondition(model.draft.privateKey.isEmpty)
+    model.draft.privateKeyID = "NEW"
+    precondition(model.candidate(using: a) == nil)
+    model.draft.privateKeyID = a.privateKeyID
+    model.check(using: a) { _ in await Task.yield() }
+    model.draft.vendorNumber = b.vendorNumber
+    await Task.yield()
+    precondition(model.state == .editing)
+    model.check(using: a) { _ in throw URLError(.notConnectedToInternet) }
+    for _ in 0..<1000 where model.state == .checking { await Task.yield() }
+    precondition(model.state == .rejected)
+    model.check(using: a) { key in precondition(key.id == b.id && !key.isValid) }
+    for _ in 0..<1000 where model.state == .checking { await Task.yield() }
+    precondition(model.state == .verified)
+    precondition(!model.save(using: a, session: token) { _ in throw CredentialVault.Failure.unavailable })
+    precondition(model.state == .saveFailed)
+    precondition(!model.save(using: a, session: UUID()) { _ in fatalError("stale save") })
+
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
+                                                  objectTypes: [AppModel.self, SaleModel.self]))
+    try db.write {
+      for owner in [a.id, b.id, nil] {
+        let app = AppModel()
+        app.appId = "42"
+        app.accountID = owner
+        app.cacheID = AppModel.key(owner, app.appId)
+        app.iconData = Data([1])
+        app.versionSnapshot = Data([2])
+        db.add(app)
+        let sale = SaleModel()
+        sale.connectKeyId = owner ?? ""
+        sale.units = 7
+        db.add(sale)
+      }
+    }
+    func row(_ owner: String?) -> AppModel? {
+      db.object(ofType: AppModel.self, forPrimaryKey: AppModel.key(owner, "42"))
+    }
+    try await AccountCache.icons.clearRows(in: db, account: a.id)
+    precondition(row(a.id)?.iconData == nil && row(a.id)?.versionSnapshot == Data([2]))
+    try await AccountCache.apps.clearRows(in: db, account: a.id)
+    precondition(row(a.id) == nil && db.objects(SaleModel.self).count == 3)
+    try await AccountCache.sales.clearRows(in: db, account: a.id)
+    precondition(db.objects(SaleModel.self).count == 2)
+    for owner in [b.id, nil] {
+      precondition(row(owner)?.iconData == Data([1]) && row(owner)?.versionSnapshot == Data([2]))
+      let id = owner ?? ""
+      precondition(db.objects(SaleModel.self).where { $0.connectKeyId == id }.first?.units == 7)
+    }
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try Data([0]).write(to: root)
+    defer { try? FileManager.default.removeItem(at: root) }
+    do {
+      try await AppIconCache.scoped(to: a.id, root: root).clearCache()
+      fatalError("disk error swallowed")
+    } catch {}
+    print("Passed credential editing, failed save, stale session, scoped clears and disk errors")
+  }
+
   static func main() async throws {
+    try await checkAccounts()
     UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
                                             forName: UserDefaults.argumentDomain)
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -123,7 +191,7 @@ struct CacheChecks {
     }
     await icons.load(apps, receive: receive)
     precondition(hits == 4)
-    await icons.clearCache()
+    try await icons.clearCache()
     await icons.load(apps, receive: receive)
     await icons.load(apps, receive: receive)
     let retried = await server.requests

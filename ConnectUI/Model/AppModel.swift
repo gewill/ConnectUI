@@ -28,6 +28,12 @@ enum PlatformType: String, CaseIterable, Codable {
 // MARK: - App Model (Realm)
 
 class AppModel: BaseModel {
+  @Persisted var cacheID = ""
+  static func key(_ account: String?, _ app: String) -> String {
+    guard let account else { return "legacy:" + app }
+    return "\(account.utf8.count):\(account):\(app)"
+  }
+
   @Persisted(indexed: true) var appId: String = ""
   @Persisted var name: String = ""
   @Persisted var bundleID: String = ""
@@ -41,7 +47,7 @@ class AppModel: BaseModel {
   @Persisted var timestamp: Date = Date()
 
   override static func primaryKey() -> String? {
-    return "appId"
+    return "cacheID"
   }
 
   convenience init(app: AppStoreConnect_Swift_SDK.App) {

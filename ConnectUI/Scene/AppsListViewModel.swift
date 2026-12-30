@@ -153,7 +153,8 @@ final class CatalogFreshness {
   private let freshness: CatalogFreshness
   private let now: () -> Date
   private let realm: Realm
-  private let accountID: String
+  let accountID: String
+  private let sessionID = Store.shared.sessionID
   private(set) var iconTask: Task<Void, Never>?
   private var displayedIcons: [IconRequest: Data] = [:]
   private var token: NotificationToken?
@@ -228,7 +229,7 @@ final class CatalogFreshness {
 
   func loadApps(using catalog: AppCatalog?, force: Bool = false, recovering: Bool = false,
                 prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
-    guard !isLoading, !Task.isCancelled else { return }
+    guard sessionID == store.sessionID, !isLoading, !Task.isCancelled else { return }
     if !recovering { recoveryID = nil }
     let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
     let instant = now()
@@ -252,10 +253,12 @@ final class CatalogFreshness {
       isLoading = false
     }
 
+    var revision = freshness.revision
     var fetchingColdDirectory = false
     do {
       if !bypass { await freshness.restore(for: accountID, at: instant) }
       try Task.checkCancellation()
+      guard revision == freshness.revision else { return }
       let ids = Set(appModels.map(\.appId))
       var fetched: [CatalogApp] = []
       var refreshed = false
@@ -264,6 +267,7 @@ final class CatalogFreshness {
       if bypass || freshness.accountID != accountID || freshness.membership != ids ||
           !freshness.valid(freshness.directoryDate, at: instant) {
         if bypass || freshness.accountID != accountID { freshness.reset() }
+        revision = freshness.revision
         freshness.directoryDate = nil
         if let batch = catalog.batch, !ids.isEmpty {
           do {
@@ -280,6 +284,7 @@ final class CatalogFreshness {
           fetched = try await catalog.apps()
         }
         try Task.checkCancellation()
+        guard revision == freshness.revision else { return }
         fetchingColdDirectory = false
         try saveApps(fetched)
         refreshed = true
@@ -315,6 +320,7 @@ final class CatalogFreshness {
         }
       }
       let fallback = pending.filter { bundled[$0] == nil }
+      guard revision == freshness.revision else { return }
       try applyBatch(bundled, pending: pending)
       await withTaskGroup(of: Void.self) { group in
         for (index, id) in fallback.enumerated() {
@@ -324,6 +330,7 @@ final class CatalogFreshness {
         }
       }
       try Task.checkCancellation()
+      guard revision == freshness.revision else { return }
       if refreshed || !pending.isEmpty { await freshness.save() }
       if loadError == nil { lastUpdated = freshness.directoryDate }
       recoveryID = nil
@@ -371,7 +378,7 @@ final class CatalogFreshness {
         stale.isArchived = true
       }
       for app in apps {
-        let existing = realm.object(ofType: AppModel.self, forPrimaryKey: app.id)
+        let existing = realm.object(ofType: AppModel.self, forPrimaryKey: AppModel.key(accountID, app.id))
         if let model = existing, model.accountID == accountID {
           let name = app.attributes?.name ?? model.name
           let bundle = app.attributes?.bundleID ?? model.bundleID
@@ -385,6 +392,7 @@ final class CatalogFreshness {
         } else {
           let model = AppModel(app: app)
           model.accountID = accountID
+          model.cacheID = AppModel.key(accountID, app.id)
           realm.add(model, update: .modified)
         }
       }
@@ -394,7 +402,9 @@ final class CatalogFreshness {
 
   private func refreshVersions(_ id: String, using catalog: AppCatalog) async {
     do {
+      let revision = freshness.revision
       let details = try await catalog.versions(id)
+      guard revision == freshness.revision else { return }
       try Task.checkCancellation()
       try storeVersions(details, for: id)
     } catch {
@@ -422,6 +432,7 @@ final class CatalogFreshness {
   }
 
   private func loadIcons(force: Bool = false) {
+    guard sessionID == store.sessionID, accountID == store.connectKeyModel.id else { return }
     iconTask?.cancel()
     let requests = Array(appModels).map { IconRequest(id: $0.appId, bundle: $0.bundleID) }
     let active = Set(requests)
@@ -435,8 +446,9 @@ final class CatalogFreshness {
     }
     let source = BuildIconSource.current(account: accountID, versions: versions)
     let session = store.sessionID
+    let icons = store.publicIcons
     iconTask = Task(priority: .utility) { [weak self] in
-      await AppIconCache.shared.load(requests, builds: source, force: force) { [weak self] batch in
+      await icons.load(requests, builds: source, force: force) { [weak self] batch in
         guard let self, !Task.isCancelled, session == store.sessionID else { return }
         var updates: [String: PlatformImage] = [:]
         for (app, data) in batch where cachedApp(app.id)?.bundleID == app.bundle {

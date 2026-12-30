@@ -52,7 +52,7 @@ struct MainView: View {
     case let .openSource(model):
       OpenSourceDetailView(model: model)
     case let .app(appId), let .reviews(appId):
-      let cached = realm.object(ofType: AppModel.self, forPrimaryKey: appId)
+      let cached = realm.object(ofType: AppModel.self, forPrimaryKey: AppModel.key(store.connectKeyModel.id, appId))
       AppView(appId: appId, cachedApp: cached?.accountID == store.connectKeyModel.id ? cached : nil, showReviews: target == .reviews(appId))
         .id([store.sessionID.uuidString, appId])
     }

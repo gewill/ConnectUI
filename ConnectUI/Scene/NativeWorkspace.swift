@@ -187,7 +187,12 @@ struct NativeWorkspace: View {
     }
     .background(DirectoryRecovery(catalog: catalog, sales: sales))
     .background(InboxLoader(catalog: catalog, sales: sales, inbox: inbox, page: page))
-    .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
+    .onReceive(NotificationCenter.default.publisher(for: Store.clearingSales)) { note in
+      guard note.object as? String == catalog.accountID else { return }
+      sales.clearMemory()
+    }
+    .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { note in
+      guard note.object as? String == catalog.accountID else { return }
       catalog.resetIcons()
     }
     .onDisappear { sales.stopPrefetch(); sales.cancelTask() }

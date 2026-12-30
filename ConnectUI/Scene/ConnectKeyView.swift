@@ -1,97 +1,107 @@
-//
-//  ConnectKeyView.swift
-//  ConnectUI
-//
-//  Created by will on 05/08/2023.
-//
-
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ConnectKeyView: View {
-  @EnvironmentObject var store: Store
-  @ObservedObject var viewModel = ConnectKeyViewModel()
-
-  // MARK: - life cycle
+  @EnvironmentObject private var store: Store
+  @Environment(\.dismiss) private var dismiss
+  @StateObject private var model = ConnectKeyViewModel()
+  @State private var importing = false
+  @State private var importFailed = false
 
   var body: some View {
     List {
-      Section {
-        VStack(alignment: .leading) {
-          Text("Issuer ID").bold()
-          TextField("Issuer ID", text: $store.connectKeyModel.issuerID)
+      if store.vaultUnavailable {
+        Section {
+          Text("Keychain unavailable. Unlock your device and retry.")
+          Button("Retry") { store.retryRestore() }
         }
-        VStack(alignment: .leading) {
-          Text("Vendor Number").bold()
-          TextField("Vendor Number", text: $store.connectKeyModel.vendorNumber)
-        }
-
-        VStack(alignment: .leading) {
-          Text("Private Key ID").bold()
-          TextField("Private Key ID", text: $store.connectKeyModel.privateKeyID)
-        }
-        VStack(alignment: .leading) {
-          Text("Private Key").bold()
-          TextField("Private Key", text: $store.connectKeyModel.privateKey, axis: .vertical)
-            .lineLimit(5)
-        }
-      }
-      Section("Verify") {
-        Button {
-          viewModel.loadApps()
-        } label: {
-          HStack(spacing: 15.0) {
-            Image(systemName: "network")
-            Text("API test")
+      } else {
+        Section {
+          field("Issuer ID", $model.draft.issuerID)
+          field("Vendor Number", $model.draft.vendorNumber)
+          field("Private Key ID", $model.draft.privateKeyID)
+          VStack(alignment: .leading, spacing: 8) {
+            Text("Private Key").bold()
+            SecureField("Private Key", text: $model.draft.privateKey)
+              .privacySensitive()
+              .onChange(of: model.draft.privateKey) { value in
+                if !value.isEmpty { importFailed = false }
+              }
+            if !store.connectKeyModel.privateKey.isEmpty {
+              Text("Leave blank to reuse the saved key for the same Issuer ID and Key ID.")
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            Button("Import .p8") { importing = true }
+            if importFailed { Text("Cannot read the private key file.").foregroundStyle(.red) }
           }
         }
-        testStateView
-      }
-
-      helpView
-    }
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) }
-      ToolbarItem(placement: .principal) {
-        Text("Connect API Key").font(.title)
-      }
-    }
-  }
-
-  var testStateView: some View {
-    VStack {
-      if case .testing = viewModel.testState {
-        HStack(spacing: 15.0) {
-          ProgressView()
-            .progressViewStyle(.circular)
-          Text("Testing...")
+        .autocorrectionDisabled()
+        #if os(iOS)
+        .textInputAutocapitalization(.never)
+        #endif
+        Section("Verify") {
+          Button("API test") { model.check(using: store.connectKeyModel) }
+            .disabled(importFailed || model.state == .checking || store.clearing)
+          status
+          Button("Save") {
+            if model.save(using: store.connectKeyModel, session: store.sessionID, persist: store.save) {
+              dismiss()
+            }
+          }
+          .disabled(model.state != .verified || store.clearing)
+          Button("Cancel", role: .cancel) { dismiss() }
         }
-      } else if case .success = viewModel.testState {
-        HStack(spacing: 15.0) {
-          Image(systemName: "checkmark.circle.fill")
-            .foregroundColor(Color.green)
-          Text("Success")
-        }
-      } else if case let .error(message) = viewModel.testState {
-        HStack(alignment: .top, spacing: 15.0) {
-          Image(systemName: "xmark.circle.fill")
-            .foregroundColor(Color.pink)
-          Text(message)
+        Section("Help") {
+          Text("Generate-Key")
+          Text("Get-Vendor-Number")
         }
       }
     }
-  }
-
-  var helpView: some View {
-    Section("Help") {
-      Text("Generate-Key")
-      Text("Get-Vendor-Number")
+    .navigationTitle("Connect API Key")
+    .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
+    .onAppear { model.begin(store.connectKeyModel, session: store.sessionID) }
+    .onChange(of: store.sessionID) { session in
+      model.begin(store.connectKeyModel, session: session)
+    }
+    .onDisappear { model.invalidate() }
+    .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
+      guard case .success(let url) = result else {
+        model.invalidate()
+        importFailed = true
+        return
+      }
+      let access = url.startAccessingSecurityScopedResource()
+      defer { if access { url.stopAccessingSecurityScopedResource() } }
+      model.invalidate()
+      guard url.pathExtension.lowercased() == "p8",
+            let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, (1...16384).contains(size),
+            let pem = try? String(contentsOf: url, encoding: .utf8),
+            pem.contains("-----BEGIN PRIVATE KEY-----"), pem.contains("-----END PRIVATE KEY-----"),
+            !ConnectKeyModel(privateKey: pem).truePrivateKey.isEmpty else {
+        importFailed = true
+        return
+      }
+      importFailed = false
+      model.draft.privateKey = ConnectKeyModel(privateKey: pem).truePrivateKey
     }
   }
-}
 
-struct ConnectKeyView_Previews: PreviewProvider {
-  static var previews: some View {
-    ConnectKeyView()
-      .environmentObject(store)
+  private func field(_ name: LocalizedStringKey, _ value: Binding<String>) -> some View {
+    VStack(alignment: .leading) {
+      Text(name).bold()
+      TextField(name, text: value).privacySensitive()
+    }
+  }
+
+  @ViewBuilder private var status: some View {
+    switch model.state {
+    case .editing: EmptyView()
+    case .checking: ProgressView("Testing...")
+    case .verified: Label("Verified. Save to apply.", systemImage: "checkmark.circle")
+    case .invalid: Text("Check the IDs, vendor number and private key.")
+    case .rejected: Text("Verification failed. Check network, credentials and sales access.")
+    case .saveFailed: Text("Could not save to Keychain. Verify and try again.")
+    case .stale: Text("Account changed. Verify again.")
+    }
   }
 }

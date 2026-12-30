@@ -66,6 +66,16 @@ final class OverviewCache: @unchecked Sendable {
     }
   }
 
+  func delete(_ parts: [Part]) throws {
+    try queue.sync {
+      guard !retired else { throw CancellationError() }
+      for part in parts {
+        do { try FileManager.default.removeItem(at: directory.appendingPathComponent(part.rawValue)) }
+        catch CocoaError.fileNoSuchFile { }
+      }
+    }
+  }
+
   func remove(_ part: Part) {
     queue.sync {
       guard !retired else { return }
