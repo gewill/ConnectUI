@@ -67,6 +67,15 @@ struct ReviewChecks {
     instant = start.addingTimeInterval(599)
     await overview.load(apps)
     precondition(calls.isEmpty && overview.items.count == 2)
+    var updates = 0
+    let observer = overview.$items.dropFirst().sink { _ in updates += 1 }
+    await overview.load(apps)
+    precondition(updates == 0)
+    var renamed = apps
+    renamed[0].1 = "Renamed"
+    await overview.load(renamed)
+    precondition(overview.items.first { $0.appID == "recent" }?.name == "Renamed" && calls.isEmpty)
+    observer.cancel()
     instant = start.addingTimeInterval(600)
     await overview.load(apps)
     precondition(calls == ["recent"] && overview.items.count == 3)

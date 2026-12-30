@@ -161,6 +161,11 @@ struct CatalogChecks {
     await warm.loadApps(using: counted)
     precondition(calls == 1 && requests.count == 2 && warm.versionDetails["43"] == [:])
     precondition(warm.lastUpdated == clock.addingTimeInterval(-599))
+    var transitions = 0
+    let observer = warm.$isLoading.dropFirst().sink { _ in transitions += 1 }
+    await warm.loadApps(using: counted)
+    observer.cancel()
+    precondition(transitions == 0 && calls == 1 && requests.count == 2)
     // Use an unmanaged detail so the directory fixture never starts icon requests.
     let cachedDetail = AppModel(app: app)
     cachedDetail.accountID = "first"

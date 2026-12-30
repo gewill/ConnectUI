@@ -12,6 +12,14 @@ struct ReportChecks {
   }
 
   static func checkLocalAggregation() async throws {
+    let size = CGSize(width: 300, height: 100)
+    let scale = PeriodScale(count: 30, size: size, values: [3, -2])
+    precondition(scale.bar(index: 0, span: 7, value: 3) == CGRect(x: 0, y: 0, width: 70, height: 60))
+    precondition(scale.bar(index: 8, span: 1, value: -2) == CGRect(x: 80, y: 60, width: 10, height: 40))
+    precondition(PeriodScale.index(at: 70, width: 300, count: 30) == 7)
+    precondition(PeriodScale.index(at: 300, width: 300, count: 30) == 29)
+    precondition(PeriodScale.index(at: 0, width: 0, count: 30) == nil)
+    precondition(PeriodScale(count: 30, size: size, values: [0]).bar(index: 0, span: 30, value: 0).isEmpty)
     let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
                                                    objectTypes: [SaleModel.self, CurrencyModel.self]))
     let currency = CurrencyModel()
@@ -44,6 +52,8 @@ struct ReportChecks {
     for vm in [initial, restored] {
       precondition(vm.totalSaleModel?.revenue == 6 && vm.totalSaleModel?.units == 4)
       precondition(vm.totalSaleModel?.update == 5 && vm.appActivityBySKU == ["alpha": 7])
+      precondition(vm.ranking.map(\.id) == ["alpha", "addon"])
+      precondition(vm.unitsRanking.map(\.model.units) == [2, 2])
       precondition(vm.dailySaleModels.first?.title == "示例" && vm.dailySaleModels.last?.productType == .iap)
     }
     let rows = db.objects(SaleModel.self)

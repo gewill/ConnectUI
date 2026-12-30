@@ -129,7 +129,7 @@ struct ReportView: View {
   }
 
   var reportList: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    LazyVStack(alignment: .leading, spacing: 14) {
       Text(viewModel.coverage.partial ? "Partial total" : "Product ranking").font(.headline)
       Picker("Sort by", selection: $units) {
         Text("Revenue").tag(false)
@@ -138,19 +138,22 @@ struct ReportView: View {
       if let total = viewModel.totalSaleModel {
         summary(total)
       }
-      let products = units ? viewModel.dailySaleModels.sorted { $0.units > $1.units } : viewModel.dailySaleModels
-      ForEach(Array(products.enumerated()), id: \.offset) { _, model in
-        Divider()
-        HStack {
-          Text(model.productType == .iap ? "IAP" : "App").font(.caption).foregroundStyle(.secondary)
-          Text(verbatim: model.title).font(.headline)
-        }
-        summary(model)
-        let value = units ? Double(model.units) : model.revenue
-        if let first = products.first {
-          let maxValue = units ? Double(first.units) : first.revenue
-          if value > 0 && maxValue > 0 {
-            ProgressView(value: value / maxValue).tint(.indigo)
+      let products = units ? viewModel.unitsRanking : viewModel.ranking
+      ForEach(products) { row in
+        let model = row.model
+        VStack(alignment: .leading, spacing: 14) {
+          Divider()
+          HStack {
+            Text(model.productType == .iap ? "IAP" : "App").font(.caption).foregroundStyle(.secondary)
+            Text(verbatim: model.title).font(.headline)
+          }
+          summary(model)
+          let value = units ? Double(model.units) : model.revenue
+          if let first = products.first?.model {
+            let maxValue = units ? Double(first.units) : first.revenue
+            if value > 0 && maxValue > 0 {
+              ProgressView(value: value / maxValue).tint(.indigo)
+            }
           }
         }
       }

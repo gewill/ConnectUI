@@ -154,6 +154,7 @@ final class CatalogFreshness {
   private let realm: Realm
   private let accountID: String
   private(set) var iconTask: Task<Void, Never>?
+  private var displayedIcons: [IconRequest: Data] = [:]
   private var token: NotificationToken?
   let appModels: Results<AppModel>
 
@@ -180,7 +181,8 @@ final class CatalogFreshness {
         // The detail screen may have refreshed a snapshot while the list was hidden.
         for index in changes {
           let app = models[index]
-          self.versionDetails[app.appId] = app.cachedVersions
+          let versions = app.cachedVersions
+          if self.versionDetails[app.appId] != versions { self.versionDetails[app.appId] = versions }
         }
       }
     }
@@ -200,6 +202,16 @@ final class CatalogFreshness {
   func loadApps(using catalog: AppCatalog?, force: Bool = false,
                 prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
     guard !isLoading, !Task.isCancelled else { return }
+    let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
+    let instant = now()
+    if !bypass, catalog != nil, loadError == nil, lastUpdated != nil,
+       freshness.accountID == accountID, freshness.directoryDate == lastUpdated,
+       freshness.valid(lastUpdated, at: instant), appModels.count == freshness.membership.count,
+       appModels.allSatisfy({ freshness.membership.contains($0.appId) &&
+         freshness.valid(freshness.versionDates[$0.appId], at: instant) && $0.cachedVersions != nil }) {
+      loadIcons()
+      return
+    }
     loadError = nil
     guard let catalog else {
       loadError = "Connect your API key to see your apps"
@@ -213,8 +225,6 @@ final class CatalogFreshness {
     }
 
     do {
-      let instant = now()
-      let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
       if !bypass { await freshness.restore(for: accountID, at: instant) }
       try Task.checkCancellation()
       let ids = Set(appModels.map(\.appId))
@@ -369,20 +379,26 @@ final class CatalogFreshness {
 
   func resetIcons() {
     iconTask?.cancel()
+    displayedIcons.removeAll()
     appIcons.removeAll()
   }
 
   private func loadIcons() {
     iconTask?.cancel()
     let requests = Array(appModels).map { IconRequest(id: $0.appId, bundle: $0.bundleID) }
+    let active = Set(requests)
+    displayedIcons = displayedIcons.filter { active.contains($0.key) }
     iconTask = Task(priority: .utility) { [weak self] in
       await AppIconCache.shared.load(requests) { [weak self] batch in
         guard let self, !Task.isCancelled else { return }
-        var icons = appIcons
+        var updates: [String: PlatformImage] = [:]
         for (app, data) in batch where cachedApp(app.id)?.bundleID == app.bundle {
-          icons[app.id] = PlatformImage(data: data)
+          guard displayedIcons[app] != data || appIcons[app.id] == nil,
+                let image = PlatformImage(data: data) else { continue }
+          displayedIcons[app] = data
+          updates[app.id] = image
         }
-        appIcons = icons
+        if !updates.isEmpty { appIcons.merge(updates) { _, new in new } }
       }
     }
   }

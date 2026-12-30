@@ -107,6 +107,34 @@ private struct SalesPlot: View, Equatable {
   }
 
   var body: some View {
+    if grouped {
+      periodBars.accessibilityRepresentation { chart }
+    } else {
+      chart
+    }
+  }
+
+  // Periods have different widths. Draw them together and leave missing
+  // days blank, keeping the native chart as the accessibility representation.
+  private var periodBars: some View {
+    GeometryReader { geometry in
+      Canvas { context, size in
+        let values = trend.map { amount($0.total) / Double($0.span) }
+        let scale = PeriodScale(count: count, size: size, values: values)
+        for (point, value) in zip(trend, values) {
+          let selected = cursor.map { ($0 >= point.index && $0 < point.index + point.span) } ?? false
+          let rect = scale.bar(index: point.index, span: point.span, value: value)
+          context.fill(Path(rect), with: .color(.white.opacity(selected ? 1 : 0.72)))
+        }
+      }
+      .contentShape(Rectangle())
+      .onTapGesture { location in
+        select(PeriodScale.index(at: location.x, width: geometry.size.width, count: count))
+      }
+    }
+  }
+
+  private var chart: some View {
     Chart {
       if !grouped && previous.allSatisfy({ $0.span == 1 }) && complete {
         ForEach(previous) { p in
@@ -145,6 +173,28 @@ private struct SalesPlot: View, Equatable {
           }
       }
     }
+  }
+}
+
+struct PeriodScale {
+  private let day, scale, zero: CGFloat
+
+  init(count: Int, size: CGSize, values: [Double]) {
+    let high = max(0, values.max() ?? 0)
+    let low = min(0, values.min() ?? 0)
+    day = count > 0 ? size.width / CGFloat(count) : 0
+    scale = high > low ? size.height / (high - low) : 0
+    zero = high * scale
+  }
+
+  func bar(index: Int, span: Int, value: Double) -> CGRect {
+    CGRect(x: CGFloat(index) * day, y: zero - max(0, value) * scale,
+           width: CGFloat(span) * day, height: abs(value) * scale)
+  }
+
+  static func index(at x: CGFloat, width: CGFloat, count: Int) -> Int? {
+    guard count > 0, width > 0 else { return nil }
+    return min(count - 1, max(0, Int(x / width * CGFloat(count))))
   }
 }
 

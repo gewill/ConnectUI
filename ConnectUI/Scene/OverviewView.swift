@@ -1,21 +1,12 @@
 import SwiftUI
 
 struct OverviewView: View {
-  @ObservedObject var catalog: AppsListViewModel
+  let catalog: AppsListViewModel
   @ObservedObject var sales: ReportViewModel
-  @ObservedObject var inbox: ReviewInbox
+  let inbox: ReviewInbox
   @Binding var page: WorkspacePage
   @Binding var units: Bool
-  @EnvironmentObject private var path: PathManager
   @Environment(\.dynamicTypeSize) private var type
-
-  @Environment(\.scenePhase) private var phase
-
-  private var readyToPrefetch: Bool {
-    phase == .active && sales.prefetchAllowed && catalog.lastUpdated != nil && !catalog.isLoading &&
-      catalog.loadError == nil && !inbox.loading && inbox.failure == nil &&
-      !sales.isLoadingPage && !sales.coverage.days.isEmpty && sales.coverage.affected.isEmpty
-  }
 
   var body: some View {
     GeometryReader { geo in
@@ -43,17 +34,12 @@ struct OverviewView: View {
             }
           }
           layout {
-            applications
-            latest.frame(width: wide ? geo.size.width * 0.34 : nil)
+            OverviewApps(catalog: catalog, page: $page)
+            OverviewReviews(catalog: catalog, inbox: inbox, page: $page).frame(width: wide ? geo.size.width * 0.34 : nil)
           }
         }.padding(16).frame(maxWidth: 1240).frame(maxWidth: .infinity)
       }
-      .task(id: readyToPrefetch, priority: .utility) {
-        guard readyToPrefetch else { return }
-        do { try await Task.sleep(nanoseconds: 1_500_000_000) } catch { return }
-        await sales.prefetch()
-      }
-      .onChange(of: phase) { if $0 != .active { sales.stopPrefetch() } }
+      .background(OverviewPrefetch(catalog: catalog, inbox: inbox, sales: sales))
       .refreshable {
         sales.loadApps()
         await catalog.loadApps(using: provider.map(AppCatalog.live), force: true)
@@ -87,23 +73,62 @@ struct OverviewView: View {
         }.frame(maxHeight: wide ? .infinity : nil, alignment: .leading).proCard()
       }
       Button { page = .reviews } label: {
-        VStack(alignment: .leading, spacing: 8) {
-          Label("Review average", systemImage: "star.fill").foregroundStyle(.orange)
-          let count = inbox.items.count
-          let sum = inbox.items.reduce(0) { $0 + $1.review.rating }
-          Text(verbatim: count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1))))
-            .font(.title.bold())
-          if count == 0 && (catalog.waitingForSummary || inbox.loading) {
-            ProgressView().controlSize(.small)
-          } else {
-            Text("Latest sample · \(count)").font(.caption).foregroundStyle(.secondary)
-          }
-        }.frame(maxHeight: wide ? .infinity : nil, alignment: .leading).proCard()
+        RatingCard(catalog: catalog, inbox: inbox, wide: wide)
       }
     }.buttonStyle(.plain)
   }
+}
 
-  private var applications: some View {
+private struct OverviewPrefetch: View {
+  @ObservedObject var catalog: AppsListViewModel
+  @ObservedObject var inbox: ReviewInbox
+  @ObservedObject var sales: ReportViewModel
+  @Environment(\.scenePhase) private var phase
+
+  private var readyToPrefetch: Bool {
+    phase == .active && sales.prefetchAllowed && catalog.lastUpdated != nil && !catalog.isLoading &&
+      catalog.loadError == nil && !inbox.loading && inbox.failure == nil &&
+      !sales.isLoadingPage && !sales.coverage.days.isEmpty && sales.coverage.affected.isEmpty
+  }
+
+  var body: some View {
+    Color.clear
+      .task(id: readyToPrefetch, priority: .utility) {
+        guard readyToPrefetch else { return }
+        do { try await Task.sleep(nanoseconds: 1_500_000_000) } catch { return }
+        await sales.prefetch()
+      }
+      .onChange(of: phase) { if $0 != .active { sales.stopPrefetch() } }
+  }
+}
+
+private struct RatingCard: View {
+  @ObservedObject var catalog: AppsListViewModel
+  @ObservedObject var inbox: ReviewInbox
+  let wide: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Label("Review average", systemImage: "star.fill").foregroundStyle(.orange)
+      let count = inbox.items.count
+      let sum = inbox.items.reduce(0) { $0 + $1.review.rating }
+      Text(verbatim: count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1))))
+        .font(.title.bold())
+      if count == 0 && (catalog.waitingForSummary || inbox.loading) {
+        ProgressView().controlSize(.small)
+      } else {
+        Text("Latest sample · \(count)").font(.caption).foregroundStyle(.secondary)
+      }
+    }.frame(maxHeight: wide ? .infinity : nil, alignment: .leading).proCard()
+  }
+}
+
+private struct OverviewApps: View {
+  @ObservedObject var catalog: AppsListViewModel
+  @Binding var page: WorkspacePage
+  @EnvironmentObject private var path: PathManager
+
+  var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
         Text("Apps").font(.title2.bold())
@@ -140,8 +165,15 @@ struct OverviewView: View {
       }
     }.proCard()
   }
+}
 
-  private var latest: some View {
+private struct OverviewReviews: View {
+  @ObservedObject var catalog: AppsListViewModel
+  @ObservedObject var inbox: ReviewInbox
+  @Binding var page: WorkspacePage
+  @EnvironmentObject private var path: PathManager
+
+  var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
         Text("Latest reviews").font(.headline)

@@ -176,7 +176,14 @@ struct ReportCoverage {
 
 @MainActor final class ReportViewModel: ObservableObject {
   private(set) var totalSaleModel: SaleReportModel?
-  private(set) var dailySaleModels: [SaleReportModel] = []
+  struct ProductRow: Identifiable {
+    let id: String // SKU is the aggregation key, including for historical imports.
+    let model: SaleReportModel
+  }
+
+  private(set) var ranking: [ProductRow] = []
+  private(set) var unitsRanking: [ProductRow] = []
+  var dailySaleModels: [SaleReportModel] { ranking.map(\.model) }
   @Published private(set) var coverage = ReportCoverage()
   @Published private(set) var isLoadingPage = false
 
@@ -784,9 +791,12 @@ struct ReportCoverage {
         add(model, to: &products[sku]!)
       }
     }
-    dailySaleModels = products.values.sorted {
-      $0.revenue == $1.revenue ? $0.title < $1.title : $0.revenue > $1.revenue
+    ranking = products.map { ProductRow(id: $0.key, model: $0.value) }.sorted {
+      if $0.model.revenue != $1.model.revenue { return $0.model.revenue > $1.model.revenue }
+      if $0.model.title != $1.model.title { return $0.model.title < $1.model.title }
+      return $0.id < $1.id
     }
+    unitsRanking = ranking.sorted { $0.model.units > $1.model.units }
     totalSaleModel = products.isEmpty ? nil : total(dailySaleModels, range: range)
     coverage = updated
   }

@@ -84,11 +84,24 @@ extension View {
   deinit { monitor.cancel() }
 }
 
+// Own the models for the lifetime of the account. Only their consumers
+// subscribe to changes, so a batch of icons cannot invalidate navigation.
+@MainActor private final class WorkspaceModels: ObservableObject {
+  let catalog: AppsListViewModel
+  let sales: ReportViewModel
+  let inbox = Store.shared.reviewInbox()
+
+  init(realm: Realm, accountID: String) {
+    catalog = AppsListViewModel(realm: realm, accountID: accountID)
+    sales = ReportViewModel(realm: realm)
+  }
+}
+
 struct NativeWorkspace: View {
-  @StateObject private var salesEnvironment = SalesEnvironment.shared
-  @StateObject private var catalog: AppsListViewModel
-  @StateObject private var sales: ReportViewModel
-  @StateObject private var inbox = Store.shared.reviewInbox()
+  @StateObject private var models: WorkspaceModels
+  private var sales: ReportViewModel { models.sales }
+  private var catalog: AppsListViewModel { models.catalog }
+  private var inbox: ReviewInbox { models.inbox }
   @Binding var appearance: Int
   @State private var units = false
   @State private var page = WorkspacePage.overview
@@ -97,8 +110,7 @@ struct NativeWorkspace: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(realm: Realm, accountID: String, appearance: Binding<Int>) {
-    _catalog = StateObject(wrappedValue: AppsListViewModel(realm: realm, accountID: accountID))
-    _sales = StateObject(wrappedValue: ReportViewModel(realm: realm))
+    _models = StateObject(wrappedValue: WorkspaceModels(realm: realm, accountID: accountID))
     _appearance = appearance
   }
 
@@ -152,7 +164,7 @@ struct NativeWorkspace: View {
         Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
       }
     }
-    .onReceive(salesEnvironment.$allowsPrefetch) { sales.setPrefetchAllowed($0) }
+    .onReceive(SalesEnvironment.shared.$allowsPrefetch) { sales.setPrefetchAllowed($0) }
     .background(InboxLoader(catalog: catalog, sales: sales, inbox: inbox, page: page))
     .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
       catalog.resetIcons()
@@ -183,7 +195,7 @@ struct NativeWorkspace: View {
   private func navigation(wide: Bool) -> some View {
     ForEach(WorkspacePage.allCases, id: \.self) { item in
       Button {
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { page = item }
+        page = item
       } label: {
         let layout = wide ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 3))
         layout {
@@ -195,6 +207,7 @@ struct NativeWorkspace: View {
         .frame(maxWidth: .infinity, minHeight: 46, alignment: wide ? .leading : .center)
         .foregroundStyle(page == item ? Color.indigo : Color.secondary)
         .background(Color.indigo.opacity(page == item ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 12))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: page == item)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)

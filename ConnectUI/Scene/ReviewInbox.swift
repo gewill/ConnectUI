@@ -36,6 +36,7 @@ struct InboxItem: Identifiable {
   @Published private(set) var loading = false
   @Published private(set) var failure: LocalizedStringKey?
   private var cache: [String: Snapshot] = [:]
+  private var publishedApps: [(String, String)] = []
   private var activeIDs: Set<String> = []
   private var generation = UUID()
   private let makeFeed: @MainActor (String) -> ReviewFeed
@@ -55,6 +56,7 @@ struct InboxItem: Identifiable {
     restored = true
     disk?.remove(.inbox)
     cache.removeAll()
+    publishedApps = []
     items = []
     showingCachedReviews = false
     loading = false
@@ -81,6 +83,16 @@ struct InboxItem: Identifiable {
       let current = generation
       for await busy in $loading.values where !busy { break }
       guard !Task.isCancelled, current == generation, failure == nil else { return }
+    }
+    // Fresh data is already sorted and visible. Check names as well as IDs
+    // so a catalog rename still updates the review rows.
+    if !loading, !force, failure == nil, !showingCachedReviews, restored,
+       !UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue),
+       apps.elementsEqual(publishedApps, by: ==) {
+      let date = now()
+      if apps.allSatisfy({ cache[$0.0]?.needsRefresh(at: date, reviewing: reviewing) == false }) {
+        return
+      }
     }
     activeIDs = ids
     let token = UUID()
@@ -182,6 +194,7 @@ struct InboxItem: Identifiable {
   }
 
   private func publish(_ apps: [(String, String)]) {
+    publishedApps = apps
     var result: [InboxItem] = []
     for (id, name) in apps {
       guard let snapshot = cache[id] else { continue }
@@ -229,7 +242,8 @@ struct InboxView: View {
   @EnvironmentObject private var path: PathManager
 
   private var matches: [InboxItem] {
-    let candidates = inbox.items.filter { appID.isEmpty || $0.appID == appID }
+    let candidates = appID.isEmpty ? inbox.items : inbox.items.filter { $0.appID == appID }
+    if filter == ReviewFilter() { return candidates }
     let ids = Set(filter.apply(to: candidates.map(\.review)).map(\.id))
     return candidates.filter { ids.contains($0.review.id) }
   }
