@@ -2,7 +2,7 @@ import AppStoreConnect_Swift_SDK
 import Foundation
 import SwiftUI
 
-struct ReviewEntry: Identifiable, Equatable {
+struct ReviewEntry: Identifiable, Equatable, Codable {
   let id: String
   let rating: Int
   let title: String

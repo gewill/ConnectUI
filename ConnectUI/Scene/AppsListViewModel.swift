@@ -23,12 +23,51 @@ struct AppCatalog {
   }
 }
 
-// Realm owns the data. Only successful reads in this credential session grant freshness.
+// Never infer version freshness from a directory or icon write.
 final class CatalogFreshness {
   var accountID: String?
   var membership: Set<String> = []
   var directoryDate: Date?
   var versionDates: [String: Date] = [:]
+
+  private struct Record: Codable {
+    let accountID: String
+    let membership: Set<String>
+    let directoryDate: Date
+    let versionDates: [String: Date]
+  }
+  private let disk: OverviewCache?
+  private var restored = false
+  private var revision = UUID()
+
+  init(disk: OverviewCache? = nil) { self.disk = disk }
+
+  func restore(for account: String, at now: Date) async {
+    guard !restored, let disk else { return }
+    let token = revision
+    guard let record = await disk.read(.catalog, as: Record.self), token == revision,
+          record.accountID == account, valid(record.directoryDate, at: now) else { return }
+    restored = true
+    accountID = account
+    membership = record.membership
+    directoryDate = record.directoryDate
+    versionDates = record.versionDates
+  }
+
+  func reset() {
+    revision = UUID()
+    restored = true
+    disk?.remove(.catalog)
+    directoryDate = nil
+    versionDates.removeAll()
+  }
+
+  func save() async {
+    restored = true
+    guard let accountID, let directoryDate else { return }
+    await disk?.write(Record(accountID: accountID, membership: membership,
+                             directoryDate: directoryDate, versionDates: versionDates), to: .catalog)
+  }
 
   func valid(_ date: Date?, at now: Date) -> Bool {
     guard let date else { return false }
@@ -49,7 +88,7 @@ final class CatalogFreshness {
   private let now: () -> Date
   private let realm: Realm
   private let accountID: String
-  private lazy var iconCache = AppIconCache.shared
+  private(set) var iconTask: Task<Void, Never>?
   private var token: NotificationToken?
   let appModels: Results<AppModel>
 
@@ -83,10 +122,10 @@ final class CatalogFreshness {
   }
 
   private func restoreCache() {
-    var icons: [String: PlatformImage] = [:]
+    var icons = appIcons.filter { cachedApp($0.key) != nil }
     var versions: [String: PlatformVersions] = [:]
     for app in appModels {
-      if let data = app.iconData { icons[app.appId] = PlatformImage(data: data) }
+      if icons[app.appId] == nil, let data = app.iconData { icons[app.appId] = PlatformImage(data: data) }
       versions[app.appId] = app.cachedVersions
     }
     appIcons = icons
@@ -111,15 +150,19 @@ final class CatalogFreshness {
     do {
       let instant = now()
       let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
+      if !bypass { await freshness.restore(for: accountID, at: instant) }
+      try Task.checkCancellation()
       let ids = Set(appModels.map(\.appId))
       var fetched: [CatalogApp] = []
+      var refreshed = false
       if bypass || freshness.accountID != accountID || freshness.membership != ids ||
           !freshness.valid(freshness.directoryDate, at: instant) {
+        if bypass || freshness.accountID != accountID { freshness.reset() }
         freshness.directoryDate = nil
-        if bypass || freshness.accountID != accountID { freshness.versionDates.removeAll() }
         fetched = try await catalog.apps()
         try Task.checkCancellation()
         try saveApps(fetched)
+        refreshed = true
         freshness.accountID = accountID
         freshness.membership = Set(fetched.map(\.id))
         freshness.versionDates = freshness.versionDates.filter { freshness.membership.contains($0.key) && ids.contains($0.key) }
@@ -137,8 +180,7 @@ final class CatalogFreshness {
         return nil
       }
       for id in pending { freshness.versionDates[id] = nil }
-      let iconApps = fetched
-      async let icons: Void = loadIcons(iconApps)
+      loadIcons()
       await withTaskGroup(of: Void.self) { group in
         for (index, id) in pending.enumerated() {
           if index >= 8 { await group.next() }
@@ -146,11 +188,16 @@ final class CatalogFreshness {
           group.addTask(priority: .utility) { await self.refreshVersions(id, using: catalog) }
         }
       }
-      await icons
       try Task.checkCancellation()
+      if refreshed || !pending.isEmpty { await freshness.save() }
       if loadError == nil { lastUpdated = freshness.directoryDate }
     } catch {
       if !Task.isCancelled {
+        if ReportFailure.classify(error) == .credentials, freshness === Store.shared.catalogFreshness {
+          Store.shared.clearOverviewCache()
+        } else if !appModels.isEmpty {
+          loadIcons()
+        }
         loadError = "Could not refresh apps. Check your connection and API key, then retry."
       }
     }
@@ -199,73 +246,23 @@ final class CatalogFreshness {
     appModels.filter("appId == %@", id).first
   }
 
-  private func updateIcon(appId: String, image: PlatformImage, data: Data?) {
-    guard !Task.isCancelled, let model = cachedApp(appId) else { return }
-    appIcons[appId] = image
-    if let data, model.iconData != data {
-      do { try realm.write { model.iconData = data } }
-      catch { loadError = "Could not save the app icon cache." }
-    }
+  func resetIcons() {
+    iconTask?.cancel()
+    appIcons.removeAll()
   }
 
-  private func loadIcons(_ apps: [CatalogApp]) async {
-    await withTaskGroup(of: Void.self) { group in
-      for app in apps {
-        guard !Task.isCancelled else { break }
-        group.addTask(priority: .utility) { await self.loadAppIcon(app: app) }
-      }
-    }
-  }
-
-  private func loadAppIcon(app: AppStoreConnect_Swift_SDK.App) async {
-    let bundleID = app.attributes?.bundleID ?? ""
-    let appId = app.id
-
-    guard !Task.isCancelled, !bundleID.isEmpty else { return }
-    if let cachedIcon = iconCache.getIcon(for: bundleID) {
-      updateIcon(appId: appId, image: cachedIcon, data: cachedIcon.pngData)
-      return
-    }
-
-    // Fetch icon from iTunes API with timeout handling
-    do {
-      let itunesURL = "https://itunes.apple.com/lookup?bundleId=\(bundleID)&limit=1"
-      guard let url = URL(string: itunesURL) else { return }
-
-      // Configure session with timeout
-      let sessionConfig = URLSessionConfiguration.default
-      sessionConfig.timeoutIntervalForRequest = 10
-      sessionConfig.timeoutIntervalForResource = 30
-      let session = URLSession(configuration: sessionConfig)
-
-      let (data, _) = try await session.data(from: url)
-
-      struct iTunesResponse: Codable {
-        let results: [iTunesResult]
-      }
-
-      struct iTunesResult: Codable {
-        let artworkUrl512: String?
-      }
-
-      if let response = try? JSONDecoder().decode(iTunesResponse.self, from: data),
-         let artworkURL = response.results.first?.artworkUrl512,
-         let iconURL = URL(string: artworkURL) {
-
-        // Download icon with timeout handling
-        let iconSessionConfig = URLSessionConfiguration.default
-        iconSessionConfig.timeoutIntervalForRequest = 10
-        iconSessionConfig.timeoutIntervalForResource = 30
-        let iconSession = URLSession(configuration: iconSessionConfig)
-
-        let (iconData, _) = try await iconSession.data(from: iconURL)
-        if let image = PlatformImage(data: iconData) {
-          iconCache.saveIcon(image, for: bundleID)
-          updateIcon(appId: appId, image: image, data: iconData)
+  private func loadIcons() {
+    iconTask?.cancel()
+    let requests = Array(appModels).map { IconRequest(id: $0.appId, bundle: $0.bundleID) }
+    iconTask = Task(priority: .utility) { [weak self] in
+      await AppIconCache.shared.load(requests) { [weak self] batch in
+        guard let self, !Task.isCancelled else { return }
+        var icons = appIcons
+        for (app, data) in batch where cachedApp(app.id)?.bundleID == app.bundle {
+          icons[app.id] = PlatformImage(data: data)
         }
+        appIcons = icons
       }
-    } catch {
-      print("Failed to load icon from iTunes API for \(bundleID): \(error.localizedDescription)")
     }
   }
 }

@@ -14,13 +14,28 @@ class Store: ObservableObject {
   @Published var connectKeyModel: ConnectKeyModel = appDefaults[\.connectKeyModel] {
     didSet {
       appDefaults[\.connectKeyModel] = connectKeyModel
+      disk?.retire(purge: !connectKeyModel.isValid || oldValue.id != connectKeyModel.id ||
+                     oldValue.truePrivateKey != connectKeyModel.truePrivateKey)
       updateAPIProvider()
     }
   }
 
   static let shared = Store()
 
-  private init() {}
+  private var disk: OverviewCache?
+
+  private init() {
+    disk = OverviewCache(connectKeyModel)
+    catalogFreshness = CatalogFreshness(disk: disk)
+  }
+
+  var overviewCacheSize: Int64 { disk?.size ?? 0 }
+
+  @MainActor func clearOverviewCache() {
+    sessionInbox?.invalidate()
+    disk?.remove(.inbox)
+    catalogFreshness.reset()
+  }
 
   private(set) var sessionID = UUID()
   private(set) var catalogFreshness = CatalogFreshness()
@@ -28,7 +43,7 @@ class Store: ObservableObject {
 
   @MainActor func reviewInbox() -> ReviewInbox {
     if let sessionInbox { return sessionInbox }
-    let inbox = ReviewInbox { [api = provider] id in
+    let inbox = ReviewInbox(disk: disk) { [api = provider] id in
       ReviewFeed(appID: id, api: api, limit: 200)
     }
     sessionInbox = inbox
@@ -37,7 +52,8 @@ class Store: ObservableObject {
 
   func updateAPIProvider() {
     sessionID = UUID()
-    catalogFreshness = CatalogFreshness()
+    disk = OverviewCache(connectKeyModel)
+    catalogFreshness = CatalogFreshness(disk: disk)
     sessionInbox = nil
     provider = try? APIProvider(
       configuration: APIConfiguration(

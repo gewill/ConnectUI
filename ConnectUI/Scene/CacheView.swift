@@ -35,8 +35,16 @@ struct CacheView: View {
             }
 
             Button {
-              iconCache.clearCache()
-              updateIconCacheSize()
+              Task {
+                await iconCache.clearCache()
+                // Older versions also kept a duplicate PNG in Realm.
+                try? realm.write {
+                  for app in realm.objects(AppModel.self) { app.iconData = nil }
+                }
+                NotificationCenter.default.post(name: AppIconCache.cleared, object: nil)
+                updateIconCacheSize()
+                updateDataCacheSize()
+              }
             } label: {
               HStack {
                 Image(systemName: "trash")
@@ -71,11 +79,13 @@ struct CacheView: View {
             }
 
             Button {
+              store.clearOverviewCache()
               realm.writeAsync {
                 let cachedApps = self.realm.objects(AppModel.self)
                 self.realm.delete(cachedApps)
+              } onComplete: { _ in
+                updateDataCacheSize()
               }
-              updateDataCacheSize()
             } label: {
               HStack {
                 Image(systemName: "trash")
@@ -154,14 +164,15 @@ struct CacheView: View {
   }
 
   private func updateIconCacheSize() {
-    self.appIconCacheSize = iconCache.getCacheSizeFormatted()
+    Task { appIconCacheSize = await iconCache.getCacheSizeFormatted() }
   }
 
   private func updateDataCacheSize() {
     let cachedApps = realm.objects(AppModel.self)
-    var totalSize: Int64 = 0
+    var totalSize: Int64 = store.overviewCacheSize
 
     for app in cachedApps {
+      totalSize += Int64(app.versionSnapshot?.count ?? 0)
       if let iconData = app.iconData {
         totalSize += Int64(iconData.count)
       }

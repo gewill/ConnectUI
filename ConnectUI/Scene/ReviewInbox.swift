@@ -7,9 +7,9 @@ struct InboxItem: Identifiable {
   var id: String { appID + "/" + review.id }
 }
 
-// One inbox per authenticated session. Bodies and empty results stay in memory only.
+// The full per-app feed stays in memory. Restore only fresh, authenticated inbox snapshots.
 @MainActor final class ReviewInbox: ObservableObject {
-  private struct Snapshot {
+  private struct Snapshot: Codable {
     let entries: [ReviewEntry]
     let refreshed: Date
   }
@@ -23,13 +23,19 @@ struct InboxItem: Identifiable {
   private let makeFeed: @MainActor (String) -> ReviewFeed
   private let now: () -> Date
 
-  init(now: @escaping () -> Date = Date.init, makeFeed: @escaping @MainActor (String) -> ReviewFeed) {
+  private let disk: OverviewCache?
+  private var restored = false
+
+  init(disk: OverviewCache? = nil, now: @escaping () -> Date = Date.init, makeFeed: @escaping @MainActor (String) -> ReviewFeed) {
+    self.disk = disk
     self.now = now
     self.makeFeed = makeFeed
   }
 
   func invalidate() {
     generation = UUID()
+    restored = true
+    disk?.remove(.inbox)
     cache.removeAll()
     items = []
     loading = false
@@ -42,8 +48,22 @@ struct InboxItem: Identifiable {
     activeIDs = ids
     let token = UUID()
     generation = token
+    let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
+    if !restored, !apps.isEmpty, !bypass, let disk {
+      loading = true
+      let stored = await disk.read(.inbox, as: [String: Snapshot].self) ?? [:]
+      guard generation == token else { return }
+      loading = false
+      guard !Task.isCancelled else { return }
+      let instant = now()
+      cache = stored.filter { (0..<600).contains(instant.timeIntervalSince($0.value.refreshed)) }
+      if cache.count != stored.count { disk.remove(.inbox) }
+    }
+    if !apps.isEmpty { restored = true }
+    let removed = !Set(cache.keys).isSubset(of: ids)
     cache = cache.filter { ids.contains($0.key) }
-    if force {
+    if removed || bypass { disk?.remove(.inbox) }
+    if bypass {
       cache = cache.mapValues { Snapshot(entries: $0.entries, refreshed: .distantPast) }
     }
     let instant = now()
@@ -54,7 +74,10 @@ struct InboxItem: Identifiable {
     publish(apps)
     failure = nil
     loading = !pending.isEmpty
-    guard loading else { return }
+    guard loading else {
+      if removed && !cache.isEmpty { await disk?.write(cache, to: .inbox) }
+      return
+    }
     defer { if token == generation { loading = false } }
 
     let factory = makeFeed
@@ -96,6 +119,10 @@ struct InboxItem: Identifiable {
       }
       if token == generation && changed > 0 { publish(apps) }
     }
+    guard generation == token, !Task.isCancelled else { return }
+    let completed = now()
+    let fresh = cache.filter { (0..<600).contains(completed.timeIntervalSince($0.value.refreshed)) }
+    await disk?.write(fresh, to: .inbox)
   }
 
   private func publish(_ apps: [(String, String)]) {

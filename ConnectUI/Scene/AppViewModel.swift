@@ -32,7 +32,7 @@ final class AppViewModel: ObservableObject {
   private let cachedApp: AppModel?
   private let accountID: String?
 
-  private lazy var iconCache = AppIconCache.shared
+  private var iconTask: Task<Void, Never>?
 
   @MainActor
   init(appId: String, cachedApp: AppModel? = nil) {
@@ -48,6 +48,7 @@ final class AppViewModel: ObservableObject {
   @MainActor
   func loadApps() {
     guard !isLoading else { return }
+    if let cachedBundleID { loadAppIcon(bundle: cachedBundleID) }
     guard let provider else {
       loadError = "Connect your API key to see your apps"
       return
@@ -59,70 +60,29 @@ final class AppViewModel: ObservableObject {
       do {
         let response = try await provider.request(APIEndpoint.v1.apps.id(appId).get())
         app = response.data
-        async let icon: Void = loadAppIcon(app: response.data)
+        if let bundle = response.data.attributes?.bundleID, bundle != cachedBundleID {
+          loadAppIcon(bundle: bundle)
+        }
         let versions = try await provider.versions(for: appId)
         versionsByPlatform = versions
         if let cachedApp, !cachedApp.isInvalidated, cachedApp.accountID == accountID {
           try cachedApp.saveVersions(versions)
         }
-        await icon
       } catch {
         loadError = "Could not refresh app details."
       }
     }
   }
 
-  private func loadAppIcon(app: AppStoreConnect_Swift_SDK.App) async {
-    let bundleID = app.attributes?.bundleID ?? ""
-
-    if let cachedIcon = iconCache.getIcon(for: bundleID) {
-      await self.updateIcon(cachedIcon)
-      return
-    }
-
-    do {
-      let itunesURL = "https://itunes.apple.com/lookup?bundleId=\(bundleID)&limit=1"
-      guard let url = URL(string: itunesURL) else { return }
-
-      // Configure session with timeout
-      let sessionConfig = URLSessionConfiguration.default
-      sessionConfig.timeoutIntervalForRequest = 10
-      sessionConfig.timeoutIntervalForResource = 30
-      let session = URLSession(configuration: sessionConfig)
-
-      let (data, _) = try await session.data(from: url)
-
-      struct iTunesResponse: Codable {
-        let results: [iTunesResult]
-      }
-
-      struct iTunesResult: Codable {
-        let artworkUrl512: String?
-      }
-
-      if let response = try? JSONDecoder().decode(iTunesResponse.self, from: data),
-         let artworkURL = response.results.first?.artworkUrl512,
-         let iconURL = URL(string: artworkURL) {
-
-        // Download icon with timeout handling
-        let iconSessionConfig = URLSessionConfiguration.default
-        iconSessionConfig.timeoutIntervalForRequest = 10
-        iconSessionConfig.timeoutIntervalForResource = 30
-        let iconSession = URLSession(configuration: iconSessionConfig)
-
-        let (iconData, _) = try await iconSession.data(from: iconURL)
-        if let image = PlatformImage(data: iconData) {
-          iconCache.saveIcon(image, for: bundleID)
-          await self.updateIcon(image)
-        }
-      }
-    } catch {
-      print("Failed to load icon: \(error.localizedDescription)")
-    }
-  }
-
   @MainActor
-  private func updateIcon(_ image: PlatformImage) {
-    self.appIcon = image
+  private func loadAppIcon(bundle: String) {
+    iconTask?.cancel()
+    let request = IconRequest(id: appId, bundle: bundle)
+    iconTask = Task(priority: .utility) { [weak self] in
+      await AppIconCache.shared.load([request]) { [weak self] batch in
+        guard let data = batch[request], !Task.isCancelled else { return }
+        self?.appIcon = PlatformImage(data: data)
+      }
+    }
   }
 }

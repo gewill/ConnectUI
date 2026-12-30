@@ -100,6 +100,9 @@ struct NativeWorkspace: View {
       }
     }
     .background(InboxLoader(catalog: catalog, inbox: inbox, page: page))
+    .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
+      catalog.resetIcons()
+    }
     .onDisappear { sales.cancelTask() }
   }
 

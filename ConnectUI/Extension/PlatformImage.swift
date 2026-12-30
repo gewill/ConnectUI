@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import ImageIO
+import CryptoKit
 import SwiftUI
 
 #if os(macOS)
@@ -17,95 +19,132 @@ import UIKit
 
 typealias PlatformImage = UIImage
 
-// Add convenience initializer for UIImage to match NSImage API
-extension UIImage {
-  convenience init?(contentsOf url: URL) {
-    guard let data = try? Data(contentsOf: url),
-          let image = UIImage(data: data) else {
-      return nil
-    }
-    self.init(data: data)
-  }
-}
 #endif
 
-// MARK: - Platform Image Extension
-
-extension PlatformImage {
-  var pngData: Data? {
-#if os(macOS)
-    guard let cgImage = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-    let bitmapRep = NSBitmapImageRep(cgImage: cgImage)
-    bitmapRep.size = size
-    return bitmapRep.representation(using: .png, properties: [:])
-#else
-    return pngData()
-#endif
-  }
+struct IconRequest: Hashable {
+  let id: String
+  let bundle: String
 }
 
-// MARK: - App Icon Cache
-
-class AppIconCache {
+// One shared pipeline for list and detail. Cache the original bytes outside Realm.
+actor AppIconCache {
   static let shared = AppIconCache()
+  static let cleared = Notification.Name("ConnectUI.iconsCleared")
+  private let directory: URL
+  private let fetch: @Sendable (URL) async throws -> Data
+  private var pending: [IconRequest: Task<Data?, Never>] = [:]
+  private var generation = UUID()
 
-  private let memoryCache = NSCache<NSString, PlatformImage>()
-  private let fileManager = FileManager.default
-  private let cacheDirectory: URL
-
-  private init() {
-    let cachesPath = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first!
-    cacheDirectory = cachesPath.appendingPathComponent("ConnectUI/AppIcons", isDirectory: true)
-    try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
-    memoryCache.countLimit = 100
-    memoryCache.totalCostLimit = 100 * 1024 * 1024
+  init(directory: URL = URL.cachesDirectory.appendingPathComponent("ConnectUI/AppIcons"),
+       fetch: (@Sendable (URL) async throws -> Data)? = nil) {
+    self.directory = directory
+    let config = URLSessionConfiguration.ephemeral
+    config.timeoutIntervalForRequest = 10
+    config.timeoutIntervalForResource = 20
+    config.httpMaximumConnectionsPerHost = 6
+    let session = URLSession(configuration: config)
+    self.fetch = fetch ?? { url in
+      let (data, response) = try await session.data(from: url)
+      guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+      return data
+    }
   }
 
-  func getIcon(for bundleID: String) -> PlatformImage? {
-    let key = bundleID as NSString
-    if let cachedImage = memoryCache.object(forKey: key) {
-      return cachedImage
+  private struct Lookup: Decodable {
+    struct Item: Decodable {
+      let trackId: Int
+      let bundleId: String
+      let artworkUrl512: URL?
     }
-    if let fileURL = fileURL(for: bundleID),
-       fileManager.fileExists(atPath: fileURL.path),
-       let image = PlatformImage(contentsOf: fileURL) {
-      memoryCache.setObject(image, forKey: key)
-      return image
-    }
-    return nil
+    let resultCount: Int
+    let results: [Item]
   }
 
-  func saveIcon(_ image: PlatformImage, for bundleID: String) {
-    let key = bundleID as NSString
-    memoryCache.setObject(image, forKey: key)
-    if let fileURL = fileURL(for: bundleID),
-       let pngData = image.pngData {
-      try? pngData.write(to: fileURL)
+  private func file(_ app: IconRequest) -> URL {
+    let hash = SHA256.hash(data: Data((app.id + ":" + app.bundle).utf8))
+    return directory.appendingPathComponent(hash.map { String(format: "%02x", $0) }.joined())
+  }
+
+  private static func valid(_ data: Data) -> Bool {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
+    return CGImageSourceGetStatus(source) == .statusComplete && CGImageSourceGetCount(source) > 0
+  }
+
+  func load(_ apps: [IconRequest], receive: @escaping @MainActor ([IconRequest: Data]) -> Void) async {
+    let epoch = generation
+    var missing: [IconRequest] = []
+    var jobs: [IconRequest: Task<Data?, Never>] = [:]
+    var cached: [IconRequest: Data] = [:]
+    for app in apps where !app.bundle.isEmpty && Int(app.id) != nil {
+      if let job = pending[app] { jobs[app] = job; continue }
+      let url = file(app)
+      if let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+         let data = try? Data(contentsOf: url), data.isEmpty || Self.valid(data) {
+        let age = Date().timeIntervalSince(date)
+        if age >= 0 && age < (data.isEmpty ? 600 : 86400) {
+          if !data.isEmpty { cached[app] = data }
+          continue
+        }
+        if !data.isEmpty { cached[app] = data }
+      }
+      missing.append(app)
+    }
+    for offset in stride(from: 0, to: missing.count, by: 40) {
+      let batch = Array(missing[offset..<min(offset + 40, missing.count)])
+      let lookup = Task { [fetch] in
+        let ids = batch.map(\.id).joined(separator: ",")
+        guard let url = URL(string: "https://itunes.apple.com/lookup?id=\(ids)") else { throw URLError(.badURL) }
+        let result = try JSONDecoder().decode(Lookup.self, from: await fetch(url))
+        guard result.results.count == result.resultCount else { throw URLError(.badServerResponse) }
+        return result.results
+      }
+      for app in batch {
+        let job = Task<Data?, Never> {
+          defer { if generation == epoch { pending[app] = nil } }
+          do {
+            let records = try await lookup.value
+            try Task.checkCancellation()
+            let data: Data
+            if let item = records.first(where: { String($0.trackId) == app.id }) {
+              guard item.bundleId == app.bundle, let url = item.artworkUrl512,
+                    url.scheme == "https", url.host?.hasSuffix(".mzstatic.com") == true else { return nil }
+              data = try await fetch(url)
+              guard Self.valid(data) else { return nil }
+            } else {
+              // Only cache a confirmed miss, never a network or decoding failure.
+              data = Data()
+            }
+            guard generation == epoch, !Task.isCancelled else { return nil }
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? data.write(to: file(app), options: .atomic)
+            return data.isEmpty ? nil : data
+          } catch { return nil }
+        }
+        pending[app] = job
+        jobs[app] = job
+      }
+    }
+    // Deliver disk hits in one publication, then stream new downloads as they finish.
+    if !cached.isEmpty && !Task.isCancelled { await receive(cached) }
+    await withTaskGroup(of: (IconRequest, Data?).self) { group in
+      for (app, job) in jobs { group.addTask { (app, await job.value) } }
+      for await (app, data) in group {
+        guard epoch == generation, !Task.isCancelled else { return }
+        if let data { await receive([app: data]) }
+      }
     }
   }
 
   func clearCache() {
-    memoryCache.removeAllObjects()
-    try? fileManager.removeItem(at: cacheDirectory)
-    try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+    generation = UUID()
+    for job in pending.values { job.cancel() }
+    pending.removeAll()
+    try? FileManager.default.removeItem(at: directory)
   }
 
   func getCacheSizeFormatted() -> String {
-    var totalSize: Int64 = 0
-    do {
-      let files = try fileManager.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: [.fileSizeKey])
-      for file in files {
-        let resourceValues = try file.resourceValues(forKeys: [.fileSizeKey])
-        totalSize += Int64(resourceValues.fileSize ?? 0)
-      }
-    } catch {}
-    let formatter = ByteCountFormatter()
-    formatter.countStyle = .file
-    return formatter.string(fromByteCount: totalSize)
-  }
-
-  private func fileURL(for bundleID: String) -> URL? {
-    let sanitizedID = bundleID.replacingOccurrences(of: ".", with: "_")
-    return cacheDirectory.appendingPathComponent("\(sanitizedID).png")
+    let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+    let total = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+    return ByteCountFormatter.string(fromByteCount: Int64(total), countStyle: .file)
   }
 }
