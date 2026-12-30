@@ -16,7 +16,8 @@ struct MainView: View {
   var body: some View {
     NavigationStack(path: $pathManager.path) {
       TabView {
-        AppsListView(realm: realm)
+        AppsListView(realm: realm, accountID: store.connectKeyModel.id)
+          .id(store.connectKeyModel.id)
           .tabItem {
             Label("Apps", systemImage: "square.grid.2x2")
           }
@@ -56,7 +57,9 @@ struct MainView: View {
         OpenSourceDetailView(model: model)
       }
     case let .app(appId):
-      AppView(appId: appId)
+      let cached = realm.object(ofType: AppModel.self, forPrimaryKey: appId)
+      AppView(appId: appId, cachedApp: cached?.accountID == store.connectKeyModel.id ? cached : nil)
+        .id(store.connectKeyModel.id)
         .environmentObject(store)
     default:
       EmptyView()

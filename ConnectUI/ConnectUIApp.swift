@@ -39,12 +39,7 @@ struct ConnectUIApp: App {
             .environmentObject(pathManager)
             .environment(\.realmConfiguration, realm.configuration)
         case .failure:
-          VStack(spacing: 16) {
-            Text("Could not open the local database.").font(.headline)
-            Text("Your database was not deleted. Check available storage and try again.")
-            Button("Retry") { database = Result { try RealmProvider.open() } }
-          }
-          .padding()
+          DatabaseFailureView { database = Result { try RealmProvider.open() } }
         }
       }
       .environment(\.locale, Locale(identifier: selectedLocale.identifier))
@@ -64,3 +59,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
   }
 }
 #endif
+
+struct DatabaseFailureView: View {
+  let retry: () -> Void
+
+  var body: some View {
+    VStack(spacing: 16) {
+      Text("Could not open the local database.").font(.headline)
+      Text("Your database was not deleted. Check available storage and try again.")
+      Button("Retry", action: retry)
+    }
+    .multilineTextAlignment(.center)
+    .padding()
+  }
+}

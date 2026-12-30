@@ -43,48 +43,47 @@ final class AppViewModel: ObservableObject {
   @Published var ratingCounts: [Int: Int] = [:]
 
   // Version data by platform
-  @Published var versionsByPlatform: [PlatformType: (
-    liveVersion: String?,
-    upcomingVersion: String?,
-    stateKey: String
-  )] = [:]
+  @Published var versionsByPlatform: PlatformVersions = [:]
 
-  var appId: String
+  @Published var loadError: LocalizedStringKey?
+  let appId: String
+  private let cachedApp: AppModel?
+  private let accountID: String?
 
-  private let iconCache = AppIconCache.shared
+  private lazy var iconCache = AppIconCache.shared
 
-  init(appId: String) {
+  @MainActor
+  init(appId: String, cachedApp: AppModel? = nil) {
     self.appId = appId
+    self.cachedApp = cachedApp
+    self.accountID = cachedApp?.accountID
+    versionsByPlatform = cachedApp?.cachedVersions ?? [:]
   }
 
-  // MARK: - App Loading
-
+  @MainActor
   func loadApps() {
-    guard let provider = provider else { return }
-    Task.detached {
-      await self.updateLoading(true)
-
+    guard !isLoading else { return }
+    guard let provider else {
+      loadError = "Connect your API key to see your apps"
+      return
+    }
+    isLoading = true
+    loadError = nil
+    Task {
+      defer { isLoading = false }
       do {
-        // Load app details
-        let request = APIEndpoint
-          .v1
-          .apps
-          .id(self.appId)
-          .get()
-
-        let response = try await provider.request(request)
-        await self.updateApp(app: response.data)
-
-        // Load app icon from cache or iTunes API
-        await self.loadAppIcon(app: response.data)
-
-        // Load version information
-        await self.loadVersionInfo(app: response.data, provider: provider)
+        let response = try await provider.request(APIEndpoint.v1.apps.id(appId).get())
+        app = response.data
+        async let icon: Void = loadAppIcon(app: response.data)
+        let versions = try await provider.versions(for: appId)
+        versionsByPlatform = versions
+        if let cachedApp, !cachedApp.isInvalidated, cachedApp.accountID == accountID {
+          try cachedApp.saveVersions(versions)
+        }
+        await icon
       } catch {
-        print("Something went wrong fetching the app data: \(error.localizedDescription)")
+        loadError = "Could not refresh app details."
       }
-
-      await self.updateLoading(false)
     }
   }
 
@@ -134,24 +133,6 @@ final class AppViewModel: ObservableObject {
       }
     } catch {
       print("Failed to load icon: \(error.localizedDescription)")
-    }
-  }
-
-  private func loadVersionInfo(app: AppStoreConnect_Swift_SDK.App, provider: APIProvider) async {
-    do {
-      let request = APIEndpoint
-        .v1
-        .apps
-        .id(app.id)
-        .appStoreVersions
-        .get(parameters: .init(limit: 50))
-
-      let response = try await provider.request(request)
-      let versions = response.data.getVersionsByPlatform()
-
-      await self.updateVersions(versions)
-    } catch {
-      print("Failed to load version info: \(error.localizedDescription)")
     }
   }
 
@@ -358,18 +339,8 @@ final class AppViewModel: ObservableObject {
   }
 
   @MainActor
-  private func updateApp(app: AppStoreConnect_Swift_SDK.App) {
-    self.app = app
-  }
-
-  @MainActor
   private func updateIcon(_ image: PlatformImage) {
     self.appIcon = image
-  }
-
-  @MainActor
-  private func updateLoading(_ isLoading: Bool) {
-    self.isLoading = isLoading
   }
 
   @MainActor
@@ -382,14 +353,5 @@ final class AppViewModel: ObservableObject {
     self.avgRating = avgRating
     self.totalReviews = total
     self.ratingCounts = counts
-  }
-
-  @MainActor
-  private func updateVersions(_ versions: [PlatformType: (
-    liveVersion: String?,
-    upcomingVersion: String?,
-    stateKey: String
-  )]) {
-    self.versionsByPlatform = versions
   }
 }

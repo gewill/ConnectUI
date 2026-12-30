@@ -1,137 +1,156 @@
-//
-//  AppsListViewModel.swift
-//  ConnectUI
-//
-//  Created by will on 2023/2/15.
-//
-
 import AppStoreConnect_Swift_SDK
 import RealmSwift
 import SwiftUI
 
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
+typealias CatalogApp = AppStoreConnect_Swift_SDK.App
 
-// MARK: - Apps List ViewModel
+struct AppCatalog {
+  var apps: () async throws -> [CatalogApp]
+  var versions: (String) async throws -> PlatformVersions
+
+  static func live(_ provider: APIProvider) -> Self {
+    Self(apps: {
+      let request = APIEndpoint.v1.apps.get(parameters: .init(
+        sort: [.bundleID], fieldsApps: [.name, .bundleID, .sku]
+      ))
+      var apps: [CatalogApp] = []
+      for try await page in provider.paged(request) {
+        apps.append(contentsOf: page.data)
+      }
+      try Task.checkCancellation()
+      return apps
+    }, versions: provider.versions(for:))
+  }
+}
 
 @MainActor final class AppsListViewModel: ObservableObject {
-  @Published var searchText: String = ""
-  @Published var appIcons: [String: PlatformImage] = [:]
-  @Published var latestVersions: [String: [PlatformType: String]] = [:]
-  @Published var versionDetails: [String: [PlatformType: (
-    liveVersion: String?,
-    upcomingVersion: String?,
-    stateKey: String
-  )]] = [:]
-  @Published var isLoading: Bool = false
-  @Published var lastUpdated: Date?
+  @Published var searchText = ""
+  @Published private(set) var appIcons: [String: PlatformImage] = [:]
+  @Published private(set) var versionDetails: [String: PlatformVersions] = [:]
+  @Published private(set) var isLoading = false
+  @Published private(set) var lastUpdated: Date?
+  @Published private(set) var loadError: LocalizedStringKey?
 
-  let store = Store.shared
-  let realm: Realm
-  var appModels: Results<AppModel>!
-
-  private let iconCache = AppIconCache.shared
+  private let realm: Realm
+  private let accountID: String
+  private lazy var iconCache = AppIconCache.shared
+  private var token: NotificationToken?
+  let appModels: Results<AppModel>
 
   var filteredApps: Results<AppModel> {
-    if searchText.isEmpty {
-      return appModels
-    }
+    if searchText.isEmpty { return appModels }
     return appModels.filter("name CONTAINS[cd] %@ OR bundleID CONTAINS[cd] %@ OR sku CONTAINS[cd] %@", searchText, searchText, searchText)
   }
 
-  // MARK: - life cycle
-
-  init(realm: Realm) {
+  init(realm: Realm, accountID: String) {
     self.realm = realm
-    appModels = realm.objects(AppModel.self).filter("isArchived == false")
-    loadCachedIcons()
-    invalidateOldCache()
-  }
-
-  // MARK: - methods
-
-  func loadApps() async throws {
-    guard let provider = provider else { return }
-
-    isLoading = true
-
-    let request = APIEndpoint
-      .v1
-      .apps
-      .get(parameters: .init(
-        sort: [.bundleID],
-        fieldsApps: [.appInfos, .name, .bundleID, .sku],
-        limit: nil
-      ))
-
-    let apps = try await provider.request(request).data
-    saveApps(apps: apps)
-
-    // Load icons and versions for each app
-    await withTaskGroup(of: Void.self) { group in
-      for app in apps {
-        group.addTask {
-          await self.loadAppIcon(app: app)
-        }
-        group.addTask {
-          await self.loadLatestBuild(appId: app.id, provider: provider)
+    self.accountID = accountID
+    appModels = realm.objects(AppModel.self)
+      .filter("isArchived == false AND accountID == %@", accountID)
+      .sorted(byKeyPath: "bundleID")
+    restoreCache()
+    token = appModels.observe(keyPaths: ["versionSnapshot"]) { [weak self] changes in
+      guard let self, case let .update(models, deletions, insertions, changes) = changes else { return }
+      if !deletions.isEmpty || !insertions.isEmpty {
+        self.restoreCache()
+      } else {
+        // The detail screen may have refreshed a snapshot while the list was hidden.
+        for index in changes {
+          let app = models[index]
+          self.versionDetails[app.appId] = app.cachedVersions
         }
       }
     }
-
-    isLoading = false
-    lastUpdated = Date()
   }
 
-  private func loadCachedIcons() {
-    let cachedApps = realm.objects(AppModel.self).filter("isArchived == false")
+  private func restoreCache() {
     var icons: [String: PlatformImage] = [:]
-    var versions: [String: [PlatformType: String]] = [:]
-    var details: [String: [PlatformType: (
-      liveVersion: String?,
-      upcomingVersion: String?,
-      stateKey: String
-    )]] = [:]
+    var versions: [String: PlatformVersions] = [:]
+    for app in appModels {
+      if let data = app.iconData { icons[app.appId] = PlatformImage(data: data) }
+      versions[app.appId] = app.cachedVersions
+    }
+    appIcons = icons
+    versionDetails = versions
+  }
 
-    for cached in cachedApps {
-      if let iconData = cached.iconData,
-         let image = PlatformImage(data: iconData) {
-        icons[cached.appId] = image
-      }
-      var platformVersions: [PlatformType: String] = [:]
-      var platformDetails: [PlatformType: (
-        liveVersion: String?,
-        upcomingVersion: String?,
-        stateKey: String
-      )] = [:]
+  func loadApps(using catalog: AppCatalog?) async {
+    guard !isLoading, !Task.isCancelled else { return }
+    loadError = nil
+    guard let catalog else {
+      loadError = "Connect your API key to see your apps"
+      return
+    }
+    isLoading = true
+    defer { isLoading = false }
 
-      if !cached.iosVersion.isEmpty {
-        platformVersions[.iOS] = cached.iosVersion
-        platformDetails[.iOS] = (liveVersion: cached.iosVersion, upcomingVersion: nil, stateKey: "live")
+    do {
+      let apps = try await catalog.apps()
+      try Task.checkCancellation()
+      try saveApps(apps)
+      await withTaskGroup(of: Void.self) { group in
+        for app in apps {
+          group.addTask { await self.loadAppIcon(app: app) }
+          group.addTask { await self.refreshVersions(app.id, using: catalog) }
+        }
       }
-      if !cached.macVersion.isEmpty {
-        platformVersions[.mac] = cached.macVersion
-        platformDetails[.mac] = (liveVersion: cached.macVersion, upcomingVersion: nil, stateKey: "live")
-      }
-      if !cached.tvVersion.isEmpty {
-        platformVersions[.appleTV] = cached.tvVersion
-        platformDetails[.appleTV] = (liveVersion: cached.tvVersion, upcomingVersion: nil, stateKey: "live")
-      }
-      if !platformVersions.isEmpty {
-        versions[cached.appId] = platformVersions
-      }
-      if !platformDetails.isEmpty {
-        details[cached.appId] = platformDetails
+      try Task.checkCancellation()
+      if loadError == nil { lastUpdated = Date() }
+    } catch {
+      if !Task.isCancelled {
+        loadError = "Could not refresh apps. Check your connection and API key, then retry."
       }
     }
+  }
 
-    Task.detached { @MainActor in
-      self.appIcons = icons
-      self.latestVersions = versions
-      self.versionDetails = details
+  // Only reconcile membership after every page succeeds. Keep old snapshots
+  // until a complete per-app version response is available.
+  private func saveApps(_ apps: [CatalogApp]) throws {
+    let ids = Set(apps.map(\.id))
+    try realm.write {
+      for stale in Array(appModels) where !ids.contains(stale.appId) {
+        stale.isArchived = true
+      }
+      for app in apps {
+        let existing = realm.object(ofType: AppModel.self, forPrimaryKey: app.id)
+        if let model = existing, model.accountID == accountID {
+          model.name = app.attributes?.name ?? model.name
+          model.bundleID = app.attributes?.bundleID ?? model.bundleID
+          model.sku = app.attributes?.sku ?? model.sku
+          model.isArchived = false
+          model.timestamp = Date()
+        } else {
+          let model = AppModel(app: app)
+          model.accountID = accountID
+          realm.add(model, update: .modified)
+        }
+      }
+    }
+    restoreCache()
+  }
+
+  private func refreshVersions(_ id: String, using catalog: AppCatalog) async {
+    do {
+      let details = try await catalog.versions(id)
+      try Task.checkCancellation()
+      guard let model = cachedApp(id) else { return }
+      try model.saveVersions(details)
+      versionDetails[id] = details
+    } catch {
+      if !Task.isCancelled { loadError = "Some version information could not be updated." }
+    }
+  }
+
+  private func cachedApp(_ id: String) -> AppModel? {
+    appModels.filter("appId == %@", id).first
+  }
+
+  private func updateIcon(appId: String, image: PlatformImage, data: Data?) {
+    guard !Task.isCancelled, let model = cachedApp(appId) else { return }
+    appIcons[appId] = image
+    if let data, model.iconData != data {
+      do { try realm.write { model.iconData = data } }
+      catch { loadError = "Could not save the app icon cache." }
     }
   }
 
@@ -139,12 +158,9 @@ import UIKit
     let bundleID = app.attributes?.bundleID ?? ""
     let appId = app.id
 
-    // Check cache first
+    guard !Task.isCancelled, !bundleID.isEmpty else { return }
     if let cachedIcon = iconCache.getIcon(for: bundleID) {
-      self.updateIcon(appId: appId, image: cachedIcon)
-      if let pngData = cachedIcon.pngData {
-        updateIconInRealm(id: appId, iconData: pngData)
-      }
+      updateIcon(appId: appId, image: cachedIcon, data: cachedIcon.pngData)
       return
     }
 
@@ -182,143 +198,11 @@ import UIKit
         let (iconData, _) = try await iconSession.data(from: iconURL)
         if let image = PlatformImage(data: iconData) {
           iconCache.saveIcon(image, for: bundleID)
-          self.updateIcon(appId: appId, image: image)
-          updateIconInRealm(id: appId, iconData: iconData)
+          updateIcon(appId: appId, image: image, data: iconData)
         }
       }
     } catch {
       print("Failed to load icon from iTunes API for \(bundleID): \(error.localizedDescription)")
-    }
-  }
-
-  private func loadLatestBuild(appId: String, provider: APIProvider) async {
-    do {
-      let request = APIEndpoint
-        .v1
-        .apps
-        .id(appId)
-        .appStoreVersions
-        .get(parameters: .init(
-          limit: 50
-        ))
-
-      let response = try await provider.request(request)
-      var platformVersions: [PlatformType: String] = [:]
-      var platformDetails: [PlatformType: (
-        liveVersion: String?,
-        upcomingVersion: String?,
-        stateKey: String
-      )] = [:]
-
-      // Get version details using extension method on array
-      platformDetails = response.data.getVersionsByPlatform()
-
-      for version in response.data {
-        if let platform = version.attributes?.platform,
-           let versionString = version.attributes?.versionString {
-          switch platform.rawValue {
-          case "IOS":
-            platformVersions[.iOS] = versionString
-          case "MAC_OS":
-            platformVersions[.mac] = versionString
-          case "TV_OS":
-            platformVersions[.appleTV] = versionString
-          default:
-            break
-          }
-        }
-      }
-
-      if !platformVersions.isEmpty {
-        self.updateVersion(appId: appId, versions: platformVersions)
-        updateVersionInRealm(id: appId, versions: platformVersions)
-      }
-
-      if !platformDetails.isEmpty {
-        self.updateVersionDetails(appId: appId, details: platformDetails)
-      }
-    } catch {
-      // Silently fail - version is optional
-    }
-  }
-
-  @MainActor
-  private func saveApps(apps: [AppStoreConnect_Swift_SDK.App]) {
-    let models = apps.map { app in
-      let model = AppModel(app: app)
-      model.iconData = appIcons[app.id]?.pngData
-      if let versions = latestVersions[app.id] {
-        if let iosVersion = versions[.iOS] {
-          model.iosVersion = iosVersion
-        }
-        if let macVersion = versions[.mac] {
-          model.macVersion = macVersion
-        }
-        if let tvVersion = versions[.appleTV] {
-          model.tvVersion = tvVersion
-        }
-      }
-      return model
-    }
-    realm.writeAsync {
-      self.realm.add(models, update: .modified)
-    }
-  }
-
-  @MainActor
-  private func updateIcon(appId: String, image: PlatformImage) {
-    self.appIcons[appId] = image
-    if let pngData = image.pngData {
-      updateIconInRealm(id: appId, iconData: pngData)
-    }
-  }
-
-  @MainActor
-  private func updateVersion(appId: String, versions: [PlatformType: String]) {
-    self.latestVersions[appId] = versions
-    updateVersionInRealm(id: appId, versions: versions)
-  }
-
-  @MainActor
-  private func updateVersionDetails(appId: String, details: [PlatformType: (
-    liveVersion: String?,
-    upcomingVersion: String?,
-    stateKey: String
-  )]) {
-    self.versionDetails[appId] = details
-  }
-
-  private func updateIconInRealm(id: String, iconData: Data) {
-    realm.writeAsync {
-      if let cachedApp = self.realm.objects(AppModel.self).filter("appId == %@", id).first {
-        cachedApp.iconData = iconData
-        cachedApp.timestamp = Date()
-      }
-    }
-  }
-
-  private func updateVersionInRealm(id: String, versions: [PlatformType: String]) {
-    realm.writeAsync {
-      if let cachedApp = self.realm.objects(AppModel.self).filter("appId == %@", id).first {
-        if let iosVersion = versions[.iOS] {
-          cachedApp.iosVersion = iosVersion
-        }
-        if let macVersion = versions[.mac] {
-          cachedApp.macVersion = macVersion
-        }
-        if let tvVersion = versions[.appleTV] {
-          cachedApp.tvVersion = tvVersion
-        }
-        cachedApp.timestamp = Date()
-      }
-    }
-  }
-
-  private func invalidateOldCache(olderThan days: Int = 7) {
-    let cutoffDate = Date().addingTimeInterval(-Double(days * 24 * 60 * 60))
-    realm.writeAsync {
-      let oldApps = self.realm.objects(AppModel.self).filter("timestamp < %@", cutoffDate)
-      self.realm.delete(oldApps)
     }
   }
 }

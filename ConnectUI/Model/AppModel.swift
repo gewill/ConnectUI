@@ -11,7 +11,7 @@ import RealmSwift
 
 // MARK: - Platform Type
 
-enum PlatformType: String, CaseIterable {
+enum PlatformType: String, CaseIterable, Codable {
   case iOS = "iOS"
   case mac = "Mac"
   case appleTV = "Apple TV"
@@ -53,15 +53,23 @@ class AppModel: BaseModel {
     timestamp = Date()
   }
 
-  func version(for platform: PlatformType) -> String {
-    switch platform {
-    case .iOS: return iosVersion
-    case .mac: return macVersion
-    case .appleTV: return tvVersion
+  var cachedVersions: PlatformVersions? {
+    guard let versionSnapshot else { return nil }
+    return try? JSONDecoder().decode(PlatformVersions.self, from: versionSnapshot)
+  }
+
+  func saveVersions(_ versions: PlatformVersions) throws {
+    guard let realm, !isInvalidated else { return }
+    let snapshot = try JSONEncoder().encode(versions)
+    try realm.write {
+      versionSnapshot = snapshot
+      for platform in PlatformType.allCases {
+        setVersion(versions[platform]?.liveVersion ?? "", for: platform)
+      }
     }
   }
 
-  func setVersion(_ version: String, for platform: PlatformType) {
+  private func setVersion(_ version: String, for platform: PlatformType) {
     switch platform {
     case .iOS: iosVersion = version
     case .mac: macVersion = version

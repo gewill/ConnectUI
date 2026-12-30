@@ -28,8 +28,8 @@ struct AppView: View {
     }
   }
 
-  init(appId: String) {
-    _viewModel = StateObject(wrappedValue: AppViewModel(appId: appId))
+  init(appId: String, cachedApp: AppModel? = nil) {
+    _viewModel = StateObject(wrappedValue: AppViewModel(appId: appId, cachedApp: cachedApp))
   }
 
   var body: some View {
@@ -263,6 +263,9 @@ struct AppView: View {
 
   private var mainContentView: some View {
     VStack(spacing: 0) {
+      if let error = viewModel.loadError {
+        RetryNotice(message: error, retry: viewModel.loadApps)
+      }
       // Top Bar
       topBarSection
 

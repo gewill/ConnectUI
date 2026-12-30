@@ -84,3 +84,8 @@
 "Could not open the local database." = "无法打开本地数据库。";
 "Your database was not deleted. Check available storage and try again." = "数据库未删除。请检查剩余存储空间后重试。";
 "Retry" = "重试";
+"Connect your API key to see your apps" = "请先配置 API 密钥以查看应用。";
+"Could not refresh apps. Check your connection and API key, then retry." = "应用列表刷新失败，请检查网络和 API 密钥后重试。";
+"Some version information could not be updated." = "部分版本信息更新失败。";
+"Could not save the app icon cache." = "无法保存应用图标缓存。";
+"Could not refresh app details." = "应用详情刷新失败。";

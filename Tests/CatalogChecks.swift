@@ -1,0 +1,127 @@
+// Offline smoke checks against the macOS Debug build. No credentials required.
+@testable import ConnectUI
+import AppStoreConnect_Swift_SDK
+import Foundation
+import RealmSwift
+
+@main
+struct CatalogChecks {
+  static func version(_ number: String, _ state: AppStoreVersionState, _ platform: Platform = .ios) -> AppStoreVersion {
+    .init(type: .appStoreVersions, id: number, attributes: .init(
+      platform: platform, versionString: number, appStoreState: state))
+  }
+
+  // Exercise the shipping v1.1 schema on disk without opening the app database.
+  static func checkMigration() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appendingPathComponent("fixture.realm")
+    let config = RealmProvider.configuration(at: url)
+    precondition(!config.deleteRealmIfMigrationNeeded)
+    try autoreleasepool {
+      let old = try Realm(configuration: .init(fileURL: url, schemaVersion: 1,
+                                              objectTypes: [SaleModel.self, CurrencyModel.self]))
+      let sale = SaleModel()
+      sale.units = -1
+      sale.connectKeyId = "fixture"
+      let currency = CurrencyModel()
+      currency.code = "EUR"
+      currency.rate = 0.938
+      try old.write {
+        old.add(sale)
+        old.add(currency)
+      }
+    }
+    for _ in 1...2 {
+      try autoreleasepool {
+        let upgraded = try Realm(configuration: config)
+        let rows = upgraded.objects(SaleModel.self)
+        precondition(rows.count == 1 && rows.first?.units == -1 && rows.first?.connectKeyId == "fixture")
+        precondition(upgraded.object(ofType: CurrencyModel.self, forPrimaryKey: "EUR")?.rate == 0.938)
+        precondition(upgraded.objects(AppModel.self).isEmpty)
+      }
+    }
+    var future = config
+    future.schemaVersion += 1
+    try autoreleasepool { _ = try Realm(configuration: future) }
+    do {
+      _ = try Realm(configuration: config)
+      preconditionFailure("Unexpected downgrade")
+    } catch {
+      let preserved = try Realm(configuration: future)
+      precondition(preserved.objects(SaleModel.self).first?.units == -1)
+    }
+    let invalid = directory.appendingPathComponent("invalid.realm")
+    let bytes = Data(repeating: 99, count: 512)
+    try bytes.write(to: invalid)
+    do {
+      _ = try Realm(configuration: RealmProvider.configuration(at: invalid))
+      preconditionFailure("Invalid file replaced")
+    } catch {
+      let after = try Data(contentsOf: invalid)
+      precondition(after == bytes)
+    }
+    print("Realm migration checks passed")
+  }
+
+  @MainActor
+  static func main() async throws {
+    try checkMigration()
+    let input = [
+      version("1.9", .readyForSale), version("1.10", .readyForSale),
+      version("1.11", .prepareForSubmission), version("2.0", .replacedWithNewVersion),
+      version("1.8", .rejected), version("3.0", .removedFromSale),
+      version("4.0", .inReview, .macOs), version("2.1", .readyForSale, .tvOs),
+    ]
+    let expected = input.getVersionsByPlatform()
+    precondition(expected == Array(input.reversed()).getVersionsByPlatform())
+    precondition(expected[.iOS] == .init(liveVersion: "1.10", upcomingVersion: "1.11", stateKey: "preparing_for_submit"))
+    precondition(expected[.mac] == .init(liveVersion: nil, upcomingVersion: "4.0", stateKey: "in_review"))
+    precondition(expected[.appleTV]?.liveVersion == "2.1")
+    precondition([version("1.0", .replacedWithNewVersion)].getVersionsByPlatform().isEmpty)
+
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString, objectTypes: [AppModel.self]))
+    let vm = AppsListViewModel(realm: db, accountID: "first")
+    // No bundle ID, so icon loading never issues a network request.
+    let app = CatalogApp(type: .apps, id: "42", attributes: .init(name: "Fixture"))
+    var catalog = AppCatalog(apps: { [app] }, versions: { _ in expected })
+    await vm.loadApps(using: catalog)
+    precondition(vm.appModels.count == 1 && vm.versionDetails["42"] == expected)
+    precondition(vm.appModels.first?.iosVersion == "1.10")
+    let restored = AppsListViewModel(realm: db, accountID: "first")
+    precondition(restored.versionDetails["42"] == expected)
+    let detail = AppViewModel(appId: "42", cachedApp: restored.appModels.first)
+    precondition(detail.versionsByPlatform == expected)
+    let other = AppsListViewModel(realm: db, accountID: "second")
+    precondition(other.appModels.isEmpty && other.versionDetails.isEmpty)
+
+    catalog.versions = { _ in throw URLError(.timedOut) }
+    await restored.loadApps(using: catalog)
+    precondition(!restored.isLoading && restored.loadError != nil && restored.lastUpdated == nil)
+    precondition(restored.versionDetails["42"] == expected)
+    let offline = AppCatalog(apps: { throw URLError(.notConnectedToInternet) }, versions: { _ in [:] })
+    await restored.loadApps(using: offline)
+    precondition(!restored.isLoading && restored.loadError != nil && restored.appModels.count == 1)
+    precondition(restored.versionDetails["42"] == expected)
+    await restored.loadApps(using: nil)
+    precondition(!restored.isLoading && restored.loadError != nil)
+    let cancelled = Task { @MainActor in
+      await restored.loadApps(using: AppCatalog(apps: {
+        withUnsafeCurrentTask { $0?.cancel() }
+        return []
+      }, versions: { _ in [:] }))
+    }
+    await cancelled.value
+    precondition(!restored.isLoading && restored.appModels.count == 1)
+    precondition(restored.versionDetails["42"] == expected)
+    catalog.versions = { _ in [:] }
+    await restored.loadApps(using: catalog)
+    precondition(restored.loadError == nil && !restored.isLoading && restored.lastUpdated != nil)
+    precondition(restored.appModels.first?.iosVersion == "" && restored.versionDetails["42"] == [:])
+    catalog.apps = { [] }
+    await restored.loadApps(using: catalog)
+    precondition(restored.appModels.isEmpty && restored.versionDetails.isEmpty)
+    print("Catalog checks passed")
+  }
+}

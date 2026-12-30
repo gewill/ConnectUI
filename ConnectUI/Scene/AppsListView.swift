@@ -18,13 +18,14 @@ import UIKit
 struct AppsListView: View {
   @StateObject private var viewModel: AppsListViewModel
 
-  init(realm: Realm) {
-    _viewModel = StateObject(wrappedValue: AppsListViewModel(realm: realm))
+  init(realm: Realm, accountID: String) {
+    _viewModel = StateObject(wrappedValue: AppsListViewModel(realm: realm, accountID: accountID))
   }
-  @EnvironmentObject var store: Store
+
   @EnvironmentObject var pathManager: PathManager
   @State private var isPortrait = true
   @State private var isPhone = false
+  @State private var refreshID = 0
 
   var body: some View {
     Group {
@@ -32,6 +33,12 @@ struct AppsListView: View {
         emptyStateView
       } else {
         scrollViewContent
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .safeAreaInset(edge: .top) {
+      if let error = viewModel.loadError {
+        RetryNotice(message: error, retry: loadApps)
       }
     }
     .searchable(text: $viewModel.searchText, prompt: "Search apps")
@@ -54,17 +61,17 @@ struct AppsListView: View {
           .cornerRadius(16)
       }
     }
-    .onAppear {
-      if viewModel.appModels.isEmpty {
-        loadApps()
-      }
+    .task(id: refreshID) {
+      await refresh()
     }
   }
 
   private func loadApps() {
-    Task {
-      try? await viewModel.loadApps()
-    }
+    refreshID += 1
+  }
+
+  private func refresh() async {
+    await viewModel.loadApps(using: provider.map(AppCatalog.live))
   }
 
   // MARK: - Views
@@ -77,10 +84,6 @@ struct AppsListView: View {
 
       Text("No Apps Found")
         .font(.headline)
-
-      Text("Connect your API key to see your apps")
-        .font(.subheadline)
-        .foregroundColor(.secondary)
     }
   }
 
@@ -108,9 +111,7 @@ struct AppsListView: View {
       }
     }
     .refreshable {
-      Task {
-        try? await viewModel.loadApps()
-      }
+      await refresh()
     }
     .onAppear {
       updateOrientation()
@@ -190,22 +191,6 @@ struct AppsListView: View {
                   upcomingVersion: versionInfo.upcomingVersion,
                   stateKey: versionInfo.stateKey
                 )
-              } else if let version = viewModel.latestVersions[app.appId]?[platform] {
-                // Fallback to simple version display
-                VersionInfoRow(
-                  platform: platform,
-                  liveVersion: version,
-                  upcomingVersion: nil,
-                  stateKey: "live"
-                )
-              } else {
-                // Show empty state for platform
-                VersionInfoRow(
-                  platform: platform,
-                  liveVersion: nil,
-                  upcomingVersion: nil,
-                  stateKey: "live"
-                )
               }
             }
           }
@@ -233,10 +218,25 @@ struct AppsListView: View {
   }
 }
 
+struct RetryNotice: View {
+  let message: LocalizedStringKey
+  let retry: () -> Void
+
+  var body: some View {
+    HStack {
+      Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
+      Spacer()
+      Button("Retry", action: retry).fixedSize()
+    }
+    .padding()
+    .background(.regularMaterial)
+  }
+}
+
 #if DEBUG
 #Preview {
   if let realm = RealmProvider.preview {
-    AppsListView(realm: realm)
+    AppsListView(realm: realm, accountID: "preview")
       .environmentObject(Store.shared)
       .environmentObject(PathManager())
   }
