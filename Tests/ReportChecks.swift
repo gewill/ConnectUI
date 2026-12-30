@@ -130,7 +130,101 @@ struct ReportChecks {
     print("Grouped concurrency, throttle and credential stops, daily fallback and cache reuse passed")
   }
 
+  static func checkPrefetch() async throws {
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
+                                                   objectTypes: [SaleModel.self, CurrencyModel.self]))
+    var requests: [String] = []
+    var responses: [String: Data] = [:]
+    var account = "warm"
+    var throttle = false
+    let model = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: account) { key in
+        requests.append(key)
+        try await Task.sleep(nanoseconds: 5_000_000)
+        if throttle { throw ReportFailure.request(429) }
+        guard let data = responses[key] else { throw ReportFailure.unavailable }
+        return data
+      }
+    }, refreshRates: false)
+    model.selectedDate = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 28))!
+    model.reportRange = .day90
+    model.requestDataIgnoreCaches = false
+    let window = model.selectedDays
+    let daily = try fixture(units: 1)
+    for day in window { responses[day] = daily }
+    func date(_ key: String) -> String {
+      let parts = key.split(separator: "-")
+      return [parts[1], parts[2], parts[0]].joined(separator: "/")
+    }
+    for block in SalesPeriod.candidates(window) {
+      let text = """
+      Apple Identifier	SKU	Title	Product Type Identifier	Units	Developer Proceeds	Currency of Proceeds	Begin Date	End Date
+      1	Demo	Example	1	\(block.days.count)	2.50	USD	\(date(block.days.first!))	\(date(block.days.last!))
+      """
+      responses[block.key] = try Data(text.utf8).gzipped()
+    }
+    func select(_ range: ReportRange) async {
+      model.reportRange = range
+      model.loadApps()
+      await model.task?.value
+      precondition(model.coverage.affected.isEmpty && model.totalSaleModel?.units == model.selectedDays.count)
+    }
+    await select(.day7)
+    await model.prefetch()
+    precondition(requests.count == 21 && Set(requests).count == 21)
+    precondition(model.reportRange == .day7 && model.totalSaleModel?.units == 7)
+    requests = []
+    await select(.day30)
+    await select(.day90)
+    await model.prefetch()
+    precondition(requests.isEmpty)
+    let removed = window[0]
+    try db.write {
+      db.delete(db.objects(SaleModel.self).where { $0.day == removed })
+    }
+    await select(.day7)
+    await model.prefetch()
+    precondition(requests == [removed])
+    requests = []
+    await select(.day90)
+    precondition(requests.isEmpty)
+
+    account = "handoff"
+    await select(.day7)
+    let warm = Task { await model.prefetch() }
+    for _ in 0..<200 where requests.count < 10 { try await Task.sleep(nanoseconds: 500_000) }
+    precondition(requests.count >= 10)
+    await select(.day90)
+    await warm.value
+    precondition(Set(requests).count == requests.count)
+    requests = []
+    account = "cleared"
+    await select(.day7)
+    model.requestDataIgnoreCaches = true
+    await model.prefetch()
+    model.requestDataIgnoreCaches = false
+    model.dailyDetail = true
+    await model.prefetch()
+    precondition(requests.count == 7)
+    model.dailyDetail = false
+    let cancelled = Task { await model.prefetch() }
+    for _ in 0..<200 where requests.count < 10 { try await Task.sleep(nanoseconds: 500_000) }
+    model.stopPrefetch()
+    try db.write { db.delete(db.objects(SaleModel.self).where { $0.connectKeyId == "cleared" }) }
+    await cancelled.value
+    precondition(db.objects(SaleModel.self).where { $0.connectKeyId == "cleared" }.isEmpty)
+    requests = []
+    account = "throttle"
+    await select(.day7)
+    throttle = true
+    await model.prefetch()
+    await model.prefetch()
+    precondition(requests.count == 10 && model.coverage.affected.isEmpty && model.totalSaleModel?.units == 7)
+    print("Prefetch reuse, exact gaps, account switch, foreground handoff and 429 cooldown passed")
+  }
+
   static func main() async throws {
+    try await checkPrefetch()
     try await checkGroupedQueue()
     try await checkLocalAggregation()
     let config = Realm.Configuration(inMemoryIdentifier: UUID().uuidString,

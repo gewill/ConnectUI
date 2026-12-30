@@ -9,6 +9,14 @@ struct OverviewView: View {
   @EnvironmentObject private var path: PathManager
   @Environment(\.dynamicTypeSize) private var type
 
+  @Environment(\.scenePhase) private var phase
+
+  private var readyToPrefetch: Bool {
+    phase == .active && catalog.lastUpdated != nil && !catalog.isLoading &&
+      catalog.loadError == nil && !inbox.loading && inbox.failure == nil &&
+      !sales.isLoadingPage && !sales.coverage.days.isEmpty && sales.coverage.affected.isEmpty
+  }
+
   var body: some View {
     GeometryReader { geo in
       let wide = geo.size.width >= 640 && type < .xxLarge
@@ -40,6 +48,12 @@ struct OverviewView: View {
           }
         }.padding(16).frame(maxWidth: 1240).frame(maxWidth: .infinity)
       }
+      .task(id: readyToPrefetch, priority: .utility) {
+        guard readyToPrefetch else { return }
+        do { try await Task.sleep(nanoseconds: 1_500_000_000) } catch { return }
+        await sales.prefetch()
+      }
+      .onChange(of: phase) { if $0 != .active { sales.stopPrefetch() } }
       .refreshable {
         sales.loadApps()
         await catalog.loadApps(using: provider.map(AppCatalog.live), force: true)

@@ -103,7 +103,7 @@ struct NativeWorkspace: View {
     .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
       catalog.resetIcons()
     }
-    .onDisappear { sales.cancelTask() }
+    .onDisappear { sales.stopPrefetch(); sales.cancelTask() }
   }
 
   private var tools: some View {

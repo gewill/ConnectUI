@@ -194,11 +194,11 @@ struct ReportCoverage {
   private(set) var previous: [SalesPoint] = []
   var selectedDays: [String] { days(previousPeriod: false) }
 
-  private func days(previousPeriod: Bool) -> [String] {
+  private func days(previousPeriod: Bool, range: ReportRange? = nil) -> [String] {
     let calendar = Calendar(identifier: .gregorian)
     let end = selectedDate
     let count: Int
-    switch reportRange {
+    switch range ?? reportRange {
     case .day1: count = 1
     case .day7: count = 7
     case .day30: count = 30
@@ -277,6 +277,7 @@ struct ReportCoverage {
   }
 
   deinit {
+    prefetchWave?.cancel()
     databaseToken?.invalidate()
     token?.invalidate()
   }
@@ -284,6 +285,7 @@ struct ReportCoverage {
   func loadApps(retryAffected: Bool = false) {
     let window = selectedDays
     guard let source = source() else {
+      stopPrefetch()
       cancelTask()
       periods = []
       accountID = nil
@@ -300,15 +302,20 @@ struct ReportCoverage {
     cancelTask()
     let retry = same && retryAffected
     let failures = retry ? coverage.failures : [:]
+    if accountID != source.accountID || requestDataIgnoreCaches { stopPrefetch() }
     if accountID != source.accountID { invalidateSummaries() }
     accountID = source.accountID
     if !same || !cacheValid {
       restore(window, account: source.accountID, failures: failures)
     }
-    let affected = Set(coverage.affected)
-    let pending = periods.filter { (requestDataIgnoreCaches && !retry) || !affected.isDisjoint(with: $0.days) }
-      .sorted { $0.days.count == $1.days.count ? $0.days[0] > $1.days[0] : $0.days.count > $1.days.count }
+    func missingReports() -> [SalesPeriod] {
+      let affected = Set(coverage.affected)
+      return periods.filter { (requestDataIgnoreCaches && !retry) || !affected.isDisjoint(with: $0.days) }
+        .sorted { $0.days.count == $1.days.count ? $0.days[0] > $1.days[0] : $0.days.count > $1.days.count }
+    }
+    let pending = missingReports()
     guard !pending.isEmpty else { return }
+    let wave = prefetchWave
     isLoadingPage = true
     task = Task {
       defer {
@@ -316,7 +323,24 @@ struct ReportCoverage {
           isLoadingPage = false
         }
       }
-      await download(pending, using: source)
+      if let wave {
+        // Let the current small batch finish once, then recalculate gaps
+        // from Realm. Do not start another request for the same period.
+        let failure = await wave.value
+        guard !Task.isCancelled, self.source()?.accountID == source.accountID else { return }
+        realm.refresh()
+        cacheValid = false
+        restore(window, account: source.accountID, failures: failures, replan: true)
+        if let failure, failure == .credentials || failure == .request(429) {
+          var state = coverage
+          for day in state.missing { state.failures[day] = failure }
+          publish(state)
+          return
+        }
+        await download(missingReports(), using: source)
+      } else {
+        await download(pending, using: source)
+      }
     }
   }
 
@@ -341,6 +365,101 @@ struct ReportCoverage {
 
   private typealias Batch = (period: SalesPeriod, rows: Result<[SalesRow], ReportFailure>)
 
+  private var prefetchWave: Task<ReportFailure?, Never>?
+  private var prefetchGeneration = UUID()
+  private var retryAfter = Date.distantPast
+
+  func stopPrefetch() {
+    prefetchGeneration = UUID()
+    prefetchWave?.cancel()
+    prefetchWave = nil
+  }
+
+  // Plan the wider range first. Treat its rollups as available when
+  // planning the shorter range so that the two windows share reports.
+  static func prefetchPlan(_ window: [String], cached: Set<String>) -> [SalesPeriod] {
+    func plan(_ days: [String], _ keys: Set<String>) -> [SalesPeriod] {
+      SalesPeriod.plan(days, candidates: SalesPeriod.candidates(days), cached: keys)
+    }
+    let long = plan(window, cached)
+    let short = plan(Array(window.suffix(30)), cached.union(long.map(\.key)))
+    var seen = cached
+    // Save a crossing month before its boundary days. Otherwise a
+    // foreground handoff could fragment that month into daily requests.
+    let shortDays = Set(window.suffix(30))
+    let crossing = long.filter { !shortDays.isDisjoint(with: $0.days) && !shortDays.isSuperset(of: $0.days) }
+    return (crossing + short + long).filter { seen.insert($0.key).inserted }
+  }
+
+  func prefetch() async {
+    guard !Task.isCancelled, !isLoadingPage, !requestDataIgnoreCaches, !dailyDetail,
+          !coverage.days.isEmpty, coverage.affected.isEmpty, prefetchWave == nil,
+          Date() >= retryAfter, let source = source(), accountID == source.accountID else { return }
+    let generation = UUID()
+    prefetchGeneration = generation
+    let end = selectedDate
+    let account = source.accountID
+    let rows = realm.objects(SaleModel.self).where { $0.connectKeyId == account }
+    let cached = Set(rows.distinct(by: ["day"]).map(\.day))
+    let plan = Self.prefetchPlan(days(previousPeriod: false, range: .day90), cached: cached)
+    // Avoid a speculative storm if a sparse cache prevents rollups.
+    guard plan.count <= 24 else { return }
+    for i in stride(from: 0, to: plan.count, by: 3) {
+      guard !Task.isCancelled, !isLoadingPage, generation == prefetchGeneration,
+            self.source()?.accountID == account, selectedDate == end,
+            !requestDataIgnoreCaches, !dailyDetail else { return }
+      let slice = plan[i..<min(i + 3, plan.count)]
+      let wave = Task(priority: .utility) { () -> ReportFailure? in
+        var reports: [String: [SalesRow]] = [:]
+        var failure: ReportFailure?
+        await withTaskGroup(of: Batch.self) { group in
+          for day in slice {
+            group.addTask { await Self.fetch(day, using: source) }
+          }
+          for await result in group {
+            switch result.rows {
+            case .success(let rows): reports[result.period.key] = rows
+            case .failure(let error):
+              if failure == nil || error == .credentials || error == .request(429) { failure = error }
+            }
+          }
+        }
+        guard !Task.isCancelled, self.source()?.accountID == account else { return nil }
+        if !reports.isEmpty {
+          do {
+            _ = try await Writer.shared.replace(reports, account: account, configuration: realm.configuration)
+            realm.refresh()
+            cacheValid = false
+          } catch { return .storage }
+        }
+        return failure
+      }
+      prefetchWave = wave
+      let failure = await wave.value
+      guard generation == prefetchGeneration else { return }
+      prefetchWave = nil
+      if failure != nil {
+        // Speculation must not fan out into daily retries or surface an
+        // error on the unrelated, already complete overview.
+        retryAfter = Date().addingTimeInterval(600)
+        return
+      }
+    }
+  }
+
+  private nonisolated static func fetch(_ day: SalesPeriod, using source: SalesSource) async -> Batch {
+    do {
+      try Task.checkCancellation()
+      let data = try await source.fetch(day.key)
+      try Task.checkCancellation()
+      let rows = try parseReport(data)
+      try day.validate(rows)
+      return (day, .success(rows))
+    } catch {
+      return (day, .failure(.classify(error)))
+    }
+  }
+
   private func download(_ days: [SalesPeriod], using source: SalesSource) async {
     await withTaskGroup(of: Batch.self) { group in
       var queue = Array(days.reversed())
@@ -349,18 +468,7 @@ struct ReportCoverage {
       var stopped: ReportFailure?
       func enqueue(_ day: SalesPeriod) {
         active += 1
-        group.addTask {
-          do {
-            try Task.checkCancellation()
-            let data = try await source.fetch(day.key)
-            try Task.checkCancellation()
-            let rows = try Self.parseReport(data)
-            try day.validate(rows)
-            return (day, .success(rows))
-          } catch {
-            return (day, .failure(.classify(error)))
-          }
-        }
+        group.addTask { await Self.fetch(day, using: source) }
       }
       // Start the largest periods first. With a cached week the common
       // 90-day plan has 12 gaps, so six slots can cover it in two waves.
@@ -511,7 +619,7 @@ struct ReportCoverage {
     rates.removeAll()
   }
 
-  private func restore(_ window: [String], account: String, failures: [String: ReportFailure] = [:]) {
+  private func restore(_ window: [String], account: String, failures: [String: ReportFailure] = [:], replan: Bool = false) {
     rates.removeAll(keepingCapacity: true)
     if !cacheValid {
       let rows = realm.objects(SaleModel.self).where { $0.connectKeyId == account }
@@ -522,7 +630,7 @@ struct ReportCoverage {
       return SalesPeriod.plan(days, candidates: candidates, cached: knownKeys)
     }
     let prior = plan(days(previousPeriod: true))
-    if !isLoadingPage { periods = plan(window) }
+    if replan || !isLoadingPage { periods = plan(window) }
     let hasPrior = prior.allSatisfy { knownKeys.contains($0.key) }
     let retained = Set((periods + (hasPrior ? prior : [])).map(\.key))
     reusable = reusable.filter { retained.contains($0.key) }
