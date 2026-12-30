@@ -68,11 +68,15 @@ struct ReportCoverage {
   @Published private(set) var isLoadingPage = false
 
   @AppStorage(UserDefaultsKeys.selectedDate.rawValue) var selectedDate: Date = Date.now.addingTimeInterval(Date.oneDayInSeconds * -2)
-  @AppStorage(UserDefaultsKeys.reportRange.rawValue) var reportRange: ReportRange = .day1
+  @AppStorage(UserDefaultsKeys.reportRange.rawValue) var reportRange: ReportRange = .day7
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) var requestDataIgnoreCaches: Bool = false
   @AppStorage(UserDefaultsKeys.lastCheckRatesDate.rawValue) var lastCheckRatesDate: TimeInterval = Date().yesterday.unixTimestamp
 
-  var selectedDays: [String] {
+  private(set) var trend: [SalesPoint] = []
+  private(set) var previous: [SalesPoint] = []
+  var selectedDays: [String] { days(previousPeriod: false) }
+
+  private func days(previousPeriod: Bool) -> [String] {
     let calendar = Calendar(identifier: .gregorian)
     let end = selectedDate
     let count: Int
@@ -80,6 +84,7 @@ struct ReportCoverage {
     case .day1: count = 1
     case .day7: count = 7
     case .day30: count = 30
+    case .day90: count = 90
     case .thisMonth: count = calendar.component(.day, from: end)
     }
     let formatter = DateFormatter()
@@ -87,7 +92,7 @@ struct ReportCoverage {
     formatter.calendar = calendar
     formatter.dateFormat = "yyyy-MM-dd"
     return ((1 - count)...0).compactMap { offset in
-      calendar.date(byAdding: .day, value: offset, to: end).map(formatter.string(from:))
+      calendar.date(byAdding: .day, value: offset - (previousPeriod ? count : 0), to: end).map(formatter.string(from:))
     }
   }
 
@@ -104,12 +109,17 @@ struct ReportCoverage {
     self.source = source
     currencyModels = realm.objects(CurrencyModel.self)
     if refreshRates { getRates() }
-    token = currencyModels.observe { [weak self] _ in self?.calSum() }
+    token = currencyModels.observe { [weak self] _ in
+      guard let self else { return }
+      if let accountID { loadPrevious(accountID) }
+      calSum()
+    }
   }
 
   func loadApps(retryAffected: Bool = false) {
     cancelTask()
     let days = selectedDays
+    previous = []
     guard let source = source() else {
       accountID = nil
       saleModels = nil
@@ -121,6 +131,7 @@ struct ReportCoverage {
     let retry = retryAffected && days == coverage.days && accountID == source.accountID
     let failures = retry ? coverage.failures : [:]
     accountID = source.accountID
+    loadPrevious(source.accountID)
     saleModels = realm.objects(SaleModel.self).where {
       $0.day.in(days) && $0.connectKeyId == source.accountID
     }
@@ -149,6 +160,19 @@ struct ReportCoverage {
           coverage.failures[day] = ReportFailure.classify(error)
         }
       }
+    }
+  }
+
+  private func loadPrevious(_ accountID: String) {
+    // Compare only complete cached windows. Never fetch a second period implicitly.
+    rates.removeAll(keepingCapacity: true)
+    let prior = self.days(previousPeriod: true)
+    let cached = realm.objects(SaleModel.self).where {
+      $0.day.in(prior) && $0.connectKeyId == accountID
+    }
+    previous = []
+    if Set(cached.map(\.day)).count == prior.count {
+      previous = points(Array(cached), days: prior)
     }
   }
 
@@ -192,7 +216,9 @@ struct ReportCoverage {
   }
 
   private func calSum() {
+    rates.removeAll(keepingCapacity: true)
     let rows = saleModels.map { Array($0) } ?? []
+    trend = points(rows, days: coverage.days)
     coverage.available = Dictionary(rows.map { ($0.day, $0.baseCreateAt) }, uniquingKeysWith: max)
     guard !rows.isEmpty else {
       totalSaleModel = nil
@@ -219,17 +245,7 @@ struct ReportCoverage {
         {
           let reportModel = SaleReportModel(id: first.id, title: first.title, productType: first.productType == .iap ? .iap : .saleApp, showDateRange: showDateRange, update: 0, units: 0, revenue: 0)
           let total = models.reduce(into: reportModel) { partialResult, model in
-            switch model.productType {
-            case .saleApp, .saleBundle:
-              partialResult.units += model.units
-              partialResult.revenue += model.developerProceeds * Double(model.units) / getRate(model.currencyOfProceeds)
-            case .update:
-              partialResult.update += model.units
-            case .iap:
-              partialResult.revenue += model.developerProceeds * Double(model.units) / getRate(model.currencyOfProceeds)
-              partialResult.units += model.units
-            default: break
-            }
+            accumulate(model, into: &partialResult)
           }
           return total
         }
@@ -246,6 +262,41 @@ struct ReportCoverage {
     totalSaleModel = total
   }
   
+  private func accumulate(_ row: SaleModel, into total: inout SaleReportModel) {
+    switch row.productType {
+    case .saleApp, .saleBundle, .iap:
+      total.units += row.units
+      total.revenue += row.developerProceeds * Double(row.units) / rateForPass(row.currencyOfProceeds)
+    case .update: total.update += row.units
+    default: break
+    }
+  }
+
+  private func points(_ rows: [SaleModel], days: [String]) -> [SalesPoint] {
+    let grouped = Dictionary(grouping: rows, by: \.day)
+    var segment = 0
+    return days.enumerated().compactMap { index, day in
+      guard let values = grouped[day] else {
+        segment += 1
+        return nil
+      }
+      var total = SaleReportModel(id: day, title: "", productType: .total, showDateRange: day,
+                                  update: 0, units: 0, revenue: 0)
+      for row in values { accumulate(row, into: &total) }
+      return SalesPoint(index: index, segment: segment, total: total)
+    }
+  }
+
+  // Cache lookups only during one aggregation pass.
+  private var rates: [String: Double] = [:]
+
+  private func rateForPass(_ code: String) -> Double {
+    if let value = rates[code] { return value }
+    let value = getRate(code)
+    rates[code] = value
+    return value
+  }
+
   func getRate(_ code: String) -> Double {
     let currency = realm.object(ofType: CurrencyModel.self, forPrimaryKey: code)
     return currency?.rate ?? 1

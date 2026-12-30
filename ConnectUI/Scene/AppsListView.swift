@@ -9,15 +9,10 @@ import RealmSwift
 import SwiftUI
 
 struct AppsListView: View {
-  @StateObject private var viewModel: AppsListViewModel
-
-  init(realm: Realm, accountID: String) {
-    _viewModel = StateObject(wrappedValue: AppsListViewModel(realm: realm, accountID: accountID))
-  }
+  @ObservedObject var viewModel: AppsListViewModel
 
   @EnvironmentObject var pathManager: PathManager
   @State private var selection: String?
-  @State private var refreshID = 0
   @FocusState private var searching: Bool
 
   private var allowsSplit: Bool {
@@ -30,10 +25,10 @@ struct AppsListView: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let split = allowsSplit && geometry.size.width >= 740
+      let split = allowsSplit && geometry.size.width >= 640
       HStack(spacing: 0) {
         catalog(split: split)
-          .frame(width: split ? min(380, max(304, geometry.size.width * 0.35)) : nil)
+          .frame(width: split ? min(380, max(274, geometry.size.width * 0.35)) : nil)
         if split {
           Divider()
           if let app = selectedApp {
@@ -50,7 +45,7 @@ struct AppsListView: View {
         }
       }
     }
-    .task(id: refreshID) { await refresh() }
+
   }
 
   private var selectedApp: AppModel? {
@@ -70,17 +65,10 @@ struct AppsListView: View {
           .foregroundStyle(.secondary)
           .monospacedDigit()
         Spacer()
-        #if os(iOS)
-        Button { pathManager.path.append(PathManager.Target.settingsView) } label: {
-          Label("Settings", systemImage: "gear").labelStyle(.iconOnly)
-            .frame(width: 44, height: 44)
-        }
-        .buttonStyle(.plain)
-        #endif
         if viewModel.isLoading {
           ProgressView().controlSize(.small)
         } else {
-          Button { refreshID += 1 } label: {
+          Button { Task { await refresh() } } label: {
             Label("Refresh", systemImage: "arrow.clockwise")
               .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
           }
@@ -110,7 +98,7 @@ struct AppsListView: View {
       .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
       .padding(.horizontal, 16)
       if let error = viewModel.loadError {
-        RetryNotice(message: error) { refreshID += 1 }
+        RetryNotice(message: error) { Task { await refresh() } }
       }
       if viewModel.filteredApps.isEmpty {
         emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -145,7 +133,7 @@ struct AppsListView: View {
   private var emptyStateView: some View {
     VStack(spacing: 16) {
       Image(systemName: viewModel.searchText.isEmpty ? "square.grid.2x2" : "magnifyingglass")
-        .font(.system(size: 48))
+        .font(.system(size: 40))
         .foregroundColor(.accentColor)
 
       if !viewModel.searchText.isEmpty {
@@ -168,9 +156,9 @@ struct AppsListView: View {
         pathManager.path.append(PathManager.Target.app(app.appId))
       }
     } label: {
-      VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: 8) {
         HStack(spacing: 12) {
-          AppArtwork(name: app.name, image: viewModel.appIcons[app.appId], size: 48)
+          AppArtwork(name: app.name, image: viewModel.appIcons[app.appId], size: 40)
           VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: app.name)
               .font(.headline)
@@ -197,7 +185,7 @@ struct AppsListView: View {
           }
         }
       }
-      .padding(16)
+      .padding(12)
       .background(.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
       .overlay {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -262,7 +250,7 @@ struct RetryNotice: View {
 #if DEBUG
 #Preview {
   if let realm = RealmProvider.preview {
-    AppsListView(realm: realm, accountID: "preview")
+    AppsListView(viewModel: AppsListViewModel(realm: realm, accountID: "preview"))
       .environmentObject(Store.shared)
       .environmentObject(PathManager())
   }

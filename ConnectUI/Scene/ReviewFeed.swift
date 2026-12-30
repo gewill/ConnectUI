@@ -72,6 +72,7 @@ struct ReviewFilter: Equatable {
   @Published private(set) var loaded = false
   @Published private(set) var hasMore = false
   @Published var filter = ReviewFilter()
+  private(set) var restricted = false
   private let fetch: Fetch
   private var cursor: CustomerReviewsResponse?
   private(set) var retryNext = false
@@ -96,6 +97,7 @@ struct ReviewFilter: Equatable {
   }
 
   private func clearRestrictedContent() {
+    restricted = true
     entries = []
     cursor = nil
     loaded = false
@@ -106,6 +108,7 @@ struct ReviewFilter: Equatable {
 
   func load(next: Bool = false) async {
     guard !loading, !Task.isCancelled, !next || hasMore else { return }
+    restricted = false
     loading = true
     retryNext = next
     failure = nil

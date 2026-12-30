@@ -70,6 +70,8 @@ struct ReportChecks {
     responses[oldest] = replacement
     await load(retry: true)
     precondition(vm.coverage.missing.count == 5 && vm.totalSaleModel?.units == 4)
+    precondition(vm.trend.map(\.index) == [0, 6] && vm.previous.isEmpty)
+    precondition(vm.trend.first?.segment != vm.trend.last?.segment)
     let missing = vm.coverage.missing
     for date in missing { responses[date] = replacement }
     vm.requestDataIgnoreCaches = true
@@ -107,6 +109,9 @@ struct ReportChecks {
     await cancelled?.value
     precondition(vm.totalSaleModel == nil && vm.coverage.missing == ["2026-12-29"])
     precondition(db.objects(SaleModel.self).filter("day == %@", day).first?.units == 1)
+    precondition(vm.previous.first?.total.units == 1 && vm.trend.isEmpty)
+    vm.reportRange = .day90
+    precondition(vm.selectedDays.count == 90 && Set(vm.selectedDays).count == 90)
     vm.reportRange = .day30
     precondition(vm.selectedDays.count == 30 && Set(vm.selectedDays).count == 30)
     vm.reportRange = .thisMonth

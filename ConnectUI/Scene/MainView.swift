@@ -13,40 +13,20 @@ struct MainView: View {
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
 
-  private enum Tab { case apps, reports }
-  @State private var tab: Tab = .apps
+  @AppStorage("workspace.appearance") private var appearance = 0
 
   var body: some View {
     NavigationStack(path: $pathManager.path) {
-      TabView(selection: $tab) {
-        AppsListView(realm: realm, accountID: store.connectKeyModel.id)
-          .id(store.connectKeyModel.id)
-          .tabItem {
-            Label("Apps", systemImage: "square.grid.2x2")
-          }
-          .tag(Tab.apps)
-        ReportView(realm: realm)
-          .tabItem {
-            Label("Reports", systemImage: "chart.bar.fill")
-          }
-          .tag(Tab.reports)
-      }
-      #if os(iOS)
-      .toolbar(tab == .apps ? .hidden : .automatic, for: .navigationBar)
-      #endif
-      .toolbar {
-        ToolbarItem(placement: .navigation) {
-          Button {
-            pathManager.path.append(PathManager.Target.settingsView)
-          } label: {
-            Image(systemName: "gear")
-          }
-        }
-      }
-      .navigationDestination(for: PathManager.Target.self) { target in
-        destinationView(for: target)
-      }
+      NativeWorkspace(realm: realm, accountID: store.connectKeyModel.id, appearance: $appearance)
+        .id([store.connectKeyModel.id, String(store.connectKeyModel.isValid)])
+        #if os(iOS)
+        .toolbar(.hidden, for: .navigationBar)
+        #endif
+        .navigationDestination(for: PathManager.Target.self, destination: destinationView)
     }
+    .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
+    .tint(.indigo)
+    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
   }
 
   @ViewBuilder
@@ -64,9 +44,9 @@ struct MainView: View {
       OpenSourceScene()
     case let .openSource(model):
       OpenSourceDetailView(model: model)
-    case let .app(appId):
+    case let .app(appId), let .reviews(appId):
       let cached = realm.object(ofType: AppModel.self, forPrimaryKey: appId)
-      AppView(appId: appId, cachedApp: cached?.accountID == store.connectKeyModel.id ? cached : nil)
+      AppView(appId: appId, cachedApp: cached?.accountID == store.connectKeyModel.id ? cached : nil, showReviews: target == .reviews(appId))
         .id([store.connectKeyModel.id, appId])
     }
   }

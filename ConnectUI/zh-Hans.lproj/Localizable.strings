@@ -173,3 +173,23 @@
 "Clear search" = "清除搜索";
 "Loading apps…" = "正在加载应用…";
 "Copy version information" = "复制版本信息";
+
+"Overview" = "总览";
+"Sales reports" = "销售报表";
+"day90" = "90天";
+"System" = "跟随系统";
+"Done" = "完成";
+"All apps" = "全部应用";
+"Up to 10 latest reviews per app. Open an app for full history." = "每款应用最多显示最新 10 条评论，更多评论请在应用详情中查看。";
+"No matching reviews" = "没有符合条件的评论";
+"Estimated proceeds · USD" = "预计收益 · USD";
+"Cached report" = "显示缓存报表";
+"vs. previous period" = "较上期";
+"No sales reports available." = "暂无销售报表";
+"Check report coverage" = "查看缺失或刷新失败的报表";
+"Apps and IAP" = "应用与内购";
+"Review average" = "评论均分";
+"Latest sample · %lld" = "最近 %lld 条";
+"View all" = "查看全部";
+"Latest reviews" = "最新评论";
+"Product ranking" = "产品排行";

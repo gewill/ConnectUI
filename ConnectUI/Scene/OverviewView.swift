@@ -1,0 +1,143 @@
+import SwiftUI
+
+struct OverviewView: View {
+  @ObservedObject var catalog: AppsListViewModel
+  @ObservedObject var sales: ReportViewModel
+  @ObservedObject var inbox: ReviewInbox
+  @Binding var page: WorkspacePage
+  @Binding var units: Bool
+  @EnvironmentObject private var path: PathManager
+  @Environment(\.dynamicTypeSize) private var type
+
+  var body: some View {
+    GeometryReader { geo in
+      let wide = geo.size.width >= 640 && type < .xxLarge
+      let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 14))
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          if wide {
+            HStack {
+              Text("Overview").font(.largeTitle.bold())
+              Spacer()
+              period.fixedSize()
+            }
+          } else {
+            period
+          }
+          layout {
+            Button { units = false; page = .sales } label: { SalesTrend(model: sales) }
+              .buttonStyle(.plain)
+            metrics(wide: wide).frame(width: wide ? geo.size.width * 0.34 : nil)
+          }
+          if !sales.coverage.affected.isEmpty && !sales.isLoadingPage {
+            Button { page = .sales } label: {
+              Label("Check report coverage", systemImage: "exclamationmark.triangle")
+            }
+          }
+          layout {
+            applications
+            latest.frame(width: wide ? geo.size.width * 0.34 : nil)
+          }
+        }.padding(16).frame(maxWidth: 1240).frame(maxWidth: .infinity)
+      }
+      .refreshable {
+        sales.loadApps()
+        await catalog.loadApps(using: provider.map(AppCatalog.live))
+        await inbox.load(catalog.inboxApps, force: true)
+        await sales.task?.value
+      }
+    }
+  }
+
+  private var period: some View {
+    Picker("Range", selection: $sales.reportRange) {
+      ForEach(ReportRange.allCases) { range in Text(range.rawValue.localizedStringKey).tag(range) }
+    }.labelsHidden().pickerStyle(.segmented)
+      .onChange(of: sales.reportRange) { _ in sales.loadApps() }
+  }
+
+  private func metrics(wide: Bool) -> some View {
+    let layout = wide || type >= .xxLarge ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    return layout {
+      Button { units = true; page = .sales } label: {
+        VStack(alignment: .leading, spacing: 8) {
+          Label("Units", systemImage: "shippingbox.fill").foregroundStyle(.teal)
+          HStack {
+            Text(verbatim: sales.totalSaleModel?.units.formatted() ?? "—").font(.title.bold())
+            if wide && !sales.coverage.partial && sales.trend.count > 1 {
+              Spacer()
+              UnitsSparkline(points: sales.trend)
+            }
+          }
+          Text(sales.coverage.partial ? "Partial total" : "Apps and IAP").font(.caption).foregroundStyle(.secondary)
+        }.frame(maxHeight: wide ? .infinity : nil, alignment: .leading).proCard()
+      }
+      Button { page = .reviews } label: {
+        VStack(alignment: .leading, spacing: 8) {
+          Label("Review average", systemImage: "star.fill").foregroundStyle(.orange)
+          let count = inbox.items.count
+          let sum = inbox.items.reduce(0) { $0 + $1.review.rating }
+          Text(verbatim: count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1))))
+            .font(.title.bold())
+          Text("Latest sample · \(count)").font(.caption).foregroundStyle(.secondary)
+        }.frame(maxHeight: wide ? .infinity : nil, alignment: .leading).proCard()
+      }
+    }.buttonStyle(.plain)
+  }
+
+  private var applications: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      HStack {
+        Text("Apps").font(.title2.bold())
+        Spacer()
+        Button("View all") { page = .apps }.buttonStyle(.plain).foregroundStyle(.indigo)
+      }
+      if let error = catalog.loadError {
+        RetryNotice(message: error) {
+          Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
+        }
+      }
+      if catalog.appModels.isEmpty {
+        if catalog.isLoading { ProgressView() }
+        else { Text("No Apps Found").foregroundStyle(.secondary) }
+      }
+      ForEach(Array(catalog.appModels.prefix(5)), id: \.appId) { app in
+        Divider()
+        Button { path.path.append(PathManager.Target.app(app.appId)) } label: {
+          HStack {
+            AppArtwork(name: app.name, image: catalog.appIcons[app.appId], size: 40)
+            VStack(alignment: .leading, spacing: 6) {
+              Text(verbatim: app.name).font(.headline)
+              ForEach(PlatformType.allCases, id: \.self) { platform in
+                if let info = catalog.versionDetails[app.appId]?[platform] {
+                  PlatformStatus(platform: platform, info: info)
+                }
+              }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+          }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      }
+    }.proCard()
+  }
+
+  private var latest: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      HStack {
+        Text("Latest reviews").font(.headline)
+        Spacer()
+        Button("View all") { page = .reviews }.buttonStyle(.plain).foregroundStyle(.indigo)
+      }
+      if inbox.loading { ProgressView() }
+      if let error = inbox.failure { Text(error).font(.caption) }
+      else if !inbox.loading && inbox.items.isEmpty { Text("No customer reviews yet.").foregroundStyle(.secondary) }
+      ForEach(inbox.items.prefix(3)) { item in
+        Divider()
+        Button { path.path.append(PathManager.Target.reviews(item.appID)) } label: {
+          InboxRow(item: item, image: catalog.appIcons[item.appID])
+        }.buttonStyle(.plain)
+      }
+    }.proCard()
+  }
+}

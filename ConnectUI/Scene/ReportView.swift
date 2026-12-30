@@ -5,58 +5,45 @@
 //  Created by will on Constant.padding23/2/19.
 //
 
-import RealmSwift
 import SwiftUI
 
 struct ReportView: View {
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
-  @StateObject private var viewModel: ReportViewModel
-
-  init(realm: Realm) {
-    _viewModel = StateObject(wrappedValue: ReportViewModel(realm: realm))
-  }
-
+  @ObservedObject var viewModel: ReportViewModel
+  @Binding var units: Bool
 
   var body: some View {
-    ZStack {
-      Color.clear.ignoresSafeArea()
-        .background(Material.ultraThickMaterial)
-        .background(Image.background4)
-      ScrollView(.vertical, showsIndicators: true) {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
         menuView
-          .padding(Constant.padding)
-
-        Divider().padding(.horizontal)
-        loadingView
-
+        SalesTrend(model: viewModel, units: units)
+        if viewModel.isLoadingPage { loadingView }
         if !viewModel.coverage.affected.isEmpty {
           ReportStatusView(coverage: viewModel.coverage, loading: viewModel.isLoadingPage) {
             viewModel.loadApps(retryAffected: true)
           }
-          .padding(.horizontal, Constant.padding)
         }
         reportList
-          .padding(Constant.padding)
-      }
+      }.padding(16).frame(maxWidth: 960).frame(maxWidth: .infinity)
     }
     .refreshable {
       viewModel.loadApps()
       await viewModel.task?.value
     }
-    .onAppear { viewModel.loadApps() }
-    .onDisappear { viewModel.cancelTask() }
-    .onChange(of: store.connectKeyModel.id) { _ in viewModel.loadApps() }
-    .onChange(of: store.connectKeyModel.isValid) { _ in viewModel.loadApps() }
   }
 
   var menuView: some View {
-    LazyVGrid(columns: ColumnsName.adaptive.columms, spacing: Constant.padding) {
+    VStack(spacing: 12) {
+      #if os(macOS)
+      Text("Sales reports").font(.title.bold()).frame(maxWidth: .infinity, alignment: .leading)
+      #endif
       Picker("Range", selection: $viewModel.reportRange) {
         ForEach(ReportRange.allCases) { name in
-          Text(name.rawValue.localizedStringKey)
+          Text(name.rawValue.localizedStringKey).tag(name)
         }
       }
+      .labelsHidden()
       .pickerStyle(.segmented)
       .onChange(of: viewModel.reportRange) { _ in
         viewModel.loadApps()
@@ -137,114 +124,49 @@ struct ReportView: View {
   }
 
   var reportList: some View {
-    LazyVGrid(columns: ColumnsName.adaptive.columms, spacing: Constant.padding) {
-      totalView
-
-      ForEach(viewModel.dailySaleModels) { model in
-        VStack(alignment: .leading, spacing: Constant.padding) {
-          HStack {
-            if model.productType == .iap {
-              Text("IAP")
-            } else {
-              Text("App")
-            }
-            Divider()
-            Text(model.title)
-              .font(.title3)
-          }
-          Text(model.showDateRange)
-
-          Divider()
-          HStack {
-            VStack {
-              Text(model.revenue.currencyString())
-                .bold()
-              Text("Revenue")
-            }
-            Spacer()
-            VStack {
-              Text(model.units.description)
-                .bold()
-              Text("Units")
-            }
-
-            Spacer()
-            VStack {
-              Text(model.productType != .iap ? model.update.description : .noValueSymbol)
-                .bold()
-              Text("Updates")
-            }
+    VStack(alignment: .leading, spacing: 14) {
+      Text(viewModel.coverage.partial ? "Partial total" : "Product ranking").font(.headline)
+      Picker("Sort by", selection: $units) {
+        Text("Revenue").tag(false)
+        Text("Units").tag(true)
+      }.pickerStyle(.segmented).labelsHidden()
+      if let total = viewModel.totalSaleModel {
+        summary(total)
+      }
+      let products = units ? viewModel.dailySaleModels.sorted { $0.units > $1.units } : viewModel.dailySaleModels
+      ForEach(Array(products.enumerated()), id: \.offset) { _, model in
+        Divider()
+        HStack {
+          Text(model.productType == .iap ? "IAP" : "App").font(.caption).foregroundStyle(.secondary)
+          Text(verbatim: model.title).font(.headline)
+        }
+        summary(model)
+        let value = units ? Double(model.units) : model.revenue
+        if let first = products.first {
+          let maxValue = units ? Double(first.units) : first.revenue
+          if value > 0 && maxValue > 0 {
+            ProgressView(value: value / maxValue).tint(.indigo)
           }
         }
-        .padding()
-        .background(Material.regular)
-        .background(
-          LinearGradient(
-            colors: Color.Gradient.kashmir,
-            startPoint: .top,
-            endPoint: .bottom
-          )
-        )
-        .cornerRadius(Constant.cornerRadius)
-        .shadow(radius: 3)
       }
+    }.proCard()
+  }
+
+  private func summary(_ model: SaleReportModel) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack { values(model) }.fixedSize(horizontal: true, vertical: false)
+      VStack(alignment: .leading) { values(model) }
     }
   }
 
-  var totalView: some View {
-    VStack {
-      if let model = viewModel.totalSaleModel {
-        VStack(alignment: .leading, spacing: Constant.padding) {
-          Text(viewModel.coverage.partial ? "Partial total" : "Total")
-            .font(.title3)
-          Text(model.showDateRange)
-          Divider()
-          HStack {
-            VStack {
-              Text(model.revenue.currencyString())
-                .bold()
-              Text("Revenue")
-            }
-            Spacer()
-            VStack {
-              Text(model.units.description)
-                .bold()
-              Text("Units")
-            }
-
-            Spacer()
-            VStack {
-              Text(model.update.description)
-                .bold()
-              Text("Updates")
-            }
-          }
-        }
-        .padding()
-        .background(Material.regular)
-        .background(
-          LinearGradient(
-            colors: Color.Gradient.noonToDusk,
-            startPoint: .top,
-            endPoint: .bottom
-          )
-        )
-        .cornerRadius(Constant.cornerRadius)
-        .shadow(radius: 3)
-      }
+  @ViewBuilder private func values(_ model: SaleReportModel) -> some View {
+    Text(model.revenue, format: .currency(code: "USD")).bold()
+    Text("Units") + Text(" ") + Text(model.units.formatted())
+    if model.productType != .iap {
+      Text("Updates") + Text(" ") + Text(model.update.formatted())
     }
   }
 }
-
-#if DEBUG
-#Preview {
-  if let realm = RealmProvider.preview {
-    ReportView(realm: realm)
-      .environmentObject(Store.shared)
-      .environmentObject(PathManager())
-  }
-}
-#endif
 
 struct ReportStatusView: View {
   let coverage: ReportCoverage

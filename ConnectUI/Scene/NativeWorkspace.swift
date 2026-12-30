@@ -1,0 +1,163 @@
+import RealmSwift
+import SwiftUI
+
+enum WorkspacePage: CaseIterable {
+  case overview, apps, sales, reviews
+
+  var name: LocalizedStringKey {
+    switch self {
+    case .overview: return "Overview"
+    case .apps: return "Apps"
+    case .sales: return "Sales reports"
+    case .reviews: return "Customer Reviews"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .overview: return "rectangle.3.group"
+    case .apps: return "square.grid.2x2"
+    case .sales: return "chart.bar"
+    case .reviews: return "text.bubble"
+    }
+  }
+}
+
+extension View {
+  func proCard() -> some View {
+    padding(16)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(.background, in: RoundedRectangle(cornerRadius: 18))
+      .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.055)) }
+  }
+}
+
+struct NativeWorkspace: View {
+  @StateObject private var catalog: AppsListViewModel
+  @StateObject private var sales: ReportViewModel
+  @StateObject private var inbox = ReviewInbox()
+  @Binding var appearance: Int
+  @State private var units = false
+  @State private var page = WorkspacePage.overview
+  @EnvironmentObject private var path: PathManager
+  @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  init(realm: Realm, accountID: String, appearance: Binding<Int>) {
+    _catalog = StateObject(wrappedValue: AppsListViewModel(realm: realm, accountID: accountID))
+    _sales = StateObject(wrappedValue: ReportViewModel(realm: realm))
+    _appearance = appearance
+  }
+
+  var body: some View {
+    GeometryReader { proxy in
+      let wide = proxy.size.width >= (type >= .xxLarge ? 960 : 760)
+      HStack(spacing: 0) {
+        if wide {
+          VStack(alignment: .leading, spacing: 10) {
+            HStack {
+              Image(systemName: "triangle.fill")
+                .foregroundStyle(.white).padding(8)
+                .background(.indigo.gradient, in: RoundedRectangle(cornerRadius: 10))
+              Text("ASC").font(.title.bold())
+            }.padding(10)
+            navigation(wide: true)
+            Spacer()
+            tools
+          }
+          .padding(12)
+          .frame(width: type >= .xxLarge ? 232 : (proxy.size.width > 1050 ? 196 : 164))
+          Divider()
+        }
+        VStack(spacing: 0) {
+          if !wide {
+            HStack {
+              if page == .apps {
+                Text("ASC").font(.title2.bold())
+              } else {
+                Text(page.name).font(.title2.bold())
+              }
+              Spacer()
+              tools
+            }.padding(.horizontal, 16)
+          }
+          content.frame(maxWidth: .infinity, maxHeight: .infinity)
+          if !wide {
+            Divider()
+            HStack(spacing: 2) { navigation(wide: false) }.padding(5)
+          }
+        }
+      }
+    }
+    .background(Color.indigo.opacity(0.046))
+    .task {
+      await catalog.loadApps(using: provider.map(AppCatalog.live))
+    }
+    .background(InboxLoader(catalog: catalog, inbox: inbox))
+    .onAppear { sales.loadApps() }
+    .onDisappear { sales.cancelTask() }
+  }
+
+  private var tools: some View {
+    HStack {
+      Menu {
+        Picker("Appearance", selection: $appearance) {
+          Text("System").tag(0)
+          Text("Light").tag(1)
+          Text("Dark").tag(2)
+        }
+      } label: {
+        Label("Appearance", systemImage: "circle.lefthalf.filled").labelStyle(.iconOnly)
+      }
+      .fixedSize()
+      .frame(minWidth: 44, minHeight: 44)
+      Button { path.path.append(PathManager.Target.settingsView) } label: {
+        Label("Settings", systemImage: "gearshape").labelStyle(.iconOnly)
+          .frame(width: 44, height: 44)
+      }.buttonStyle(.plain)
+    }
+  }
+
+  private func navigation(wide: Bool) -> some View {
+    ForEach(WorkspacePage.allCases, id: \.self) { item in
+      Button {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { page = item }
+      } label: {
+        let layout = wide ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 3))
+        layout {
+          Image(systemName: item.symbol).font(.body)
+          Text(item.name).font(wide ? .body : .caption2).multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, wide ? 10 : 2)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 46, alignment: wide ? .leading : .center)
+        .foregroundStyle(page == item ? Color.indigo : Color.secondary)
+        .background(Color.indigo.opacity(page == item ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(page == item ? .isSelected : [])
+    }
+  }
+
+  @ViewBuilder private var content: some View {
+    switch page {
+    case .overview: OverviewView(catalog: catalog, sales: sales, inbox: inbox, page: $page, units: $units)
+    case .apps: AppsListView(viewModel: catalog)
+    case .sales: ReportView(viewModel: sales, units: $units)
+    case .reviews: InboxView(catalog: catalog, inbox: inbox)
+    }
+  }
+}
+
+private struct InboxLoader: View {
+  @ObservedObject var catalog: AppsListViewModel
+  let inbox: ReviewInbox
+
+  var body: some View {
+    let apps = catalog.inboxApps
+    Color.clear.task(id: apps.map { $0.0 }) {
+      await inbox.load(apps)
+    }
+  }
+}

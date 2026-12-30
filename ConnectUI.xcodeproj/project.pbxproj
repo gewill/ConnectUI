@@ -27,6 +27,10 @@
 		AA203117299CD656009FCB70 /* CustomerReviewsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA203116299CD656009FCB70 /* CustomerReviewsView.swift */; };
 		BE6393F9299CD809009FCB70 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6393F8299CD809009FCB70 /* AppViewModel.swift */; };
 		BE639405299CEEB0009FCB70 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE639404299CEEB0009FCB70 /* MainView.swift */; };
+		A0AA0005299CEEB0009FCB70 /* NativeWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AA0004299CEEB0009FCB70 /* NativeWorkspace.swift */; };
+		A0AA0015299CEEB0009FCB70 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AA0014299CEEB0009FCB70 /* OverviewView.swift */; };
+		A0AA0025299CEEB0009FCB70 /* ReviewInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AA0024299CEEB0009FCB70 /* ReviewInbox.swift */; };
+		A0AA0035299CEEB0009FCB70 /* SalesTrend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AA0034299CEEB0009FCB70 /* SalesTrend.swift */; };
 		BE880EBA29A1F55400B9B511 /* Pasteboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EB929A1F55400B9B511 /* Pasteboard.swift */; };
 		BE880EBC29A20E1700B9B511 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EBB29A20E1700B9B511 /* Constants.swift */; };
 		BE880EBE29A20F3300B9B511 /* ColumnsName.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EBD29A20F3300B9B511 /* ColumnsName.swift */; };
@@ -100,6 +104,10 @@
 		AA203116299CD656009FCB70 /* CustomerReviewsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerReviewsView.swift; sourceTree = "<group>"; };
 		BE6393F8299CD809009FCB70 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
 		BE639404299CEEB0009FCB70 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		A0AA0004299CEEB0009FCB70 /* NativeWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeWorkspace.swift; sourceTree = "<group>"; };
+		A0AA0014299CEEB0009FCB70 /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		A0AA0024299CEEB0009FCB70 /* ReviewInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewInbox.swift; sourceTree = "<group>"; };
+		A0AA0034299CEEB0009FCB70 /* SalesTrend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalesTrend.swift; sourceTree = "<group>"; };
 		BE880EB929A1F55400B9B511 /* Pasteboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pasteboard.swift; sourceTree = "<group>"; };
 		BE880EBB29A20E1700B9B511 /* Constants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		BE880EBD29A20F3300B9B511 /* ColumnsName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColumnsName.swift; sourceTree = "<group>"; };
@@ -207,6 +215,10 @@
 			isa = PBXGroup;
 			children = (
 				BE639404299CEEB0009FCB70 /* MainView.swift */,
+				A0AA0004299CEEB0009FCB70 /* NativeWorkspace.swift */,
+				A0AA0014299CEEB0009FCB70 /* OverviewView.swift */,
+				A0AA0024299CEEB0009FCB70 /* ReviewInbox.swift */,
+				A0AA0034299CEEB0009FCB70 /* SalesTrend.swift */,
 				BEB4CCE12A8359FF003D73A3 /* PathManager.swift */,
 				BE6393E2299CCEBD009FCB70 /* AppsListView.swift */,
 				BE6393F2299CCFFD009FCB70 /* AppsListViewModel.swift */,
@@ -387,6 +399,10 @@
 				AA203117299CD656009FCB70 /* CustomerReviewsView.swift in Sources */,
 				BE8E6F092A7E3466008860F6 /* SwiftyUserDefaultsExtensions.swift in Sources */,
 				BE639405299CEEB0009FCB70 /* MainView.swift in Sources */,
+				A0AA0005299CEEB0009FCB70 /* NativeWorkspace.swift in Sources */,
+				A0AA0015299CEEB0009FCB70 /* OverviewView.swift in Sources */,
+				A0AA0025299CEEB0009FCB70 /* ReviewInbox.swift in Sources */,
+				A0AA0035299CEEB0009FCB70 /* SalesTrend.swift in Sources */,
 				BEB56F2E2A8BE68F00CA5104 /* OpenSourceScene.swift in Sources */,
 				BE6393E3299CCEBD009FCB70 /* AppsListView.swift in Sources */,
 				BE880EBA29A1F55400B9B511 /* Pasteboard.swift in Sources */,

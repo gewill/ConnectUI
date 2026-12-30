@@ -12,6 +12,6 @@ class PathManager: ObservableObject {
 
   enum Target: Hashable {
     case settingsView, connectKeyView, languageView, cacheView
-    case licenses, openSource(OpenSourceModel), app(String)
+    case licenses, openSource(OpenSourceModel), app(String), reviews(String)
   }
 }

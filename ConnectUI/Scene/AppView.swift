@@ -8,7 +8,8 @@ struct AppView: View {
   @State private var section: Section = .versions
   private let embedded: Bool
 
-  init(appId: String, cachedApp: AppModel? = nil, embedded: Bool = false) {
+  init(appId: String, cachedApp: AppModel? = nil, embedded: Bool = false, showReviews: Bool = false) {
+    _section = State(initialValue: showReviews ? .reviews : .versions)
     self.embedded = embedded
     _viewModel = StateObject(wrappedValue: AppViewModel(appId: appId, cachedApp: cachedApp))
     _reviews = StateObject(wrappedValue: ReviewFeed(appID: appId, api: provider))
