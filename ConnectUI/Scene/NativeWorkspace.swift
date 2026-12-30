@@ -99,7 +99,7 @@ struct NativeWorkspace: View {
         Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
       }
     }
-    .background(InboxLoader(catalog: catalog, inbox: inbox, page: page))
+    .background(InboxLoader(catalog: catalog, sales: sales, inbox: inbox, page: page))
     .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
       catalog.resetIcons()
     }
@@ -161,6 +161,7 @@ struct NativeWorkspace: View {
 private struct InboxLoader: View {
   @Environment(\.scenePhase) private var phase
   @ObservedObject var catalog: AppsListViewModel
+  let sales: ReportViewModel
   let inbox: ReviewInbox
   let page: WorkspacePage
 
@@ -169,7 +170,12 @@ private struct InboxLoader: View {
     Color.clear
       .task(id: apps.map { $0.0 }) {
         guard !catalog.waitingForSummary else { return }
-        await inbox.load(apps, reviewing: page == .reviews)
+        let activity = sales.appActivityBySKU
+        var scores: [String: Int] = [:]
+        for app in catalog.appModels {
+          scores[app.appId] = activity[app.sku]
+        }
+        await inbox.load(apps, reviewing: page == .reviews, activity: scores)
       }
       .onChange(of: page) { selected in
         if selected == .reviews || selected == .overview {

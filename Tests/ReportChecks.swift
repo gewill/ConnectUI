@@ -46,6 +46,7 @@ struct ReportChecks {
 
     await load()
     precondition(vm.totalSaleModel?.revenue == 7.5 && vm.dailySaleModels.count == 1)
+    precondition(vm.appActivityBySKU == ["Demo": 3])
     let timestamp = vm.coverage.available[day]
     responses = [:]
     await load()

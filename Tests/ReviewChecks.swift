@@ -5,6 +5,29 @@ import Foundation
 
 @main @MainActor
 struct ReviewChecks {
+  static func checkColdStart() async {
+    let apps = (0..<30).map { (String($0), "Demo") }
+    var calls: [String] = []
+    let now = Date()
+    let inbox = ReviewInbox { id in
+      ReviewFeed { _ in
+        calls.append(id)
+        try await Task.sleep(nanoseconds: id == "29" ? 1_000_000 : 8_000_000)
+        let entry = CustomerReview(type: .customerReviews, id: id, attributes: .init(
+          rating: 4, createdDate: id == "4" ? now : now.addingTimeInterval(-100)))
+        return CustomerReviewsResponse(data: ["29", "4"].contains(id) ? [entry] : [], links: .init(this: id))
+      }
+    }
+    var publications: [[String]] = []
+    let observation = inbox.$items.sink { publications.append($0.map(\.appID)) }
+    await inbox.load(apps, activity: Dictionary(uniqueKeysWithValues: apps.map { ($0.0, Int($0.0)!) }))
+    observation.cancel()
+    precondition(Set(calls.prefix(8)) == Set(["0","1","2","3","26","27","28","29"]))
+    precondition(calls.count == 30 && Set(calls).count == 30)
+    precondition(publications.contains(["29"]) && publications.last == ["4","29"])
+    print("Cold priority, ordinary discovery slots and first-ever review promotion passed")
+  }
+
   static func checkDiscovery() async throws {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
     var instant = start
@@ -77,6 +100,7 @@ struct ReviewChecks {
   static func main() async throws {
     UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
                                             forName: UserDefaults.argumentDomain)
+    await checkColdStart()
     try await checkDiscovery()
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     let first = CustomerReview(type: .customerReviews, id: "first", attributes: .init(

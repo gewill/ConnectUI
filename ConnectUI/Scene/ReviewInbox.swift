@@ -71,7 +71,8 @@ struct InboxItem: Identifiable {
     return first...last
   }
 
-  func load(_ apps: [(String, String)], force: Bool = false, reviewing: Bool = false) async {
+  func load(_ apps: [(String, String)], force: Bool = false, reviewing: Bool = false,
+            activity: [String: Int] = [:]) async {
     guard !Task.isCancelled else { return }
     let ids = Set(apps.map { $0.0 })
     if loading && ids == activeIDs {
@@ -95,6 +96,13 @@ struct InboxItem: Identifiable {
     }
     if !apps.isEmpty { restored = true }
     let instant = now()
+    // Expired snapshots may guide scheduling, but never supply visible rows
+    // or suppress requests. Keep only dates until the queue is built.
+    let latest = cache.compactMapValues { $0.entries.map(\.date).max() }
+    func priority(_ id: String) -> (Bool, Int, Date) {
+      let date = latest[id] ?? .distantPast
+      return (instant.timeIntervalSince(date) <= 90 * 86400, max(0, activity[id] ?? 0), date)
+    }
     let previousCount = cache.count
     cache = cache.filter { ids.contains($0.key) && $0.value.canDisplay(at: instant) }
     let removed = cache.count != previousCount
@@ -102,12 +110,19 @@ struct InboxItem: Identifiable {
     if bypass {
       for id in cache.keys { cache[id]?.retry = true }
     }
-    let pending = apps.filter { id, _ in
+    let due = apps.filter { id, _ in
       guard let snapshot = cache[id] else { return true }
       return snapshot.needsRefresh(at: instant, reviewing: reviewing)
-    }.sorted {
-      (cache[$0.0]?.overviewInterval ?? 0) < (cache[$1.0]?.overviewInterval ?? 0)
     }
+    // Reserve half the first eight slots for ordinary discovery. Keep the
+    // remaining queue stable so a first-ever review cannot be starved.
+    let promoted = due.sorted {
+      let lhs = priority($0.0), rhs = priority($1.0)
+      if lhs.0 != rhs.0 { return lhs.0 }
+      return (lhs.1, lhs.2) > (rhs.1, rhs.2)
+    }.prefix(4)
+    let promotedIDs = Set(promoted.map { $0.0 })
+    let pending = promoted + due.filter { !promotedIDs.contains($0.0) }
     showingCachedReviews = pending.contains { cache[$0.0] != nil }
     publish(apps)
     failure = nil
@@ -147,7 +162,10 @@ struct InboxItem: Identifiable {
         } else if feed.loaded {
           cache[id] = Snapshot(entries: feed.entries, refreshed: now())
           changed += 1
-          if changed >= 4 || (items.isEmpty && !feed.entries.isEmpty) {
+          // Surface a new top-three review without waiting for unrelated apps.
+          let cutoff = items.count < 3 ? Date.distantPast : items[2].review.date
+          let affectsPreview = feed.entries.contains { $0.date >= cutoff }
+          if changed >= 4 || affectsPreview {
             publish(apps)
             changed = 0
           }

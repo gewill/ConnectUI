@@ -103,6 +103,18 @@ struct ReportCoverage {
   }
 
   private var summaries: [String: Day] = [:]
+
+  // Only use the summary already available when the inbox starts.
+  var appActivityBySKU: [String: Int] {
+    var activity: [String: Int] = [:]
+    for day in summaries.values {
+      for (sku, model) in day.products where model.productType == .saleApp {
+        activity[sku, default: 0] += model.units + model.update
+      }
+    }
+    return activity
+  }
+
   private var cacheValid = false
   private var databaseToken: NotificationToken?
   private let currencyModels: Results<CurrencyModel>
