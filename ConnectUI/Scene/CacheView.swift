@@ -9,7 +9,7 @@ import RealmSwift
 import SwiftUI
 
 struct CacheView: View {
-  @Environment(\.realm) var realm: Realm
+  let realm: Realm
   @State var isLoadingPage: Bool = false
   @State var appIconCacheSize: String = "0 B"
   @State var appDataCacheSize: String = "0 B"
@@ -173,8 +173,12 @@ struct CacheView: View {
   }
 }
 
-struct CacheView_Previews: PreviewProvider {
-  static var previews: some View {
-    CacheView()
+#if DEBUG
+#Preview {
+  if let realm = RealmProvider.preview {
+    CacheView(realm: realm)
+      .environmentObject(Store.shared)
+      .environmentObject(PathManager())
   }
 }
+#endif

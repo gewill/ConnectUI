@@ -12,8 +12,11 @@ import SwiftUI
 struct ReportView: View {
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
-  @Environment(\.realm) var realm: Realm
-  @ObservedObject var viewModel = ReportViewModel()
+  @StateObject private var viewModel: ReportViewModel
+
+  init(realm: Realm) {
+    _viewModel = StateObject(wrappedValue: ReportViewModel(realm: realm))
+  }
 
   @AppStorage("ReportViewColumnsName") var columnsName: ColumnsName = .adaptive
 
@@ -232,10 +235,12 @@ struct ReportView: View {
   }
 }
 
-struct ReportView_Previews: PreviewProvider {
-  static let store = Store.shared
-  static var previews: some View {
-    ReportView()
-      .environmentObject(store)
+#if DEBUG
+#Preview {
+  if let realm = RealmProvider.preview {
+    ReportView(realm: realm)
+      .environmentObject(Store.shared)
+      .environmentObject(PathManager())
   }
 }
+#endif

@@ -30,7 +30,7 @@ import UIKit
   @Published var lastUpdated: Date?
 
   let store = Store.shared
-  let realm = RealmProvider.main.realm
+  let realm: Realm
   var appModels: Results<AppModel>!
 
   private let iconCache = AppIconCache.shared
@@ -44,7 +44,8 @@ import UIKit
 
   // MARK: - life cycle
 
-  init() {
+  init(realm: Realm) {
+    self.realm = realm
     appModels = realm.objects(AppModel.self).filter("isArchived == false")
     loadCachedIcons()
     invalidateOldCache()

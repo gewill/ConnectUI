@@ -33,6 +33,8 @@ class AppModel: BaseModel {
   @Persisted var bundleID: String = ""
   @Persisted var sku: String = ""
   @Persisted var iconData: Data?
+  @Persisted var accountID: String?
+  @Persisted var versionSnapshot: Data?
   @Persisted var iosVersion: String = ""
   @Persisted var macVersion: String = ""
   @Persisted var tvVersion: String = ""

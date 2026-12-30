@@ -80,3 +80,7 @@
 "Clear all caches" = "清空缓存";
 "Request data, ignore caches in database" = "请求数据，忽略数据库中的缓存";
 "All sales reports save in database by default." = "默认情况下，所有销售报表都保存在数据库中。";
+
+"Could not open the local database." = "无法打开本地数据库。";
+"Your database was not deleted. Check available storage and try again." = "数据库未删除。请检查剩余存储空间后重试。";
+"Retry" = "重试";

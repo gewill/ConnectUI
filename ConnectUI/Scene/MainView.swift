@@ -6,19 +6,21 @@
 //
 
 import SwiftUI
+import RealmSwift
 
 struct MainView: View {
+  let realm: Realm
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
 
   var body: some View {
     NavigationStack(path: $pathManager.path) {
       TabView {
-        AppsListView()
+        AppsListView(realm: realm)
           .tabItem {
             Label("Apps", systemImage: "square.grid.2x2")
           }
-        ReportView()
+        ReportView(realm: realm)
           .tabItem {
             Label("Reports", systemImage: "chart.bar.fill")
           }
@@ -48,7 +50,7 @@ struct MainView: View {
     case .languageView:
       ChangeLanguageScene()
     case .cacheView:
-      CacheView()
+      CacheView(realm: realm)
     case let .openSource(model):
       if let model = model {
         OpenSourceDetailView(model: model)
@@ -62,8 +64,12 @@ struct MainView: View {
   }
 }
 
-struct MainView_Previews: PreviewProvider {
-  static var previews: some View {
-    MainView()
+#if DEBUG
+#Preview {
+  if let realm = RealmProvider.preview {
+    MainView(realm: realm)
+      .environmentObject(Store.shared)
+      .environmentObject(PathManager())
   }
 }
+#endif

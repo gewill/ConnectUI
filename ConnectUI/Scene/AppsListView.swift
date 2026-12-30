@@ -16,7 +16,11 @@ import UIKit
 #endif
 
 struct AppsListView: View {
-  @ObservedObject var viewModel = AppsListViewModel()
+  @StateObject private var viewModel: AppsListViewModel
+
+  init(realm: Realm) {
+    _viewModel = StateObject(wrappedValue: AppsListViewModel(realm: realm))
+  }
   @EnvironmentObject var store: Store
   @EnvironmentObject var pathManager: PathManager
   @State private var isPortrait = true
@@ -229,8 +233,12 @@ struct AppsListView: View {
   }
 }
 
-struct ContentView_Previews: PreviewProvider {
-  static var previews: some View {
-    AppsListView()
+#if DEBUG
+#Preview {
+  if let realm = RealmProvider.preview {
+    AppsListView(realm: realm)
+      .environmentObject(Store.shared)
+      .environmentObject(PathManager())
   }
 }
+#endif

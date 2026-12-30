@@ -7,6 +7,7 @@
 
 import FileKit
 import SwiftUI
+import RealmSwift
 
 #if os(macOS)
 import AppKit
@@ -14,6 +15,7 @@ import AppKit
 
 @main
 struct ConnectUIApp: App {
+  @State private var database = Result { try RealmProvider.open() }
   let store = Store.shared
   @StateObject var pathManager = PathManager()
   @AppStorage(UserDefaultsKeys.selectedLocale.rawValue) var selectedLocale: LocaleConstants = .system
@@ -29,11 +31,23 @@ struct ConnectUIApp: App {
 
   var body: some Scene {
     WindowGroup {
-      MainView()
-        .environmentObject(store)
-        .environmentObject(pathManager)
-        .environment(\.locale, Locale(identifier: selectedLocale.identifier))
-        .environment(\.realmConfiguration, RealmProvider.main.configuration)
+      Group {
+        switch database {
+        case .success(let realm):
+          MainView(realm: realm)
+            .environmentObject(store)
+            .environmentObject(pathManager)
+            .environment(\.realmConfiguration, realm.configuration)
+        case .failure:
+          VStack(spacing: 16) {
+            Text("Could not open the local database.").font(.headline)
+            Text("Your database was not deleted. Check available storage and try again.")
+            Button("Retry") { database = Result { try RealmProvider.open() } }
+          }
+          .padding()
+        }
+      }
+      .environment(\.locale, Locale(identifier: selectedLocale.identifier))
     }
     .commands {
       CommandGroup(replacing: .newItem) {}

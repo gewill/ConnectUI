@@ -37,7 +37,7 @@ import SwiftyJSON
     }
   }
   
-  let realm = RealmProvider.main.realm
+  let realm: Realm
   var saleModels: Results<SaleModel>!
   var currencyModels: Results<CurrencyModel>!
   
@@ -46,7 +46,8 @@ import SwiftyJSON
   
   // MARK: - life cycle
   
-  init() {
+  init(realm: Realm) {
+    self.realm = realm
     updateSaleModelWhere()
     currencyModels = realm.objects(CurrencyModel.self)
     getRates()
