@@ -208,3 +208,10 @@
 "Do not include API keys, account IDs, sales reports or customer data." = "Ne joignez ni clés API, ni identifiants de compte, ni rapports de ventes, ni données clients.";
 "Too many requests. Try again in a minute." = "Trop de requêtes. Réessayez dans une minute.";
 "Waiting for a network connection…" = "En attente d’une connexion réseau…";
+"Check network access" = "Vérifier l’accès au réseau";
+"Check your connection and allow wireless data for ConnectUI in Settings." = "Vérifiez votre connexion et autorisez les données sans fil pour ConnectUI dans Réglages.";
+"Open Settings" = "Ouvrir Réglages";
+"Interface scale" = "Échelle de l’interface";
+"Zoom in" = "Agrandir";
+"Zoom out" = "Réduire";
+"Actual size" = "Taille réelle";

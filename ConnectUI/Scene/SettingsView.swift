@@ -13,6 +13,9 @@ struct SettingsView: View {
   @ObservedObject private var language = AppLanguage.shared
   @AppStorage("workspace.appearance") private var appearance = 0
   @AppStorage(WorkspaceAccent.preferenceKey) private var accent = WorkspaceAccent.indigo
+  #if os(macOS)
+  @AppStorage(InterfaceScale.key) private var scale = InterfaceScale.normal
+  #endif
   private let storeURL = URL(string: "https://apps.apple.com/app/id1672859290")!
 
   var body: some View {
@@ -54,6 +57,20 @@ struct SettingsView: View {
   private var appearanceCard: some View {
     VStack(alignment: .leading, spacing: 16) {
       Text("Appearance").font(.title2.bold())
+      #if os(macOS)
+      ViewThatFits(in: .horizontal) {
+        HStack {
+          Text("Interface scale").font(.headline)
+          Spacer()
+          scalePicker.fixedSize()
+        }
+        VStack(alignment: .leading, spacing: 8) {
+          Text("Interface scale").font(.headline)
+          scalePicker
+        }
+      }
+      Divider()
+      #endif
       Picker("Appearance", selection: $appearance) {
         Text("System").tag(0)
         Text("Light").tag(1)
@@ -90,6 +107,18 @@ struct SettingsView: View {
       }
     }.proCard()
   }
+
+  #if os(macOS)
+  private var scalePicker: some View {
+    Picker("Interface scale", selection: $scale) {
+      ForEach(InterfaceScale.allCases, id: \.rawValue) { option in
+        Text(verbatim: "\(option.rawValue)%").tag(option)
+      }
+    }
+    .labelsHidden()
+    .pickerStyle(.segmented)
+  }
+  #endif
 
   private var general: some View {
     VStack(alignment: .leading, spacing: 4) {

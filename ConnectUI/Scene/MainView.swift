@@ -21,10 +21,13 @@ struct MainView: View {
     NavigationStack(path: $pathManager.path) {
       NativeWorkspace(realm: realm, accountID: store.connectKeyModel.id, appearance: $appearance)
         .id(store.sessionID)
+        .workspaceScale()
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
-        .navigationDestination(for: PathManager.Target.self, destination: destinationView)
+        .navigationDestination(for: PathManager.Target.self) { target in
+          destinationView(for: target).workspaceScale()
+        }
     }
     .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
     .environment(\.workspaceAccent, accent)
@@ -55,6 +58,31 @@ struct MainView: View {
     }
   }
 }
+
+extension View {
+  @ViewBuilder func workspaceScale() -> some View {
+    #if os(macOS)
+    modifier(WorkspaceScaleModifier())
+    #else
+    self
+    #endif
+  }
+}
+
+#if os(macOS)
+private struct WorkspaceScaleModifier: ViewModifier {
+  @AppStorage(InterfaceScale.key) private var scale = InterfaceScale.normal
+
+  func body(content: Content) -> some View {
+    GeometryReader { proxy in
+      // Lay out at the effective width so split views and controls reflow before scaling.
+      content
+        .frame(width: proxy.size.width / scale.factor, height: proxy.size.height / scale.factor)
+        .scaleEffect(scale.factor, anchor: .topLeading)
+    }
+  }
+}
+#endif
 
 #if DEBUG
 #Preview {

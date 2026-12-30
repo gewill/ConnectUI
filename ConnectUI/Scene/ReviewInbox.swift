@@ -269,6 +269,7 @@ struct ReviewUpdateTime: View {
 }
 
 struct InboxView: View {
+  @Environment(\.workspaceShowsPageTitle) private var showsPageTitle
   @ObservedObject var catalog: AppsListViewModel
   @ObservedObject var inbox: ReviewInbox
   var active = true
@@ -288,7 +289,7 @@ struct InboxView: View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 14) {
         #if os(macOS)
-        Text("Customer Reviews").font(.title.bold())
+        if !showsPageTitle { Text("Customer Reviews").font(.title.bold()) }
         #endif
         HStack {
           Picker("Apps", selection: $appID) {
@@ -344,6 +345,7 @@ struct InboxView: View {
         }.buttonStyle(.borderedProminent)
       }.padding(22)
       #if os(macOS)
+      .workspaceScale()
       .frame(width: 460, height: 420)
       #endif
     }

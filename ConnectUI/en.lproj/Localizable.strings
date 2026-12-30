@@ -208,3 +208,10 @@
 "Do not include API keys, account IDs, sales reports or customer data." = "Do not include API keys, account IDs, sales reports or customer data.";
 "Too many requests. Try again in a minute." = "Too many requests. Try again in a minute.";
 "Waiting for a network connection…" = "Waiting for a network connection…";
+"Check network access" = "Check network access";
+"Check your connection and allow wireless data for ConnectUI in Settings." = "Check your connection and allow wireless data for ConnectUI in Settings.";
+"Open Settings" = "Open Settings";
+"Interface scale" = "Interface scale";
+"Zoom in" = "Zoom in";
+"Zoom out" = "Zoom out";
+"Actual size" = "Actual size";

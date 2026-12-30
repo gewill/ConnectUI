@@ -208,3 +208,10 @@
 "Do not include API keys, account IDs, sales reports or customer data." = "請勿包含 API 金鑰、帳號識別碼、銷售報表或客戶資料。";
 "Too many requests. Try again in a minute." = "請求過於頻繁，請在一分鐘後再試。";
 "Waiting for a network connection…" = "正在等候網路連線…";
+"Check network access" = "檢查網路存取";
+"Check your connection and allow wireless data for ConnectUI in Settings." = "請檢查網路連線，並在系統設定中允許 ConnectUI 使用無線數據。";
+"Open Settings" = "前往設定";
+"Interface scale" = "介面縮放";
+"Zoom in" = "放大介面";
+"Zoom out" = "縮小介面";
+"Actual size" = "回復原始大小";

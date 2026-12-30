@@ -3,6 +3,10 @@ import SwiftUI
 import Network
 import Combine
 
+extension EnvironmentValues {
+  @Entry var workspaceShowsPageTitle = false
+}
+
 enum WorkspacePage: CaseIterable {
   case overview, apps, sales, reviews
 
@@ -155,7 +159,9 @@ struct NativeWorkspace: View {
               tools
             }.padding(.horizontal, 16)
           }
-          content.frame(maxWidth: .infinity, maxHeight: .infinity)
+          content
+            .environment(\.workspaceShowsPageTitle, !wide && page != .apps)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
           if !wide {
             Divider()
             HStack(spacing: 2) { navigation(wide: false) }.padding(5)

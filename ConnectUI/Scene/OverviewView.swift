@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct OverviewView: View {
+  @Environment(\.workspaceShowsPageTitle) private var showsPageTitle
   @Environment(\.locale) private var locale
   let catalog: AppsListViewModel
   @ObservedObject var sales: ReportViewModel
@@ -15,7 +16,10 @@ struct OverviewView: View {
       let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 14))
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
-          if wide {
+          #if os(iOS)
+          NetworkHelp(catalog: catalog)
+          #endif
+          if wide && !showsPageTitle {
             HStack {
               Text("Overview").font(.largeTitle.bold())
               Spacer()
@@ -113,7 +117,7 @@ private struct OverviewApps: View {
         Spacer()
         Button("View all") { page = .apps }.buttonStyle(.plain).foregroundStyle(.tint)
       }
-      if let error = catalog.loadError {
+      if let error = catalog.loadError, !catalog.showsNetworkHelp {
         RetryNotice(message: error) {
           Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
         }

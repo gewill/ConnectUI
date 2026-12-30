@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ReportView: View {
+  @Environment(\.workspaceShowsPageTitle) private var showsPageTitle
   @Environment(\.locale) private var locale
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
@@ -37,7 +38,9 @@ struct ReportView: View {
   var menuView: some View {
     VStack(spacing: 12) {
       #if os(macOS)
-      Text("Sales reports").font(.title.bold()).frame(maxWidth: .infinity, alignment: .leading)
+      if !showsPageTitle {
+        Text("Sales reports").font(.title.bold()).frame(maxWidth: .infinity, alignment: .leading)
+      }
       #endif
       Picker("Range", selection: viewModel.rangeSelection) {
         ForEach(ReportRange.allCases) { name in

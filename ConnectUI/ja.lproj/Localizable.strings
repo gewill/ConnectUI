@@ -208,3 +208,10 @@
 "Do not include API keys, account IDs, sales reports or customer data." = "API キー、アカウント ID、売上レポート、顧客情報は送信しないでください。";
 "Too many requests. Try again in a minute." = "リクエストが多すぎます。1分後にもう一度お試しください。";
 "Waiting for a network connection…" = "ネットワーク接続を待っています…";
+"Check network access" = "ネットワーク接続を確認";
+"Check your connection and allow wireless data for ConnectUI in Settings." = "接続を確認し、設定で ConnectUI のワイヤレスデータ通信を許可してください。";
+"Open Settings" = "設定を開く";
+"Interface scale" = "画面の拡大率";
+"Zoom in" = "拡大";
+"Zoom out" = "縮小";
+"Actual size" = "実際のサイズ";

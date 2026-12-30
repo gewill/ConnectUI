@@ -35,6 +35,9 @@ struct ConnectUIApp: App {
         switch database {
         case .success(let realm):
           MainView(realm: realm)
+            #if os(macOS)
+            .frame(minWidth: 650, minHeight: 460)
+            #endif
             .environmentObject(store)
             .environmentObject(pathManager)
             .environment(\.realmConfiguration, realm.configuration)
@@ -46,11 +49,40 @@ struct ConnectUIApp: App {
     }
     .commands {
       CommandGroup(replacing: .newItem) {}
+      #if os(macOS)
+      InterfaceScaleCommands()
+      #endif
     }
   }
 }
 
 #if os(macOS)
+enum InterfaceScale: Int, CaseIterable {
+  case normal = 100, medium = 110, large = 125, maximum = 150
+  static let key = "workspace.interfaceScale"
+  var factor: CGFloat { CGFloat(rawValue) / 100 }
+  var larger: Self { Self.allCases.first { $0.rawValue > rawValue } ?? self }
+  var smaller: Self { Self.allCases.last { $0.rawValue < rawValue } ?? self }
+}
+
+private struct InterfaceScaleCommands: Commands {
+  @AppStorage(InterfaceScale.key) private var scale = InterfaceScale.normal
+
+  var body: some Commands {
+    CommandGroup(after: .toolbar) {
+      Divider()
+      Button("Zoom in") { scale = scale.larger }
+        .keyboardShortcut("+", modifiers: .command)
+        .disabled(scale == .maximum)
+      Button("Zoom out") { scale = scale.smaller }
+        .keyboardShortcut("-", modifiers: .command)
+        .disabled(scale == .normal)
+      Button("Actual size") { scale = .normal }
+        .keyboardShortcut("0", modifiers: .command)
+    }
+  }
+}
+
 // MARK: - AppDelegate
 
 class AppDelegate: NSObject, NSApplicationDelegate {

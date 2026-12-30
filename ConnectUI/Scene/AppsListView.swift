@@ -39,6 +39,10 @@ struct AppsListView: View {
               // that same ID when the search expands or is cleared.
               .onAppear { selection = app.appId }
               .id(app.appId)
+          } else if viewModel.showsNetworkHelp {
+            #if os(iOS)
+            ScrollView { NetworkHelp(catalog: viewModel).padding() }
+            #endif
           } else if !viewModel.searchText.isEmpty {
             emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
           } else {
@@ -109,12 +113,18 @@ struct AppsListView: View {
       .frame(minHeight: 44)
       .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
       .padding(.horizontal, 16)
-      if let error = viewModel.loadError {
+      #if os(iOS)
+      if !split && viewModel.showsNetworkHelp {
+        ScrollView { NetworkHelp(catalog: viewModel) }
+          .scrollDismissesKeyboard(.immediately)
+      }
+      #endif
+      if let error = viewModel.loadError, !viewModel.showsNetworkHelp {
         RetryNotice(message: error) { Task { await viewModel.loadApps(using: provider.map(AppCatalog.live)) } }
       }
       if viewModel.filteredApps.isEmpty {
-        if (split && !viewModel.searchText.isEmpty) || (viewModel.appModels.isEmpty && viewModel.loadError != nil) {
-          Spacer()
+        if viewModel.showsNetworkHelp || (split && !viewModel.searchText.isEmpty) || (viewModel.appModels.isEmpty && viewModel.loadError != nil) {
+          if split || !viewModel.showsNetworkHelp { Spacer() }
         } else {
           emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -270,6 +280,50 @@ struct AppArtwork: View {
     .accessibilityHidden(true)
   }
 }
+
+extension AppsListViewModel {
+  var showsNetworkHelp: Bool {
+    #if os(iOS)
+    recoveryID != nil && appModels.isEmpty
+    #else
+    false
+    #endif
+  }
+}
+
+#if os(iOS)
+struct NetworkHelp: View {
+  @ObservedObject var catalog: AppsListViewModel
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    if catalog.showsNetworkHelp {
+      VStack(alignment: .leading, spacing: 8) {
+        Label("Check network access", systemImage: "wifi.exclamationmark").font(.headline)
+        Text("Check your connection and allow wireless data for ConnectUI in Settings.")
+          .font(.callout).fixedSize(horizontal: false, vertical: true)
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 16) { actions }
+          VStack(alignment: .leading, spacing: 4) { actions }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding()
+      .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+  }
+
+  @ViewBuilder private var actions: some View {
+    Button {
+      if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    } label: { Text("Open Settings").frame(minHeight: 44) }
+    Button {
+      Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
+    } label: { Text("Retry").frame(minHeight: 44) }
+    .disabled(catalog.isLoading)
+  }
+}
+#endif
 
 struct RetryNotice: View {
   let message: LocalizedStringKey

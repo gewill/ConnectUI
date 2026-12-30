@@ -208,3 +208,10 @@
 "Do not include API keys, account IDs, sales reports or customer data." = "API 키, 계정 ID, 판매 보고서 또는 고객 정보를 포함하지 마세요.";
 "Too many requests. Try again in a minute." = "요청이 너무 많습니다. 1분 후에 다시 시도하세요.";
 "Waiting for a network connection…" = "네트워크 연결 대기 중…";
+"Check network access" = "네트워크 접근 확인";
+"Check your connection and allow wireless data for ConnectUI in Settings." = "네트워크 연결을 확인하고 설정에서 ConnectUI의 무선 데이터 사용을 허용하세요.";
+"Open Settings" = "설정 열기";
+"Interface scale" = "화면 배율";
+"Zoom in" = "확대";
+"Zoom out" = "축소";
+"Actual size" = "실제 크기";

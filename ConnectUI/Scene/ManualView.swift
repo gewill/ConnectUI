@@ -106,6 +106,7 @@ private struct ManualView: View {
           Link("User manual", destination: URL(string: "https://connectui.gewill.org/en/manual")!)
         }
       }
+      .workspaceScale()
       .navigationTitle(guide?.title ?? "ConnectUI")
       #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
