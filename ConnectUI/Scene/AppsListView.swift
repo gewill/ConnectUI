@@ -39,10 +39,12 @@ struct AppsListView: View {
               // that same ID when the search expands or is cleared.
               .onAppear { selection = app.appId }
               .id(app.appId)
+          } else if !viewModel.searchText.isEmpty {
+            emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
           } else {
             VStack(spacing: 12) {
               Image(systemName: "square.grid.2x2").font(.largeTitle)
-              Text(viewModel.searchText.isEmpty ? "Select an app" : "No matching apps")
+              Text("Select an app")
             }
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -111,7 +113,7 @@ struct AppsListView: View {
         RetryNotice(message: error) { Task { await viewModel.loadApps(using: provider.map(AppCatalog.live)) } }
       }
       if viewModel.filteredApps.isEmpty {
-        if viewModel.appModels.isEmpty && viewModel.loadError != nil {
+        if (split && !viewModel.searchText.isEmpty) || (viewModel.appModels.isEmpty && viewModel.loadError != nil) {
           Spacer()
         } else {
           emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -153,19 +155,33 @@ struct AppsListView: View {
   // MARK: - Views
 
   private var emptyStateView: some View {
-    VStack(spacing: 16) {
-      Image(systemName: viewModel.searchText.isEmpty ? "square.grid.2x2" : "magnifyingglass")
-        .font(.system(size: 40))
-        .foregroundStyle(.tint)
-
-      if !viewModel.searchText.isEmpty {
-        Text("No matching apps").font(.headline)
-        Button("Clear search") { viewModel.searchText = "" }
-      } else if viewModel.isLoading {
-        Text("Loading apps…")
-      } else {
-        Text("No Apps Found").font(.headline)
+    ViewThatFits(in: .vertical) {
+      VStack(spacing: 16) {
+        Image(systemName: viewModel.searchText.isEmpty ? "square.grid.2x2" : "magnifyingglass")
+          .font(.system(size: 40))
+          .foregroundStyle(.tint)
+        emptyStateContent
       }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 12) { emptyStateContent }
+        VStack(spacing: 6) { emptyStateContent }
+      }
+      ScrollView {
+        VStack(spacing: 6) { emptyStateContent }
+          .frame(maxWidth: .infinity)
+      }
+    }
+    .padding(.horizontal, 12)
+  }
+
+  @ViewBuilder private var emptyStateContent: some View {
+    if !viewModel.searchText.isEmpty {
+      Text("No matching apps").font(.headline)
+      Button("Clear search") { viewModel.searchText = "" }
+    } else if viewModel.isLoading {
+      Text("Loading apps…")
+    } else {
+      Text("No Apps Found").font(.headline)
     }
   }
 
