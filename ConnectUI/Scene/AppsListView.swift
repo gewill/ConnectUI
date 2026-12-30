@@ -13,6 +13,7 @@ struct AppsListView: View {
 
   @EnvironmentObject var pathManager: PathManager
   @State private var selection: String?
+  var active = true
   @FocusState private var searching: Bool
 
   private var allowsSplit: Bool {
@@ -67,7 +68,7 @@ struct AppsListView: View {
         Spacer()
         if viewModel.isLoading {
           ProgressView().controlSize(.small)
-        } else {
+        } else if active {
           Button { Task { await refresh() } } label: {
             Label("Refresh", systemImage: "arrow.clockwise")
               .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
@@ -78,14 +79,18 @@ struct AppsListView: View {
       .padding(.horizontal, 16)
       HStack(spacing: 8) {
         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-        TextField("Search apps", text: $viewModel.searchText)
-          .textFieldStyle(.plain)
-          .focused($searching)
-          #if os(iOS)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          #endif
-        if !viewModel.searchText.isEmpty {
+        if active {
+          TextField("Search apps", text: $viewModel.searchText)
+            .textFieldStyle(.plain)
+            .focused($searching)
+            #if os(iOS)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            #endif
+        } else {
+          Spacer()
+        }
+        if active && !viewModel.searchText.isEmpty {
           Button { viewModel.searchText = "" } label: {
             Label("Clear search", systemImage: "xmark.circle.fill")
               .labelStyle(.iconOnly).foregroundStyle(.secondary)
@@ -93,6 +98,7 @@ struct AppsListView: View {
           .buttonStyle(.plain)
         }
       }
+      .onChange(of: active) { if !$0 { searching = false } }
       .padding(10)
       .frame(minHeight: 44)
       .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
@@ -121,6 +127,7 @@ struct AppsListView: View {
     }
     .padding(.top, 12)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .accessibilityHidden(!active)
     .background(.primary.opacity(0.032))
   }
 

@@ -38,16 +38,13 @@ struct ReportView: View {
       #if os(macOS)
       Text("Sales reports").font(.title.bold()).frame(maxWidth: .infinity, alignment: .leading)
       #endif
-      Picker("Range", selection: $viewModel.reportRange) {
+      Picker("Range", selection: viewModel.rangeSelection) {
         ForEach(ReportRange.allCases) { name in
           Text(name.rawValue.localizedStringKey).tag(name)
         }
       }
       .labelsHidden()
       .pickerStyle(.segmented)
-      .onChange(of: viewModel.reportRange) { _ in
-        viewModel.loadApps()
-      }
 
       if viewModel.coverage.days.count >= 28 {
         Toggle("Daily detail", isOn: $viewModel.dailyDetail)

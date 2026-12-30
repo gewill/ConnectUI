@@ -165,6 +165,11 @@ struct NativeWorkspace: View {
       }
     }
     .onReceive(SalesEnvironment.shared.$allowsPrefetch) { sales.setPrefetchAllowed($0) }
+    .background {
+      if page == .overview {
+        OverviewPrefetch(catalog: catalog, inbox: inbox, sales: sales)
+      }
+    }
     .background(InboxLoader(catalog: catalog, sales: sales, inbox: inbox, page: page))
     .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
       catalog.resetIcons()
@@ -216,12 +221,75 @@ struct NativeWorkspace: View {
   }
 
   @ViewBuilder private var content: some View {
-    switch page {
-    case .overview: OverviewView(catalog: catalog, sales: sales, inbox: inbox, page: $page, units: $units)
-    case .apps: AppsListView(viewModel: catalog)
-    case .sales: ReportView(viewModel: sales, units: $units)
-    case .reviews: InboxView(catalog: catalog, inbox: inbox)
+    #if os(iOS)
+    if UIDevice.current.userInterfaceIdiom == .phone {
+      PhonePages(selection: page) { destination($0) }
+    } else {
+      destination(page)
     }
+    #else
+    destination(page)
+    #endif
+  }
+
+  @ViewBuilder private func destination(_ target: WorkspacePage) -> some View {
+    switch target {
+    case .overview: OverviewView(catalog: catalog, sales: sales, inbox: inbox, page: $page, units: $units)
+    case .apps: AppsListView(viewModel: catalog, active: page == .apps)
+    case .sales: ReportView(viewModel: sales, units: $units)
+    case .reviews: InboxView(catalog: catalog, inbox: inbox, active: page == .reviews)
+    }
+  }
+}
+
+#if os(iOS)
+// Keep visited tabs in their original slots. The account session owns the
+// workspace, so changing credentials also drops all retained view state.
+private struct PhonePages<Content: View>: View {
+  let selection: WorkspacePage
+  let content: (WorkspacePage) -> Content
+  @State private var visited: Set<WorkspacePage> = [.overview]
+
+  var body: some View {
+    ZStack {
+      ForEach(WorkspacePage.allCases, id: \.self) { item in
+        let visible = item == selection
+        if visible || visited.contains(item) {
+          content(item)
+            .opacity(visible ? 1 : 0)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
+        }
+      }
+    }
+    .onChange(of: selection) { visited.insert($0) }
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+      visited = [selection]
+    }
+  }
+}
+#endif
+
+private struct OverviewPrefetch: View {
+  @ObservedObject var catalog: AppsListViewModel
+  @ObservedObject var inbox: ReviewInbox
+  @ObservedObject var sales: ReportViewModel
+  @Environment(\.scenePhase) private var phase
+
+  private var readyToPrefetch: Bool {
+    phase == .active && sales.prefetchAllowed && catalog.lastUpdated != nil && !catalog.isLoading &&
+      catalog.loadError == nil && !inbox.loading && inbox.failure == nil &&
+      !sales.isLoadingPage && !sales.coverage.days.isEmpty && sales.coverage.affected.isEmpty
+  }
+
+  var body: some View {
+    Color.clear
+      .task(id: readyToPrefetch, priority: .utility) {
+        guard readyToPrefetch else { return }
+        do { try await Task.sleep(nanoseconds: 1_500_000_000) } catch { return }
+        await sales.prefetch()
+      }
+      .onChange(of: phase) { if $0 != .active { sales.stopPrefetch() } }
   }
 }
 

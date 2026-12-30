@@ -204,8 +204,14 @@ struct ReportChecks {
     precondition(requests.count == 21 && Set(requests).count == 21)
     precondition(model.reportRange == .day7 && model.totalSaleModel?.units == 7)
     requests = []
-    await select(.day30)
-    await select(.day90)
+    let overview = model.rangeSelection
+    let reports = model.rangeSelection
+    overview.wrappedValue = .day30
+    await model.task?.value
+    precondition(reports.wrappedValue == .day30 && model.totalSaleModel?.units == 30)
+    reports.wrappedValue = .day90
+    await model.task?.value
+    precondition(overview.wrappedValue == .day90 && model.totalSaleModel?.units == 90)
     await model.prefetch()
     precondition(requests.isEmpty)
     let removed = window[0]

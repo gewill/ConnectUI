@@ -39,7 +39,6 @@ struct OverviewView: View {
           }
         }.padding(16).frame(maxWidth: 1240).frame(maxWidth: .infinity)
       }
-      .background(OverviewPrefetch(catalog: catalog, inbox: inbox, sales: sales))
       .refreshable {
         sales.loadApps()
         await catalog.loadApps(using: provider.map(AppCatalog.live), force: true)
@@ -50,10 +49,9 @@ struct OverviewView: View {
   }
 
   private var period: some View {
-    Picker("Range", selection: $sales.reportRange) {
+    Picker("Range", selection: sales.rangeSelection) {
       ForEach(ReportRange.allCases) { range in Text(range.rawValue.localizedStringKey).tag(range) }
     }.labelsHidden().pickerStyle(.segmented)
-      .onChange(of: sales.reportRange) { _ in sales.loadApps() }
   }
 
   private func metrics(wide: Bool) -> some View {
@@ -76,29 +74,6 @@ struct OverviewView: View {
         RatingCard(catalog: catalog, inbox: inbox, wide: wide)
       }
     }.buttonStyle(.plain)
-  }
-}
-
-private struct OverviewPrefetch: View {
-  @ObservedObject var catalog: AppsListViewModel
-  @ObservedObject var inbox: ReviewInbox
-  @ObservedObject var sales: ReportViewModel
-  @Environment(\.scenePhase) private var phase
-
-  private var readyToPrefetch: Bool {
-    phase == .active && sales.prefetchAllowed && catalog.lastUpdated != nil && !catalog.isLoading &&
-      catalog.loadError == nil && !inbox.loading && inbox.failure == nil &&
-      !sales.isLoadingPage && !sales.coverage.days.isEmpty && sales.coverage.affected.isEmpty
-  }
-
-  var body: some View {
-    Color.clear
-      .task(id: readyToPrefetch, priority: .utility) {
-        guard readyToPrefetch else { return }
-        do { try await Task.sleep(nanoseconds: 1_500_000_000) } catch { return }
-        await sales.prefetch()
-      }
-      .onChange(of: phase) { if $0 != .active { sales.stopPrefetch() } }
   }
 }
 

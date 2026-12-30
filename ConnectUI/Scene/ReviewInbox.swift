@@ -236,6 +236,7 @@ struct ReviewUpdateTime: View {
 struct InboxView: View {
   @ObservedObject var catalog: AppsListViewModel
   @ObservedObject var inbox: ReviewInbox
+  var active = true
   @State private var appID = ""
   @State private var filter = ReviewFilter()
   @State private var detail: InboxItem?
@@ -267,7 +268,9 @@ struct InboxView: View {
           }.disabled(inbox.loading || catalog.appModels.isEmpty)
         }
         ReviewUpdateTime(inbox: inbox, appID: appID)
-        TextField("Search loaded reviews", text: $filter.search).textFieldStyle(.roundedBorder)
+        if active {
+          TextField("Search loaded reviews", text: $filter.search).textFieldStyle(.roundedBorder)
+        }
         Picker("Reply status", selection: $filter.replies) {
           Text("All").tag(ReviewFilter.Replies.all)
           Text("Replied").tag(ReviewFilter.Replies.published)

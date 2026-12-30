@@ -192,6 +192,16 @@ struct ReportCoverage {
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) var requestDataIgnoreCaches: Bool = false
   @AppStorage(UserDefaultsKeys.lastCheckRatesDate.rawValue) var lastCheckRatesDate: TimeInterval = Date().yesterday.unixTimestamp
 
+  // Either picker can change the range. Load once at the point of intent,
+  // even when the other picker is still mounted.
+  var rangeSelection: Binding<ReportRange> {
+    Binding(get: { self.reportRange }, set: { range in
+      guard range != self.reportRange else { return }
+      self.reportRange = range
+      self.loadApps()
+    })
+  }
+
   @Published var dailyDetail = false
   private var loadedDailyDetail = false
   private var periods: [SalesPeriod] = []
