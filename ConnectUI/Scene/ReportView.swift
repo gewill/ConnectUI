@@ -44,28 +44,6 @@ struct ReportView: View {
     .toast(isPresenting: $viewModel.showToast, duration: 3, tapToDismiss: true, alert: {
       AlertToast(displayMode: .alert, type: .regular, title: viewModel.errorMessage)
     })
-    .toolbar {
-      ToolbarItem(placement: .principal) { titleView }
-      ToolbarItem(placement: .navigation) {
-        Button {
-          pathManager.path.append(PathManager.Target.settingsView)
-        } label: {
-          Image(systemName: "gear")
-        }
-      }
-    }
-  }
-
-  var titleView: some View {
-    Text("Apps Sales Reports")
-      .font(.title)
-      .foregroundStyle(
-        LinearGradient(
-          colors: [Color(hex: "FF6E7F"), Color(hex: "614385")],
-          startPoint: .leading,
-          endPoint: .trailing
-        )
-      )
   }
 
   var menuView: some View {

@@ -8,6 +8,7 @@
 import AppStoreConnect_Swift_SDK
 import Combine
 import Foundation
+import RealmSwift
 
 class Store: ObservableObject {
   @Published var connectKeyModel: ConnectKeyModel = appDefaults[\.connectKeyModel] {

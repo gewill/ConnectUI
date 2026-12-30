@@ -11,15 +11,102 @@ import SwiftUI
 struct CacheView: View {
   @Environment(\.realm) var realm: Realm
   @State var isLoadingPage: Bool = false
+  @State var appIconCacheSize: String = "0 B"
+  @State var appDataCacheSize: String = "0 B"
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) var requestDataIgnoreCaches: Bool = false
+
+  private let iconCache = AppIconCache.shared
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading) {
-        Text("All sales reports save in database by default.")
+        // App Icon Cache Section
+        Text("App Icons")
           .font(.title3)
-          .padding()
+          .padding(.horizontal)
+
         VStack {
           Group {
+            HStack {
+              Text("App icon cache size")
+              Spacer()
+              Text(appIconCacheSize)
+                .foregroundColor(.secondary)
+            }
+
+            Button {
+              iconCache.clearCache()
+              updateIconCacheSize()
+            } label: {
+              HStack {
+                Image(systemName: "trash")
+                  .foregroundColor(.pink)
+                Text("Clear app icon cache")
+                  .foregroundColor(.pink)
+                Spacer()
+              }
+              .contentShape(Rectangle())
+            }
+          }
+          .buttonStyle(.plain)
+          .padding()
+          .background(.ultraThinMaterial)
+          .cornerRadius(Constant.cornerRadius)
+          .shadow(radius: 3)
+        }
+
+        // App Data Cache Section
+        Text("App Data")
+          .font(.title3)
+          .padding(.horizontal)
+          .padding(.top)
+
+        VStack {
+          Group {
+            HStack {
+              Text("App data cache size")
+              Spacer()
+              Text(appDataCacheSize)
+                .foregroundColor(.secondary)
+            }
+
+            Button {
+              realm.writeAsync {
+                let cachedApps = self.realm.objects(AppModel.self)
+                self.realm.delete(cachedApps)
+              }
+              updateDataCacheSize()
+            } label: {
+              HStack {
+                Image(systemName: "trash")
+                  .foregroundColor(.pink)
+                Text("Clear app data cache")
+                  .foregroundColor(.pink)
+                Spacer()
+              }
+              .contentShape(Rectangle())
+            }
+          }
+          .buttonStyle(.plain)
+          .padding()
+          .background(.ultraThinMaterial)
+          .cornerRadius(Constant.cornerRadius)
+          .shadow(radius: 3)
+        }
+
+        // Database Cache Section
+        Text("Database")
+          .font(.title3)
+          .padding(.horizontal)
+          .padding(.top)
+
+        VStack {
+          Group {
+            Text("All sales reports save in database by default.")
+              .font(.subheadline)
+              .foregroundColor(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
+
             Button {
               isLoadingPage = true
               let saleModels = realm.objects(SaleModel.self).where {
@@ -39,14 +126,14 @@ struct CacheView: View {
                   Image(systemName: "xmark.circle")
                     .foregroundColor(.pink)
                 }
-                Text("Clear all caches")
+                Text("Clear all database caches")
                   .foregroundColor(.pink)
                 Spacer()
               }
               .contentShape(Rectangle())
             }
 
-            Toggle("Request data, ignore caches in database", isOn: $requestDataIgnoreCaches)
+            Toggle("Request data, ignore database caches", isOn: $requestDataIgnoreCaches)
               .toggleStyle(.automatic)
               .frame(maxWidth: .infinity, alignment: .leading)
           }
@@ -59,11 +146,30 @@ struct CacheView: View {
       }
       .padding()
     }
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text("Caches").font(.title)
+    .navigationTitle("Caches")
+    .onAppear {
+      updateIconCacheSize()
+      updateDataCacheSize()
+    }
+  }
+
+  private func updateIconCacheSize() {
+    self.appIconCacheSize = iconCache.getCacheSizeFormatted()
+  }
+
+  private func updateDataCacheSize() {
+    let cachedApps = realm.objects(AppModel.self)
+    var totalSize: Int64 = 0
+
+    for app in cachedApps {
+      if let iconData = app.iconData {
+        totalSize += Int64(iconData.count)
       }
     }
+
+    let formatter = ByteCountFormatter()
+    formatter.countStyle = .file
+    self.appDataCacheSize = formatter.string(fromByteCount: totalSize)
   }
 }
 

@@ -8,52 +8,57 @@
 import SwiftUI
 
 struct MainView: View {
-  @StateObject var pathManager = PathManager()
+  @EnvironmentObject var pathManager: PathManager
+  @EnvironmentObject var store: Store
 
   var body: some View {
-//    TabView {
-//      AppsListView()
-//        .tabItem {
-//          Label("Apps", image: "appstore-svgrepo-com")
-//        }
-//      ReportView()
-//        .tabItem {
-//          Label("Reports", systemImage: "chart.line.uptrend.xyaxis")
-//        }
-//      TestFlightView()
-//        .tabItem {
-//          Label("TestFlight", image: "testflight-svgrepo-com")
-//        }
-//    }
     NavigationStack(path: $pathManager.path) {
-      ReportView()
-        .navigationDestination(for: PathManager.Target.self) { target in
-          switch target {
-          case .reportView:
-            ReportView()
-          case .settingsView:
-            SettingsView()
-          case .connectKeyView:
-            ConnectKeyView()
-          case .cacheView:
-            CacheView()
-          case .languageView:
-            ChangeLanguageScene()
-          case .openSource(let model):
-            if let model {
-              OpenSourceDetailView(model: model)
-            } else {
-              OpenSourceScene()
-            }
-          @unknown default:
-            VStack {
-              Text("Content not found.")
-            }
-            .navigationTitle("404")
+      TabView {
+        AppsListView()
+          .tabItem {
+            Label("Apps", systemImage: "square.grid.2x2")
+          }
+        ReportView()
+          .tabItem {
+            Label("Reports", systemImage: "chart.bar.fill")
+          }
+      }
+      .toolbar {
+        ToolbarItem(placement: .navigation) {
+          Button {
+            pathManager.path.append(PathManager.Target.settingsView)
+          } label: {
+            Image(systemName: "gear")
           }
         }
+      }
+      .navigationDestination(for: PathManager.Target.self) { target in
+        destinationView(for: target)
+      }
     }
-    .environmentObject(pathManager)
+  }
+
+  @ViewBuilder
+  func destinationView(for target: PathManager.Target) -> some View {
+    switch target {
+    case .settingsView:
+      SettingsView()
+    case .connectKeyView:
+      ConnectKeyView()
+    case .languageView:
+      ChangeLanguageScene()
+    case .cacheView:
+      CacheView()
+    case let .openSource(model):
+      if let model = model {
+        OpenSourceDetailView(model: model)
+      }
+    case let .app(appId):
+      AppView(appId: appId)
+        .environmentObject(store)
+    default:
+      EmptyView()
+    }
   }
 }
 
