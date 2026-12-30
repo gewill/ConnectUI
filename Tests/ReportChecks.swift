@@ -87,7 +87,51 @@ struct ReportChecks {
     print("Refunds, updates, IAP, currency conversion, restored totals and nonfinite input passed")
   }
 
+  static func checkGroupedQueue() async throws {
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
+                                                   objectTypes: [SaleModel.self, CurrencyModel.self]))
+    var keys: [String] = []
+    var active = 0, peak = 0, fallbackPeak = 0
+    var failure: ReportFailure? = .request(429)
+    let daily = try fixture(units: 1)
+    let model = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: "mixed") { key in
+        active += 1
+        defer { active -= 1 }
+        keys.append(key)
+        peak = max(peak, active)
+        if key.hasPrefix("2026-10-") || key.hasPrefix("2026-11-") { fallbackPeak = max(fallbackPeak, active) }
+        try await Task.sleep(nanoseconds: 3_000_000)
+        if let failure { throw failure }
+        if key.contains(":") { throw ReportFailure.unavailable }
+        return daily
+      }
+    }, refreshRates: false)
+    model.selectedDate = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 28))!
+    model.requestDataIgnoreCaches = false
+    model.reportRange = .day90
+    for error in [ReportFailure.request(429), .credentials] {
+      keys = []
+      failure = error
+      model.loadApps()
+      await model.task?.value
+      precondition(peak == 6 && keys.count == 6 && model.coverage.failures.count == 90)
+      precondition(model.coverage.failures.values.allSatisfy { $0 == error })
+    }
+    failure = nil
+    keys = []
+    model.loadApps()
+    await model.task?.value
+    precondition(keys.count == Set(keys).count && Set(keys.filter { !$0.contains(":") }) == Set(model.selectedDays))
+    precondition((1...4).contains(fallbackPeak) && model.coverage.available.count == 90 && model.totalSaleModel?.units == 90)
+    keys = []
+    model.loadApps()
+    precondition(model.task == nil && keys.isEmpty)
+    print("Grouped concurrency, throttle and credential stops, daily fallback and cache reuse passed")
+  }
+
   static func main() async throws {
+    try await checkGroupedQueue()
     try await checkLocalAggregation()
     let config = Realm.Configuration(inMemoryIdentifier: UUID().uuidString,
                                      objectTypes: [SaleModel.self, CurrencyModel.self])

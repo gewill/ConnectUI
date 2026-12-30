@@ -362,8 +362,13 @@ struct ReportCoverage {
           }
         }
       }
-      // Only an empty seven-day overview needs the whole week in the first wave.
-      let limit = coverage.days.count == 7 && coverage.available.isEmpty ? 7 : 4
+      // Start the largest periods first. With a cached week the common
+      // 90-day plan has 12 gaps, so six slots can cover it in two waves.
+      // A missing rollup can fan out into a month of daily requests; drain
+      // back to the daily limit before scheduling those replacements.
+      let coldWeek = coverage.days.count == 7 && coverage.available.isEmpty
+      let groupedLoad = days.count > 4 && days.contains { $0.days.count > 1 }
+      var limit = coldWeek ? 7 : (groupedLoad ? 6 : 4)
       for _ in 0..<min(days.count, limit) {
         if let day = queue.popLast() { enqueue(day) }
       }
@@ -379,7 +384,9 @@ struct ReportCoverage {
           // ASC sometimes publishes the daily files before the roll-up.
           let fallback = result.period.days.map(SalesPeriod.daily)
           periods.replaceSubrange(index...index, with: fallback)
-          queue.append(contentsOf: fallback)
+          limit = 4
+          // popLast consumes the remaining rollups before the daily fallback.
+          queue.insert(contentsOf: fallback, at: 0)
         } else {
           batch.append(result)
         }
@@ -389,7 +396,9 @@ struct ReportCoverage {
         }
         active -= 1
         while stopped == nil, active < limit, let day = queue.popLast() { enqueue(day) }
-        if batch.count >= 4 || coverage.available.isEmpty {
+        // Keep progress independent of network concurrency. A slow fifth
+        // or sixth response must not delay the first visible update.
+        if !batch.isEmpty && (batch.count >= 4 || coverage.available.isEmpty) {
           await commit(batch, account: source.accountID)
           batch.removeAll(keepingCapacity: true)
         }
