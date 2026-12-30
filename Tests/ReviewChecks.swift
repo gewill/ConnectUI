@@ -164,6 +164,111 @@ struct ReviewChecks {
     await denied.load(next: true)
     precondition(!denied.hasMore && !denied.retryNext)
     precondition(!denied.loaded && denied.failure != nil && denied.entries.isEmpty && !denied.loading)
+    var clock = now
+    var attempts = 0
+    var fault: Error?
+    var delay = false
+    let detailInbox = ReviewInbox(now: { clock }) { _ in
+      ReviewFeed { _ in
+        attempts += 1
+        if delay { try await Task.sleep(nanoseconds: 40_000_000) }
+        if let error = fault {
+          fault = nil
+          throw error
+        }
+        return CustomerReviewsResponse(data: [first], included: replies, links: .init(this: "detail"))
+      }
+    }
+    await detailInbox.load([("a", "A")])
+    let detail = detailInbox.detail(for: "a")
+    await detail.loadIfNeeded()
+    precondition(attempts == 1 && detail.entries == [rows[0]])
+    clock.addTimeInterval(299)
+    let reopened = detailInbox.detail(for: "a")
+    await reopened.loadIfNeeded()
+    precondition(reopened === detail && attempts == 1)
+    clock.addTimeInterval(1)
+    fault = APIProvider.Error.requestExecutorError(URLError(.timedOut))
+    await reopened.loadIfNeeded()
+    precondition(attempts == 3 && detail.failure == nil && detail.entries == [rows[0]])
+    fault = URLError(.notConnectedToInternet)
+    await detail.load()
+    precondition(attempts == 4 && detail.failure != nil && detail.entries == [rows[0]])
+    await detail.loadIfNeeded()
+    precondition(attempts == 5 && detail.failure == nil)
+    clock.addTimeInterval(-1)
+    await detail.loadIfNeeded()
+    precondition(attempts == 6)
+    fault = APIProvider.Error.requestFailure(429, nil, nil)
+    await detail.load()
+    await detail.loadIfNeeded()
+    precondition(attempts == 7 && detail.throttled && detail.loaded)
+    clock.addTimeInterval(61)
+    await detail.loadIfNeeded()
+    precondition(attempts == 8 && !detail.throttled)
+    let other = detailInbox.detail(for: "b")
+    precondition(!other.loaded && other !== detail)
+    await other.loadIfNeeded()
+    fault = APIProvider.Error.requestFailure(403, nil, nil)
+    await detail.load()
+    precondition(attempts == 10 && detail.restricted && !other.loaded && detailInbox.items.isEmpty)
+    delay = true
+    let inFlight = Task { await detail.loadIfNeeded() }
+    while !detail.loading { await Task.yield() }
+    await reopened.loadIfNeeded()
+    detailInbox.invalidate()
+    await inFlight.value
+    precondition(attempts == 11 && !detail.loaded && detail.entries.isEmpty && !detail.loading)
+    delay = false
+    await detail.loadIfNeeded()
+    clock.addTimeInterval(86400)
+    fault = URLError(.notConnectedToInternet)
+    await detail.loadIfNeeded()
+    precondition(!detail.loaded && detail.entries.isEmpty)
+    // Never mistake a partial inbox snapshot for a complete detail page.
+    var pages = 0
+    let pagedInbox = ReviewInbox(now: { clock }) { _ in
+      ReviewFeed { cursor in
+        pages += 1
+        return CustomerReviewsResponse(data: cursor == nil ? [first] : [second], included: replies,
+          links: .init(this: "page", next: cursor == nil ? "next" : nil))
+      }
+    }
+    await pagedInbox.load([("p", "Paged")])
+    let paged = pagedInbox.detail(for: "p")
+    precondition(!paged.loaded)
+    await paged.loadIfNeeded()
+    await paged.load(next: true)
+    await paged.loadIfNeeded()
+    precondition(pages == 3 && paged.entries == rows && !paged.retryNext)
+    await pagedInbox.load([("p", "Paged")], force: true)
+    precondition(pages == 4 && paged.hasMore && paged.entries.count == 1)
+    await paged.load(next: true)
+    precondition(pages == 5 && paged.entries == rows)
+    let bypassKey = UserDefaultsKeys.requestDataIgnoreCaches.rawValue
+    UserDefaults.standard.setVolatileDomain([bypassKey: true], forName: UserDefaults.argumentDomain)
+    await paged.loadIfNeeded()
+    precondition(pages == 6 && paged.hasMore)
+    UserDefaults.standard.setVolatileDomain([bypassKey: false], forName: UserDefaults.argumentDomain)
+
+    // A slow inbox request must not roll back a newer foreground result.
+    var racingRequests = 0
+    let concurrentInbox = ReviewInbox(now: { clock }) { _ in
+      ReviewFeed { _ in
+        racingRequests += 1
+        let slow = racingRequests == 1
+        if slow { try await Task.sleep(nanoseconds: 80_000_000) }
+        return CustomerReviewsResponse(data: [slow ? first : second], links: .init(this: "race"))
+      }
+    }
+    let background = Task { await concurrentInbox.load([("a", "A")]) }
+    while racingRequests == 0 { await Task.yield() }
+    let foreground = concurrentInbox.detail(for: "a")
+    await foreground.loadIfNeeded()
+    await background.value
+    precondition(foreground.entries.first?.id == second.id && concurrentInbox.items.first?.review.id == second.id)
+    print("Partial snapshots, cursor transfer, cache bypass and late inbox responses passed")
+    print("Detail reuse, TTL, retry, offline fallback, rollback, 429, 403 and in-flight invalidation passed")
     var instant = now
     var calls: [String] = []
     var running = 0

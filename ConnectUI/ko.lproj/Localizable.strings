@@ -206,3 +206,4 @@
 "Some changes take effect after restarting the app." = "일부 변경 사항은 앱을 다시 시작한 후 적용됩니다.";
 "Follow app language" = "앱 언어 따르기";
 "Do not include API keys, account IDs, sales reports or customer data." = "API 키, 계정 ID, 판매 보고서 또는 고객 정보를 포함하지 마세요.";
+"Too many requests. Try again in a minute." = "요청이 너무 많습니다. 1분 후에 다시 시도하세요.";

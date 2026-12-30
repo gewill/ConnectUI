@@ -13,6 +13,7 @@ struct InboxItem: Identifiable {
     let entries: [ReviewEntry]
     let refreshed: Date
     var retry: Bool?
+    var complete: Bool?
 
     // Classify at the last successful check so crossing the 90-day boundary
     // cannot postpone an already-due request.
@@ -36,6 +37,7 @@ struct InboxItem: Identifiable {
   @Published private(set) var loading = false
   @Published private(set) var failure: LocalizedStringKey?
   private var cache: [String: Snapshot] = [:]
+  private var details: [String: ReviewFeed] = [:]
   private var publishedApps: [(String, String)] = []
   private var activeIDs: Set<String> = []
   private var generation = UUID()
@@ -51,7 +53,29 @@ struct InboxItem: Identifiable {
     self.makeFeed = makeFeed
   }
 
+  // Each inbox belongs to one credential session. Only complete snapshots
+  // can seed a detail page: the inbox does not persist pagination cursors.
+  func detail(for id: String) -> ReviewFeed {
+    if let feed = details[id] { return feed }
+    let feed = makeFeed(id)
+    feed.now = now
+    feed.retryTransientErrors = true
+    feed.onDenied = { [weak self] in self?.invalidate() }
+    feed.onRefresh = { [weak self] entries, more, date in
+      guard let self else { return }
+      self.cache[id] = Snapshot(entries: entries, refreshed: date, complete: !more)
+      if self.publishedApps.contains(where: { $0.0 == id }) { self.publish(self.publishedApps) }
+    }
+    if let snapshot = cache[id], snapshot.complete == true, snapshot.retry != true,
+       snapshot.canDisplay(at: now()) {
+      feed.adopt(snapshot.entries, at: snapshot.refreshed)
+    }
+    details[id] = feed
+    return feed
+  }
+
   func invalidate() {
+    for feed in details.values { feed.reset() }
     generation = UUID()
     restored = true
     disk?.remove(.inbox)
@@ -104,7 +128,7 @@ struct InboxItem: Identifiable {
       let stored = await disk.read(.inbox, as: [String: Snapshot].self) ?? [:]
       guard generation == token else { return }
       guard !Task.isCancelled else { return }
-      cache = stored
+      cache.merge(stored) { current, saved in current.refreshed >= saved.refreshed ? current : saved }
     }
     if !apps.isEmpty { restored = true }
     let instant = now()
@@ -114,6 +138,9 @@ struct InboxItem: Identifiable {
     func priority(_ id: String) -> (Bool, Int, Date) {
       let date = latest[id] ?? .distantPast
       return (instant.timeIntervalSince(date) <= 90 * 86400, max(0, activity[id] ?? 0), date)
+    }
+    for id in Array(details.keys) where !ids.contains(id) {
+      details.removeValue(forKey: id)?.reset()
     }
     let previousCount = cache.count
     cache = cache.filter { ids.contains($0.key) && $0.value.canDisplay(at: instant) }
@@ -147,6 +174,8 @@ struct InboxItem: Identifiable {
     let factory = makeFeed
     await withTaskGroup(of: (String, ReviewFeed).self) { group in
       var queue = pending.makeIterator()
+      // A foreground refresh can finish while an earlier inbox request is in flight.
+      let previousDates = cache.mapValues(\.refreshed)
       func enqueue(_ id: String) {
         group.addTask { @MainActor in
           let feed = factory(id)
@@ -161,6 +190,10 @@ struct InboxItem: Identifiable {
       var throttled = false
       while let (id, feed) = await group.next() {
         guard token == generation, !Task.isCancelled else { group.cancelAll(); return }
+        if !feed.restricted, previousDates[id] != cache[id]?.refreshed {
+          if !throttled, let (next, _) = queue.next() { enqueue(next) }
+          continue
+        }
         if let error = feed.failure {
           failure = error
           if feed.restricted {
@@ -172,7 +205,9 @@ struct InboxItem: Identifiable {
           // Keep the last good result visible but retry it on the next load.
           cache[id]?.retry = true
         } else if feed.loaded {
-          cache[id] = Snapshot(entries: feed.entries, refreshed: now())
+          let timestamp = now()
+          cache[id] = Snapshot(entries: feed.entries, refreshed: timestamp, complete: !feed.hasMore)
+          details[id]?.adopt(feed.entries, at: timestamp, page: feed)
           changed += 1
           // Surface a new top-three review without waiting for unrelated apps.
           let cutoff = items.count < 3 ? Date.distantPast : items[2].review.date

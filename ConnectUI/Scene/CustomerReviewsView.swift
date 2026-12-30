@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct CustomerReviewsView: View {
+  @Environment(\.locale) private var locale
   @ObservedObject var feed: ReviewFeed
+  @Binding var filter: ReviewFilter
+  let searchFocus: FocusState<Bool>.Binding
+  let compactSearch: Bool
 
   var body: some View {
     ScrollView {
@@ -9,9 +13,14 @@ struct CustomerReviewsView: View {
         controls
         if let failure = feed.failure {
           RetryNotice(message: failure) { Task { await feed.load(next: feed.retryNext) } }
+            .disabled(feed.throttled)
+          if let timestamp = feed.refreshed, !feed.retryNext {
+            Text("Refresh failed. Showing cached data from \(timestamp.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))).")
+              .font(.footnote).foregroundStyle(.secondary)
+          }
         }
         if !feed.entries.isEmpty {
-          ReviewResults(entries: feed.filter.apply(to: feed.entries), loaded: feed.entries.count)
+          ReviewResults(entries: filter.apply(to: feed.entries), loaded: feed.entries.count)
           if feed.hasMore && !feed.loading && feed.failure == nil {
             Button("Load more reviews") { Task { await feed.load(next: true) } }
               .frame(maxWidth: .infinity)
@@ -27,52 +36,57 @@ struct CustomerReviewsView: View {
         }
       }
       .frame(maxWidth: 720)
-      .padding()
+      .padding([.horizontal, .bottom])
+      .padding(.top, compactSearch ? 4 : 16)
       .frame(maxWidth: .infinity)
     }
-    .task { if !feed.loaded { await feed.load() } }
+    .scrollDismissesKeyboard(.interactively)
+    .task { await feed.loadIfNeeded() }
     .refreshable { await feed.load() }
   }
 
   private var territories: [String] {
     var values = Set(feed.entries.map(\.territory))
-    values.insert(feed.filter.territory)
+    values.insert(filter.territory)
     values.remove("")
     return values.sorted()
   }
 
   private var controls: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: compactSearch ? 4 : 10) {
       HStack(spacing: 10) {
-        TextField("Search loaded reviews", text: $feed.filter.search)
+        TextField("Search loaded reviews", text: $filter.search)
           .textFieldStyle(.roundedBorder)
+          .focused(searchFocus)
+          .submitLabel(.done)
+          .onSubmit { searchFocus.wrappedValue = false }
         Menu {
-          Picker("Sort by", selection: $feed.filter.order) {
+          Picker("Sort by", selection: $filter.order) {
             Text("Newest first").tag(ReviewFilter.Order.newest)
             Text("Oldest first").tag(ReviewFilter.Order.oldest)
             Text("Highest rating").tag(ReviewFilter.Order.highest)
             Text("Lowest rating").tag(ReviewFilter.Order.lowest)
           }
-          Picker("Rating", selection: $feed.filter.rating) {
+          Picker("Rating", selection: $filter.rating) {
             Text("All ratings").tag(0)
             ForEach((1...5).reversed(), id: \.self) { stars in
               Text(verbatim: String(repeating: "★", count: stars)).tag(stars)
             }
           }
-          Picker("Territory", selection: $feed.filter.territory) {
+          Picker("Territory", selection: $filter.territory) {
             Text("All territories").tag("")
             ForEach(territories, id: \.self) {
               Text(verbatim: $0).tag($0)
             }
           }
-          Picker("Date range", selection: $feed.filter.days) {
+          Picker("Date range", selection: $filter.days) {
             Text("All time").tag(0)
             Text("Last 7 days").tag(7)
             Text("Last 30 days").tag(30)
             Text("Last 90 days").tag(90)
           }
           Divider()
-          Button("Reset filters") { feed.filter = ReviewFilter() }
+          Button("Reset filters") { filter = ReviewFilter() }
         } label: {
           Label("Filter and sort", systemImage: "line.3.horizontal.decrease.circle")
             .labelStyle(.iconOnly)
@@ -81,17 +95,17 @@ struct CustomerReviewsView: View {
         Button { Task { await feed.load() } } label: {
           Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
         }
-        .disabled(feed.loading)
+        .disabled(feed.loading || feed.throttled)
       }
-      Picker("Reply status", selection: $feed.filter.replies) {
+      Picker("Reply status", selection: $filter.replies) {
         Text("All").tag(ReviewFilter.Replies.all)
         Text("Replied").tag(ReviewFilter.Replies.published)
         Text("Unreplied").tag(ReviewFilter.Replies.unanswered)
       }
       .pickerStyle(.segmented)
       .labelsHidden()
-      if feed.filter != ReviewFilter() {
-        Button("Reset filters") { feed.filter = ReviewFilter() }
+      if filter != ReviewFilter() {
+        Button("Reset filters") { filter = ReviewFilter() }
           .font(.callout)
       }
     }

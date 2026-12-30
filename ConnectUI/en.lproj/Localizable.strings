@@ -206,3 +206,4 @@
 "Some changes take effect after restarting the app." = "Some changes take effect after restarting the app.";
 "Follow app language" = "Follow app language";
 "Do not include API keys, account IDs, sales reports or customer data." = "Do not include API keys, account IDs, sales reports or customer data.";
+"Too many requests. Try again in a minute." = "Too many requests. Try again in a minute.";

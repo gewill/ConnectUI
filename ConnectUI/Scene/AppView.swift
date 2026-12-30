@@ -6,15 +6,25 @@ struct AppView: View {
   @StateObject private var viewModel: AppViewModel
   @StateObject private var reviews: ReviewFeed
   @State private var section: Section = .versions
+  @State private var reviewFilter = ReviewFilter()
+  @FocusState private var searchingReviews: Bool
+  #if os(iOS)
+  @Environment(\.verticalSizeClass) private var verticalSize
+  #endif
+  private var collapseHeader: Bool {
+    #if os(iOS)
+    section == .reviews && verticalSize == .compact && searchingReviews
+    #else
+    false
+    #endif
+  }
   private let embedded: Bool
 
   init(appId: String, cachedApp: AppModel? = nil, embedded: Bool = false, showReviews: Bool = false) {
     _section = State(initialValue: showReviews ? .reviews : .versions)
     self.embedded = embedded
     _viewModel = StateObject(wrappedValue: AppViewModel(appId: appId, cachedApp: cachedApp))
-    _reviews = StateObject(wrappedValue: ReviewFeed(appID: appId, api: provider) { [weak inbox = Store.shared.reviewInbox()] in
-      inbox?.invalidate()
-    })
+    _reviews = StateObject(wrappedValue: Store.shared.reviewInbox().detail(for: appId))
   }
 
   private var name: String {
@@ -49,6 +59,10 @@ struct AppView: View {
         }
         .frame(maxWidth: 720, alignment: .leading)
         .padding(16)
+        .frame(height: collapseHeader ? 0 : nil, alignment: .top)
+        .clipped()
+        .accessibilityHidden(collapseHeader)
+        .allowsHitTesting(!collapseHeader)
         Divider()
         switch section {
         case .versions:
@@ -59,7 +73,7 @@ struct AppView: View {
               .frame(maxWidth: .infinity)
           }
         case .reviews:
-          CustomerReviewsView(feed: reviews)
+          CustomerReviewsView(feed: reviews, filter: $reviewFilter, searchFocus: $searchingReviews, compactSearch: collapseHeader)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)

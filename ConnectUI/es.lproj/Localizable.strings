@@ -206,3 +206,4 @@
 "Some changes take effect after restarting the app." = "Algunos cambios se aplicarán al reiniciar la app.";
 "Follow app language" = "Usar el idioma de la app";
 "Do not include API keys, account IDs, sales reports or customer data." = "No incluyas claves de API, identificadores de cuenta, informes de ventas ni datos de clientes.";
+"Too many requests. Try again in a minute." = "Demasiadas solicitudes. Vuelve a intentarlo en un minuto.";

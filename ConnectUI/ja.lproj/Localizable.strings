@@ -206,3 +206,4 @@
 "Some changes take effect after restarting the app." = "一部の変更はアプリの再起動後に反映されます。";
 "Follow app language" = "アプリの言語に合わせる";
 "Do not include API keys, account IDs, sales reports or customer data." = "API キー、アカウント ID、売上レポート、顧客情報は送信しないでください。";
+"Too many requests. Try again in a minute." = "リクエストが多すぎます。1分後にもう一度お試しください。";

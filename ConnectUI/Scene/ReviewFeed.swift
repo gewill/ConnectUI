@@ -71,10 +71,15 @@ struct ReviewFilter: Equatable {
   @Published private(set) var failure: LocalizedStringKey?
   @Published private(set) var loaded = false
   @Published private(set) var hasMore = false
-  @Published var filter = ReviewFilter()
+  private(set) var refreshed: Date?
+  private var revision = UUID()
+  private var blockedUntil: Date?
+  var now: () -> Date = Date.init
+  var onRefresh: (([ReviewEntry], Bool, Date) -> Void)?
+  var retryTransientErrors = false
   private(set) var restricted = false
-  private(set) var throttled = false
-  private var onDenied: (() -> Void)?
+  @Published private(set) var throttled = false
+  var onDenied: (() -> Void)?
   private let fetch: Fetch
   private var cursor: CustomerReviewsResponse?
   private(set) var retryNext = false
@@ -99,27 +104,89 @@ struct ReviewFilter: Equatable {
     self.onDenied = onDenied
   }
 
-  private func clearRestrictedContent() {
-    onDenied?()
-    restricted = true
+  func reset() {
+    revision = UUID()
+    refreshed = nil
+    blockedUntil = nil
+    loading = false
+    failure = nil
+    restricted = false
+    throttled = false
     entries = []
     cursor = nil
     loaded = false
     hasMore = false
     retryNext = false
-    filter = ReviewFilter()
+  }
+
+  private func clearRestrictedContent() {
+    reset()
+    onDenied?()
+    restricted = true
+  }
+
+  func adopt(_ rows: [ReviewEntry], at date: Date, page: ReviewFeed? = nil) {
+    guard !loading, refreshed.map({ $0 <= date }) ?? true else { return }
+    reset()
+    entries = rows
+    refreshed = date
+    cursor = page?.cursor
+    hasMore = cursor != nil
+    loaded = true
+  }
+
+  func loadIfNeeded() async {
+    guard !loading, !Task.isCancelled else { return }
+    if let refreshed {
+      let age = now().timeIntervalSince(refreshed)
+      if !(0..<86400).contains(age) { reset() }
+      else if age < 300, failure == nil,
+              !UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue) { return }
+    }
+    // The session owns the request. A tab switch must not cancel a load
+    // that the next view is already observing.
+    let token = revision
+    await Task {
+      guard token == revision else { return }
+      await load(next: retryNext)
+    }.value
+  }
+
+  private static func transient(_ error: Error) -> Bool {
+    switch error {
+    case APIProvider.Error.requestExecutorError(let underlying):
+      return transient(underlying)
+    case APIProvider.Error.requestFailure(let code, _, _):
+      return [408, 500, 502, 503, 504].contains(code)
+    case let url as URLError:
+      return [.timedOut, .networkConnectionLost, .cannotConnectToHost, .dnsLookupFailed].contains(url.code)
+    default: return false
+    }
   }
 
   func load(next: Bool = false) async {
     guard !loading, !Task.isCancelled, !next || hasMore else { return }
+    if let blockedUntil, now() < blockedUntil { return }
+    let token = revision
+    blockedUntil = nil
     restricted = false
     throttled = false
     loading = true
     retryNext = next
     failure = nil
-    defer { loading = false }
+    defer { if token == revision { loading = false } }
     do {
-      let page = try await fetch(next ? cursor : nil)
+      let previous = next ? cursor : nil
+      let page: CustomerReviewsResponse
+      do {
+        page = try await fetch(previous)
+      } catch {
+        guard token == revision, retryTransientErrors, Self.transient(error) else { throw error }
+        try await Task.sleep(nanoseconds: 600_000_000)
+        guard token == revision else { return }
+        page = try await fetch(previous)
+      }
+      guard token == revision else { return }
       try Task.checkCancellation()
       let batch = try ReviewEntry.entries(in: page)
       var seen = next ? Set(entries.map(\.id)) : []
@@ -128,8 +195,14 @@ struct ReviewFilter: Equatable {
       hasMore = page.links.next != nil
       cursor = hasMore ? page : nil
       loaded = true
+      retryNext = false
+      if !next {
+        let date = now()
+        refreshed = date
+        onRefresh?(entries, hasMore, date)
+      }
     } catch {
-      guard !Task.isCancelled else { return }
+      guard token == revision, !Task.isCancelled else { return }
       switch error {
       case APIProvider.Error.requestFailure(403, _, _):
         clearRestrictedContent()
@@ -139,7 +212,16 @@ struct ReviewFilter: Equatable {
         failure = "Check your App Store Connect API key."
       case APIProvider.Error.requestFailure(429, _, _):
         throttled = true
-        failure = "Could not load reviews. Check your connection and retry."
+        blockedUntil = now().addingTimeInterval(60)
+        failure = "Too many requests. Try again in a minute."
+        if retryTransientErrors {
+          Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard let self, self.revision == token, self.blockedUntil.map({ self.now() >= $0 }) == true else { return }
+            self.throttled = false
+            self.failure = "Could not load reviews. Check your connection and retry."
+          }
+        }
       default:
         failure = "Could not load reviews. Check your connection and retry."
       }
