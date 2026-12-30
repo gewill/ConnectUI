@@ -49,6 +49,11 @@ struct ReportView: View {
         viewModel.loadApps()
       }
 
+      if viewModel.coverage.days.count >= 28 {
+        Toggle("Daily detail", isOn: $viewModel.dailyDetail)
+          .onChange(of: viewModel.dailyDetail) { _ in viewModel.loadApps() }
+      }
+
       HStack(alignment: .center, spacing: 0.0) {
         DatePicker("Select date", selection: $viewModel.selectedDate, displayedComponents: .date)
           .onChange(of: viewModel.selectedDate) { _ in

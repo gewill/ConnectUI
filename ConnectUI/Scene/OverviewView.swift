@@ -64,7 +64,7 @@ struct OverviewView: View {
           Label("Units", systemImage: "shippingbox.fill").foregroundStyle(.teal)
           HStack {
             Text(verbatim: sales.totalSaleModel?.units.formatted() ?? "—").font(.title.bold())
-            if wide && !sales.coverage.partial && sales.trend.count > 1 {
+            if wide && !sales.grouped && !sales.coverage.partial && sales.trend.count > 1 {
               Spacer()
               UnitsSparkline(points: sales.trend)
             }

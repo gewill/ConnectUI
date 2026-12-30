@@ -133,6 +133,7 @@ struct ReportChecks {
         return first
       }
     }, refreshRates: false)
+    batch.dailyDetail = true
     batch.reportRange = .day90
     batch.requestDataIgnoreCaches = false
     batch.loadApps()
@@ -152,6 +153,53 @@ struct ReportChecks {
     batch.loadApps()
     await batch.task?.value
     precondition(count == 95 && batch.coverage.failures.count == 90 && batch.totalSaleModel?.units == 270)
+    let monthly = Data("""
+    Apple Identifier	SKU	Title	Product Type Identifier	Units	Developer Proceeds	Currency of Proceeds	Begin Date	End Date
+    1	Demo	Example	1	90	2.50	USD	11/01/2025	11/30/2025
+    """.utf8)
+    var keys: [String] = []
+    var rollupMissing = false
+    let long = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: "long") { key in
+        keys.append(key)
+        if key.hasPrefix("M:") {
+          if rollupMissing { throw ReportFailure.unavailable }
+          return try monthly.gzipped()
+        }
+        return first
+      }
+    }, refreshRates: false)
+    long.selectedDate = formatter.date(from: "2025-11-30")!
+    long.reportRange = .day30
+    long.requestDataIgnoreCaches = false
+    long.loadApps()
+    await long.task?.value
+    precondition(keys == ["M:2025-11"] && long.coverage.available.count == 30 && long.trend.count == 1)
+    precondition(long.totalSaleModel?.units == 90 && long.trend.first?.span == 30)
+    long.loadApps()
+    precondition(long.task == nil && keys.count == 1)
+    long.dailyDetail = true
+    long.loadApps()
+    await long.task?.value
+    precondition(keys.count == 31 && long.trend.count == 30 && long.totalSaleModel?.units == 90)
+    long.dailyDetail = false
+    long.loadApps()
+    precondition(long.task == nil && long.totalSaleModel?.units == 90)
+    for end in ["2025-09-30", "2025-06-30"] {
+      rollupMissing = end == "2025-09-30"
+      keys = []
+      long.selectedDate = formatter.date(from: end)!
+      long.loadApps()
+      await long.task?.value
+      precondition(keys.count == 31 && long.coverage.missing.isEmpty && long.totalSaleModel?.units == 90)
+    }
+    long.reportRange = .day90
+    long.selectedDate = formatter.date(from: "2025-12-28")!
+    let window = long.selectedDays
+    let plan = SalesPeriod.plan(window, candidates: SalesPeriod.candidates(window), cached: [])
+    precondition(plan.flatMap(\.days) == window && plan.filter { $0.key.hasPrefix("M:") }.count == 2)
+    precondition(plan.contains { $0.key == "W:2025-12-07" && $0.days.first == "2025-12-01" })
+    print("Monthly coverage, daily switch, missing and mismatched rollups, week endings and no overlap passed")
     var weekCalls = 0
     let week = ReportViewModel(realm: db, source: {
       SalesSource(accountID: "cold") { _ in

@@ -5,6 +5,7 @@ struct SalesPoint: Identifiable {
   let index: Int
   let segment: Int
   let total: SaleReportModel
+  var span = 1
   var id: String { total.id }
 }
 
@@ -49,12 +50,15 @@ struct SalesTrend: View {
           }
         }
         if model.coverage.days.count > 1 {
+          if model.grouped {
+            Text("Daily average by report period").font(.caption)
+          }
           plot.frame(height: 100)
         }
         if let cursor, model.coverage.days.indices.contains(cursor) {
-          let point = model.trend.first(where: { $0.index == cursor })
+          let point = model.trend.first(where: { ($0.index..<($0.index + $0.span)).contains(cursor) })
           HStack {
-            Text(verbatim: model.coverage.days[cursor])
+            Text(verbatim: point?.total.showDateRange ?? model.coverage.days[cursor])
             if let point {
               Text(verbatim: display(point.total))
             } else {
@@ -81,7 +85,7 @@ struct SalesTrend: View {
 
   private var plot: some View {
     Chart {
-      if !model.coverage.partial && model.coverage.failures.isEmpty {
+      if !model.grouped && model.previous.allSatisfy({ $0.span == 1 }) && !model.coverage.partial && model.coverage.failures.isEmpty {
         ForEach(model.previous) { p in
           LineMark(x: .value("Day", p.index), y: .value("Previous", amount(p.total)),
                    series: .value("Period", "previous"))
@@ -90,23 +94,31 @@ struct SalesTrend: View {
         }
       }
       ForEach(model.trend) { p in
-        LineMark(x: .value("Day", p.index), y: .value("Current", amount(p.total)),
-                 series: .value("Period", String(p.segment)))
-          .interpolationMethod(.monotone)
-          .foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2.5))
-        PointMark(x: .value("Day", p.index), y: .value("Current", amount(p.total)))
-          .symbolSize(cursor == p.index ? 60 : 10).foregroundStyle(.white)
+        if model.grouped {
+          RectangleMark(xStart: .value("Start", Double(p.index) - 0.5),
+                        xEnd: .value("End", Double(p.index + p.span) - 0.5),
+                        yStart: .value("Zero", 0.0),
+                        yEnd: .value("Average", amount(p.total) / Double(p.span)))
+            .foregroundStyle(.white.opacity(cursor.map { ($0 >= p.index && $0 < p.index + p.span) } == true ? 1 : 0.72))
+        } else {
+          LineMark(x: .value("Day", p.index), y: .value("Current", amount(p.total)),
+                   series: .value("Period", String(p.segment)))
+            .interpolationMethod(.monotone)
+            .foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2.5))
+          PointMark(x: .value("Day", p.index), y: .value("Current", amount(p.total)))
+            .symbolSize(cursor == p.index ? 60 : 10).foregroundStyle(.white)
+        }
       }
     }
-    .chartYScale(domain: .automatic(includesZero: false))
-    .chartXScale(domain: 0...max(1, model.coverage.days.count - 1))
+    .chartYScale(domain: .automatic(includesZero: model.grouped))
+    .chartXScale(domain: -0.5...max(0.5, Double(model.coverage.days.count) - 0.5))
     .chartXAxis(.hidden).chartYAxis(.hidden)
     .chartOverlay { proxy in
       GeometryReader { geo in
         Rectangle().fill(.clear).contentShape(Rectangle())
           .onTapGesture { location in
             let x = location.x - geo[proxy.plotAreaFrame].minX
-            cursor = proxy.value(atX: x, as: Int.self)
+            cursor = proxy.value(atX: x, as: Double.self).map { Int($0.rounded()) }
           }
       }
     }

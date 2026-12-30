@@ -6,6 +6,66 @@ import SwiftCSV
 import SwiftUI
 import SwiftyJSON
 
+// A period owns a disjoint set of calendar days. Aggregate keys never match
+// legacy yyyy-MM-dd rows, even when a week and month start on the same day.
+struct SalesPeriod: Sendable {
+  let key: String
+  let days: [String]
+
+  static func daily(_ date: String) -> Self { Self(key: date, days: [date]) }
+
+  static func candidates(_ window: [String]) -> [SalesPeriod] {
+    guard window.count >= 28 else { return [] }
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+    formatter.dateFormat = "yyyy-MM-dd"
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = formatter.timeZone
+    let today = formatter.string(from: Date())
+    var result: [SalesPeriod] = []
+    for (i, day) in window.enumerated() {
+      guard let date = formatter.date(from: day) else { continue }
+      if day.hasSuffix("-01"), let count = calendar.range(of: .day, in: .month, for: date)?.count,
+         i + count <= window.count, window[i + count - 1] < today {
+        result.append(Self(key: "M:" + day.prefix(7), days: Array(window[i..<(i + count)])))
+      }
+      if calendar.component(.weekday, from: date) == 2 && i + 7 <= window.count, window[i + 6] < today {
+        result.append(Self(key: "W:" + window[i + 6], days: Array(window[i..<(i + 7)])))
+      }
+    }
+    return result.sorted { $0.days.count > $1.days.count }
+  }
+
+  static func plan(_ window: [String], candidates: [SalesPeriod], cached: Set<String>) -> [SalesPeriod] {
+    var free = Set(window)
+    var periods: [SalesPeriod] = []
+    // Reuse already downloaded periods first. Never hide cached daily rows
+    // while waiting for a coarser report.
+    for hit in [true, false] {
+      for block in candidates where cached.contains(block.key) == hit {
+        guard free.isSuperset(of: block.days),
+              hit ? !cached.isSuperset(of: block.days) : cached.isDisjoint(with: block.days) else { continue }
+        periods.append(block)
+        free.subtract(block.days)
+      }
+    }
+    return (periods + free.map(daily)).sorted { $0.days[0] < $1.days[0] }
+  }
+
+  func validate(_ rows: [[String: String]]) throws {
+    guard days.count > 1 else { return }
+    func usDate(_ day: String) -> String {
+      let parts = day.split(separator: "-")
+      return [parts[1], parts[2], parts[0]].joined(separator: "/")
+    }
+    let first = usDate(days[0]), last = usDate(days[days.count - 1])
+    guard rows.allSatisfy({ $0["Begin Date"] == first && $0["End Date"] == last }) else {
+      throw ReportFailure.invalidReport
+    }
+  }
+}
+
 struct SalesSource {
   let accountID: String
   let fetch: @MainActor (String) async throws -> Data
@@ -13,14 +73,21 @@ struct SalesSource {
   static func current() -> SalesSource? {
     let key = store.connectKeyModel
     guard key.isValid else { return nil }
-    let api = provider
-    let vendor = key.vendorNumber
-    return SalesSource(accountID: key.id) { day in
+    return live(accountID: key.id, vendor: key.vendorNumber, api: provider)
+  }
+
+  static func live(accountID: String, vendor: String, api: APIProvider?) -> SalesSource {
+    SalesSource(accountID: accountID) { key in
+      let frequency: APIEndpoint.V1.SalesReports.GetParameters.FilterFrequency
+      if key.hasPrefix("M:") { frequency = .monthly }
+      else if key.hasPrefix("W:") { frequency = .weekly }
+      else { frequency = .daily }
+      let day = frequency == .daily ? key : String(key.dropFirst(2))
       guard let api else { throw ReportFailure.credentials }
       let request = APIEndpoint.v1.salesReports.get(parameters: .init(
         filterVendorNumber: [vendor],
         filterReportType: [.sales], filterReportSubType: [.summary],
-        filterFrequency: [.daily], filterReportDate: [day]
+        filterFrequency: [frequency], filterReportDate: [day]
       ))
       return try await api.request(request)
     }
@@ -71,6 +138,11 @@ struct ReportCoverage {
   @AppStorage(UserDefaultsKeys.reportRange.rawValue) var reportRange: ReportRange = .day7
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) var requestDataIgnoreCaches: Bool = false
   @AppStorage(UserDefaultsKeys.lastCheckRatesDate.rawValue) var lastCheckRatesDate: TimeInterval = Date().yesterday.unixTimestamp
+
+  @Published var dailyDetail = false
+  private var loadedDailyDetail = false
+  private var periods: [SalesPeriod] = []
+  var grouped: Bool { periods.contains { $0.days.count > 1 } }
 
   private(set) var trend: [SalesPoint] = []
   private(set) var previous: [SalesPoint] = []
@@ -144,6 +216,7 @@ struct ReportCoverage {
     let window = selectedDays
     guard let source = source() else {
       cancelTask()
+      periods = []
       accountID = nil
       summaries = [:]
       previous = []
@@ -151,7 +224,8 @@ struct ReportCoverage {
       return
     }
 
-    let same = window == coverage.days && accountID == source.accountID
+    let same = window == coverage.days && accountID == source.accountID && loadedDailyDetail == dailyDetail
+    loadedDailyDetail = dailyDetail
     if same && isLoadingPage { return }
     cancelTask()
     let retry = same && retryAffected
@@ -160,7 +234,9 @@ struct ReportCoverage {
     if !same || !cacheValid {
       restore(window, account: source.accountID, failures: failures)
     }
-    let pending = requestDataIgnoreCaches && !retry ? window : coverage.affected
+    let affected = Set(coverage.affected)
+    let pending = periods.filter { (requestDataIgnoreCaches && !retry) || !affected.isDisjoint(with: $0.days) }
+      .sorted { $0.days.count == $1.days.count ? $0.days[0] > $1.days[0] : $0.days.count > $1.days.count }
     guard !pending.isEmpty else { return }
     isLoadingPage = true
     task = Task {
@@ -169,7 +245,7 @@ struct ReportCoverage {
           isLoadingPage = false
         }
       }
-      await download(Array(pending.reversed()), using: source)
+      await download(pending, using: source)
     }
   }
 
@@ -192,20 +268,24 @@ struct ReportCoverage {
     }
   }
 
-  private typealias Batch = (day: String, rows: Result<[[String: String]], ReportFailure>)
+  private typealias Batch = (period: SalesPeriod, rows: Result<[[String: String]], ReportFailure>)
 
-  private func download(_ days: [String], using source: SalesSource) async {
+  private func download(_ days: [SalesPeriod], using source: SalesSource) async {
     await withTaskGroup(of: Batch.self) { group in
-      var queue = days.makeIterator()
+      var queue = Array(days.reversed())
+      var active = 0
       var batch: [Batch] = []
       var stopped: ReportFailure?
-      func enqueue(_ day: String) {
+      func enqueue(_ day: SalesPeriod) {
+        active += 1
         group.addTask {
           do {
             try Task.checkCancellation()
-            let data = try await source.fetch(day)
+            let data = try await source.fetch(day.key)
             try Task.checkCancellation()
-            return (day, .success(try Self.parseReport(data)))
+            let rows = try Self.parseReport(data)
+            try day.validate(rows)
+            return (day, .success(rows))
           } catch {
             return (day, .failure(.classify(error)))
           }
@@ -214,27 +294,38 @@ struct ReportCoverage {
       // Only an empty seven-day overview needs the whole week in the first wave.
       let limit = coverage.days.count == 7 && coverage.available.isEmpty ? 7 : 4
       for _ in 0..<min(days.count, limit) {
-        if let day = queue.next() { enqueue(day) }
+        if let day = queue.popLast() { enqueue(day) }
       }
       while let result = await group.next() {
         guard !Task.isCancelled, self.source()?.accountID == source.accountID else {
           group.cancelAll()
           return
         }
-        batch.append(result)
+        if case .failure(let error) = result.rows, result.period.days.count > 1,
+           error == .unavailable || error == .invalidReport,
+           summaries[result.period.key] == nil,
+           let index = periods.firstIndex(where: { $0.key == result.period.key }) {
+          // ASC sometimes publishes the daily files before the roll-up.
+          let fallback = result.period.days.map(SalesPeriod.daily)
+          periods.replaceSubrange(index...index, with: fallback)
+          queue.append(contentsOf: fallback)
+        } else {
+          batch.append(result)
+        }
         if case .failure(let failure) = result.rows,
            failure == .credentials || failure == .request(429) {
           stopped = failure
         }
-        if stopped == nil, let day = queue.next() { enqueue(day) }
-        if batch.count == 4 || coverage.available.isEmpty {
+        active -= 1
+        while stopped == nil, active < limit, let day = queue.popLast() { enqueue(day) }
+        if batch.count >= 4 || coverage.available.isEmpty || result.period.days.count > 1 {
           commit(batch, account: source.accountID)
           batch.removeAll(keepingCapacity: true)
         }
       }
       guard !Task.isCancelled, self.source()?.accountID == source.accountID else { return }
       if let stopped {
-        while let day = queue.next() { batch.append((day, .failure(stopped))) }
+        while let day = queue.popLast() { batch.append((day, .failure(stopped))) }
       }
       if !batch.isEmpty { commit(batch, account: source.accountID) }
     }
@@ -246,12 +337,13 @@ struct ReportCoverage {
     var valid: [String: [SaleModel]] = [:]
     for result in batch {
       switch result.rows {
-      case .failure(let error): state.failures[result.day] = error
+      case .failure(let error):
+        for day in result.period.days { state.failures[day] = error }
       case .success(let rows):
-        valid[result.day] = rows.map { fields in
+        valid[result.period.key] = rows.map { fields in
           let row = SaleModel(dic: fields)
           row.connectKeyId = account
-          row.day = result.day
+          row.day = result.period.key
           return row
         }
       }
@@ -269,10 +361,12 @@ struct ReportCoverage {
         }
         for (day, rows) in valid {
           summaries[day] = summarize(rows)[day]
-          state.failures[day] = nil
+          for date in periods.first(where: { $0.key == day })?.days ?? [] { state.failures[date] = nil }
         }
       } catch {
-        for day in dates { state.failures[day] = .storage }
+        for period in periods where valid[period.key] != nil {
+          for day in period.days { state.failures[day] = .storage }
+        }
       }
     }
     publish(state)
@@ -281,17 +375,28 @@ struct ReportCoverage {
   private func restore(_ window: [String], account: String, failures: [String: ReportFailure] = [:]) {
     rates.removeAll(keepingCapacity: true)
     let prior = days(previousPeriod: true)
+    let priorCandidates = loadedDailyDetail ? [] : SalesPeriod.candidates(prior)
+    let priorKeys = prior + priorCandidates.map(\.key)
     let cached = realm.objects(SaleModel.self).where {
-      $0.day.in(prior) && $0.connectKeyId == account
+      $0.day.in(priorKeys) && $0.connectKeyId == account
     }
     previous = []
-    if Set(cached.map(\.day)).count == prior.count {
-      previous = points(summarize(cached), days: prior)
+    let priorHits = Set(cached.map(\.day))
+    let priorPlan = SalesPeriod.plan(prior, candidates: priorCandidates, cached: priorHits)
+    if priorPlan.allSatisfy({ priorHits.contains($0.key) }) {
+      previous = points(summarize(cached), periods: priorPlan)
     }
+    let candidates = loadedDailyDetail ? [] : SalesPeriod.candidates(window)
+    let keys = window + candidates.map(\.key)
     let current = realm.objects(SaleModel.self).where {
-      $0.day.in(window) && $0.connectKeyId == account
+      $0.day.in(keys) && $0.connectKeyId == account
     }
-    summaries = summarize(current)
+    if !isLoadingPage {
+      let available = Set(current.map(\.day))
+      periods = SalesPeriod.plan(window, candidates: candidates, cached: available)
+    }
+    let selected = Set(periods.map(\.key))
+    summaries = summarize(current.lazy.filter { selected.contains($0.day) })
     publish(ReportCoverage(days: window, failures: failures))
     cacheValid = true
   }
@@ -339,14 +444,17 @@ struct ReportCoverage {
 
   private func publish(_ state: ReportCoverage) {
     var updated = state
-    updated.available = summaries.mapValues(\.timestamp)
+    updated.available = [:]
+    for period in periods {
+      for day in period.days { updated.available[day] = summaries[period.key]?.timestamp }
+    }
     coverage = updated
-    trend = points(summaries, days: state.days)
+    trend = points(summaries, periods: periods)
     let range = state.days.count == 1 ? state.days[0] :
       [state.days.first, state.days.last].compactMap { $0 }.joined(separator: " – ")
     var products: [String: SaleReportModel] = [:]
-    for date in state.days.reversed() {
-      guard let day = summaries[date] else { continue }
+    for period in periods.reversed() {
+      guard let day = summaries[period.key] else { continue }
       for (sku, model) in day.products {
         if products[sku] == nil {
           products[sku] = SaleReportModel(id: model.id, title: model.title, productType: model.productType,
@@ -384,14 +492,17 @@ struct ReportCoverage {
     }
   }
 
-  private func points(_ grouped: [String: Day], days: [String]) -> [SalesPoint] {
+  private func points(_ grouped: [String: Day], periods: [SalesPeriod]) -> [SalesPoint] {
     var segment = 0
-    return days.enumerated().compactMap { index, day in
-      guard let summary = grouped[day] else {
+    var index = 0
+    return periods.compactMap { period in
+      defer { index += period.days.count }
+      guard let summary = grouped[period.key] else {
         segment += 1
         return nil
       }
-      return SalesPoint(index: index, segment: segment, total: total(summary.products.values, range: day))
+      let label = period.days.count == 1 ? period.key : period.days[0] + " – " + period.days[period.days.count - 1]
+      return SalesPoint(index: index, segment: segment, total: total(summary.products.values, range: label), span: period.days.count)
     }
   }
 

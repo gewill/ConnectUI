@@ -198,3 +198,5 @@
 "Refresh all" = "全部刷新";
 "Updated %@" = "更新于 %@";
 "App updates: %@ – %@" = "各应用更新于 %1$@ 至 %2$@";
+"Daily detail" = "按日查看";
+"Daily average by report period" = "各报表区间的日均值";
