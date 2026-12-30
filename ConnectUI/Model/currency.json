@@ -35,6 +35,15 @@
     "numericCode" : "051",
     "rate" : 356.89537464
   },
+  "ang" : {
+    "alphaCode" : "ANG",
+    "code" : "ANG",
+    "date" : "Sat, 20 Jan 2024 11:55:01 GMT",
+    "inverseRate" : 0.55865890592717005,
+    "name" : "Neth. Antillean Guilder",
+    "numericCode" : "532",
+    "rate" : 1.7900009995193
+  },
   "aoa" : {
     "alphaCode" : "AOA",
     "code" : "AOA",
@@ -106,6 +115,15 @@
     "name" : "Bangladeshi taka",
     "numericCode" : "050",
     "rate" : 125.26042212
+  },
+  "bgn" : {
+    "alphaCode" : "BGN",
+    "code" : "BGN",
+    "date" : "Sat, 20 Jan 2024 11:55:01 GMT",
+    "inverseRate" : 0.55660325662947996,
+    "name" : "Bulgarian Lev",
+    "numericCode" : "975",
+    "rate" : 1.7966118381259999
   },
   "bhd" : {
     "alphaCode" : "BHD",

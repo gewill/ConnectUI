@@ -9,6 +9,17 @@ func normalizedRates(_ data: Data) throws -> Data {
           ["eur", "cny", "gbp", "jpy"].allSatisfy({ rates[$0] != nil }) else {
         throw URLError(.cannotParseResponse)
     }
+    // Historical reports may still reference currencies removed from the feed.
+    // Preserve their original dates, never overwrite a fresh quote.
+    if FileManager.default.fileExists(atPath: destination.path) {
+        let old = try Data(contentsOf: destination)
+        guard let previous = try JSONSerialization.jsonObject(with: old) as? [String: [String: Any]] else {
+            throw URLError(.cannotParseResponse)
+        }
+        for code in ["ang", "bgn"] where rates[code] == nil {
+            rates[code] = previous[code]
+        }
+    }
     for (key, var row) in rates {
         guard row["code"] as? String == key.uppercased(),
               let date = row["date"] as? String, !date.isEmpty else {
