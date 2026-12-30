@@ -207,3 +207,4 @@
 "Follow app language" = "跟随应用语言";
 "Do not include API keys, account IDs, sales reports or customer data." = "请勿包含 API 密钥、账户标识、销售报表或客户资料。";
 "Too many requests. Try again in a minute." = "请求过于频繁，请在一分钟后重试。";
+"Waiting for a network connection…" = "正在等待网络连接…";

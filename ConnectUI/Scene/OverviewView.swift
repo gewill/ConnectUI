@@ -120,7 +120,7 @@ private struct OverviewApps: View {
       }
       if catalog.appModels.isEmpty {
         if catalog.isLoading { ProgressView() }
-        else { Text("No Apps Found").foregroundStyle(.secondary) }
+        else if catalog.loadError == nil { Text("No Apps Found").foregroundStyle(.secondary) }
       }
       ForEach(Array(catalog.appModels.prefix(5)), id: \.appId) { app in
         Divider()

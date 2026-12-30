@@ -207,3 +207,4 @@
 "Follow app language" = "App-Sprache verwenden";
 "Do not include API keys, account IDs, sales reports or customer data." = "Sende keine API-Schlüssel, Konto-IDs, Verkaufsberichte oder Kundendaten.";
 "Too many requests. Try again in a minute." = "Zu viele Anfragen. Versuche es in einer Minute erneut.";
+"Waiting for a network connection…" = "Warten auf eine Netzwerkverbindung…";

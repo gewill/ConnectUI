@@ -47,6 +47,7 @@ extension View {
 // loads continue to read Realm and use the normal network error handling.
 @MainActor final class SalesEnvironment: ObservableObject {
   static let shared = SalesEnvironment()
+  @Published private(set) var online = false
   @Published private(set) var allowsPrefetch = false
   private let monitor = NWPathMonitor()
   private var power: AnyCancellable?
@@ -79,6 +80,7 @@ extension View {
 
   private func update() {
     let path = monitor.currentPath
+    if online != (path.status == .satisfied) { online = path.status == .satisfied }
     var unpluggedLevel: Float?
     #if os(iOS)
     if UIDevice.current.batteryState == .unplugged { unpluggedLevel = UIDevice.current.batteryLevel }
@@ -177,6 +179,7 @@ struct NativeWorkspace: View {
         OverviewPrefetch(catalog: catalog, inbox: inbox, sales: sales)
       }
     }
+    .background(DirectoryRecovery(catalog: catalog, sales: sales))
     .background(InboxLoader(catalog: catalog, sales: sales, inbox: inbox, page: page))
     .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
       catalog.resetIcons()
@@ -284,6 +287,21 @@ private struct PhonePages<Content: View>: View {
   }
 }
 #endif
+
+private struct DirectoryRecovery: View {
+  @Environment(\.scenePhase) private var phase
+  @ObservedObject var catalog: AppsListViewModel
+  @ObservedObject private var network = SalesEnvironment.shared
+  let sales: ReportViewModel
+
+  var body: some View {
+    let ticket = phase == .active && network.online ? catalog.recoveryID : nil
+    Color.clear.task(id: ticket) {
+      guard let ticket, let provider else { return }
+      await catalog.recoverDirectory(ticket, using: .live(provider), prioritizeSummary: sales.prioritizeSummary)
+    }
+  }
+}
 
 private struct OverviewPrefetch: View {
   @ObservedObject var catalog: AppsListViewModel

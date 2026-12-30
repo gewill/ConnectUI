@@ -207,3 +207,4 @@
 "Follow app language" = "앱 언어 따르기";
 "Do not include API keys, account IDs, sales reports or customer data." = "API 키, 계정 ID, 판매 보고서 또는 고객 정보를 포함하지 마세요.";
 "Too many requests. Try again in a minute." = "요청이 너무 많습니다. 1분 후에 다시 시도하세요.";
+"Waiting for a network connection…" = "네트워크 연결 대기 중…";

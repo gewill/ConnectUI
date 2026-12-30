@@ -66,11 +66,57 @@ struct CatalogChecks {
   }
 
   @MainActor
+  static func checkDirectoryRecovery() async throws {
+    let realm = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString, objectTypes: [AppModel.self]))
+    let vm = AppsListViewModel(realm: realm, accountID: "permission", freshness: CatalogFreshness())
+    let app = CatalogApp(type: .apps, id: "100", attributes: .init(name: "Demo"))
+    var calls = 0
+    var error: Error? = APIProvider.Error.requestExecutorError(URLError(.notConnectedToInternet))
+    let source = AppCatalog(apps: {
+      calls += 1
+      if let error { throw error }
+      return [app]
+    }, versions: { _ in [:] })
+    await vm.loadApps(using: source)
+    guard let ticket = vm.recoveryID else { preconditionFailure("Missing network recovery") }
+    await vm.recoverDirectory(ticket, using: source, delays: [0, 0, 0])
+    precondition(calls == 4 && vm.loadError != nil && !vm.isLoading)
+    error = nil
+    var summary = 0
+    await vm.recoverDirectory(ticket, using: source, delays: [0, 0]) { summary += 1 }
+    precondition(calls == 5 && summary == 1 && vm.recoveryID == nil && vm.loadError == nil)
+    precondition(vm.appModels.count == 1 && vm.lastUpdated != nil)
+    await vm.recoverDirectory(ticket, using: source, delays: [0])
+    precondition(calls == 5)
+    error = URLError(.notConnectedToInternet)
+    await vm.loadApps(using: source, force: true)
+    precondition(vm.recoveryID == nil && vm.appModels.count == 1 && vm.loadError != nil)
+
+    let empty = AppsListViewModel(realm: realm, accountID: "other", freshness: CatalogFreshness())
+    for code in [401, 403, 429] {
+      error = APIProvider.Error.requestFailure(code, nil, nil)
+      await empty.loadApps(using: source)
+      precondition(empty.recoveryID == nil && empty.loadError != nil)
+    }
+    error = URLError(.dataNotAllowed)
+    await empty.loadApps(using: source)
+    guard let denied = empty.recoveryID else { preconditionFailure("Missing data permission retry") }
+    let pending = Task { await empty.recoverDirectory(denied, using: source, delays: [5_000_000]) }
+    error = nil
+    let beforeRetry = calls
+    await empty.loadApps(using: source)
+    await pending.value
+    precondition(calls == beforeRetry + 1 && empty.recoveryID == nil && empty.appModels.count == 1)
+    print("Cold connectivity recovery, bounded retries, stale ticket, manual retry, cached offline and auth checks passed")
+  }
+
+  @MainActor
   static func main() async throws {
     try checkMigration()
     // Keep the cache scenarios independent of preferences left by other test executables.
     UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
                                             forName: UserDefaults.argumentDomain)
+    try await checkDirectoryRecovery()
     let input = [
       version("1.9", .readyForSale), version("1.10", .readyForSale),
       version("1.11", .prepareForSubmission), version("2.0", .replacedWithNewVersion),

@@ -35,6 +35,9 @@ struct AppsListView: View {
           Divider()
           if let app = selectedApp {
             AppView(appId: app.appId, cachedApp: app, embedded: true)
+              // A filtered first match is already shown as selected. Remember
+              // that same ID when the search expands or is cleared.
+              .onAppear { selection = app.appId }
               .id(app.appId)
           } else {
             VStack(spacing: 12) {
@@ -108,22 +111,33 @@ struct AppsListView: View {
         RetryNotice(message: error) { Task { await viewModel.loadApps(using: provider.map(AppCatalog.live)) } }
       }
       if viewModel.filteredApps.isEmpty {
-        emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
+        if viewModel.appModels.isEmpty && viewModel.loadError != nil {
+          Spacer()
+        } else {
+          emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
       } else {
         let selectedID = split ? selectedApp?.appId : nil
-        ScrollView {
-          LazyVStack(spacing: 10) {
-            ForEach(viewModel.filteredApps, id: \.appId) { app in
-              appCard(for: app, split: split, selected: selectedID == app.appId)
+        ScrollViewReader { proxy in
+          ScrollView {
+            LazyVStack(spacing: 10) {
+              ForEach(viewModel.filteredApps, id: \.appId) { app in
+                appCard(for: app, split: split, selected: selectedID == app.appId)
+              }
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 16)
+            .frame(maxWidth: 720)
+            .frame(maxWidth: .infinity)
+          }
+          .scrollDismissesKeyboard(.immediately)
+          .refreshable { await refresh() }
+          .onChange(of: viewModel.searchText) { query in
+            if query.isEmpty, let selectedID {
+              proxy.scrollTo(selectedID, anchor: .center)
             }
           }
-          .padding(.horizontal, 12)
-          .padding(.bottom, 16)
-          .frame(maxWidth: 720)
-          .frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.immediately)
-        .refreshable { await refresh() }
       }
     }
     .padding(.top, 12)

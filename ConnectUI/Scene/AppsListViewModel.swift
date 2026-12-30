@@ -149,6 +149,7 @@ final class CatalogFreshness {
   @Published private(set) var lastUpdated: Date?
   @Published private(set) var loadError: LocalizedStringKey?
 
+  @Published private(set) var recoveryID: UUID?
   private let freshness: CatalogFreshness
   private let now: () -> Date
   private let realm: Realm
@@ -199,9 +200,36 @@ final class CatalogFreshness {
     versionDetails = versions
   }
 
-  func loadApps(using catalog: AppCatalog?, force: Bool = false,
+  private static func connectivityFailure(_ error: Error) -> Bool {
+    if case APIProvider.Error.requestExecutorError(let underlying) = error {
+      return connectivityFailure(underlying)
+    }
+    guard let url = error as? URLError else { return false }
+    switch url.code {
+    case .notConnectedToInternet, .dataNotAllowed, .networkConnectionLost, .timedOut,
+         .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed: return true
+    default: return false
+    }
+  }
+
+  // Permission changes can reach the app before the first usable network route.
+  // Only retry the failed cold directory, never a warm refresh or a version request.
+  func recoverDirectory(_ id: UUID, using catalog: AppCatalog,
+                        delays: [UInt64] = [500_000_000, 1_500_000_000, 4_000_000_000],
+                        prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
+    for delay in delays {
+      guard recoveryID == id, !Task.isCancelled else { return }
+      do { try await Task.sleep(nanoseconds: delay) } catch { return }
+      guard recoveryID == id, !isLoading, appModels.isEmpty, !Task.isCancelled else { return }
+      await loadApps(using: catalog, recovering: true, prioritizeSummary: prioritizeSummary)
+    }
+    if recoveryID == id, !Task.isCancelled { loadError = "Network request failed." }
+  }
+
+  func loadApps(using catalog: AppCatalog?, force: Bool = false, recovering: Bool = false,
                 prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
     guard !isLoading, !Task.isCancelled else { return }
+    if !recovering { recoveryID = nil }
     let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
     let instant = now()
     if !bypass, catalog != nil, loadError == nil, lastUpdated != nil,
@@ -224,6 +252,7 @@ final class CatalogFreshness {
       isLoading = false
     }
 
+    var fetchingColdDirectory = false
     do {
       if !bypass { await freshness.restore(for: accountID, at: instant) }
       try Task.checkCancellation()
@@ -246,10 +275,12 @@ final class CatalogFreshness {
             fetched = try await catalog.apps()
           }
         } else {
+          fetchingColdDirectory = ids.isEmpty
           // Keep the cold first screen independent of the larger version payload.
           fetched = try await catalog.apps()
         }
         try Task.checkCancellation()
+        fetchingColdDirectory = false
         try saveApps(fetched)
         refreshed = true
         freshness.accountID = accountID
@@ -295,8 +326,15 @@ final class CatalogFreshness {
       try Task.checkCancellation()
       if refreshed || !pending.isEmpty { await freshness.save() }
       if loadError == nil { lastUpdated = freshness.directoryDate }
+      recoveryID = nil
     } catch {
       if !Task.isCancelled {
+        if fetchingColdDirectory, Self.connectivityFailure(error) {
+          if recoveryID == nil { recoveryID = UUID() }
+          loadError = "Waiting for a network connection…"
+          return
+        }
+        recoveryID = nil
         if ReportFailure.classify(error) == .credentials, freshness === Store.shared.catalogFreshness {
           Store.shared.clearOverviewCache()
         }
