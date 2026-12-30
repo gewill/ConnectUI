@@ -118,7 +118,7 @@ struct SalesSource {
 
   static func current() -> SalesSource? {
     let key = store.connectKeyModel
-    guard key.isValid else { return nil }
+    guard key.isValid, !key.vendorNumber.isEmpty else { return nil }
     return live(accountID: key.id, vendor: key.vendorNumber, api: provider)
   }
 
@@ -141,7 +141,9 @@ struct SalesSource {
 }
 
 enum ReportFailure: Error, Equatable {
-  case offline, network, credentials, unavailable, invalidReport, storage, request(Int), other
+  case offline, network, credentials, forbidden, unavailable, invalidReport, storage, request(Int), other
+
+  var stopsBatch: Bool { self == .credentials || self == .forbidden || self == .request(429) }
 
   static func classify(_ error: Error) -> Self {
     if let failure = error as? Self { return failure }
@@ -150,7 +152,8 @@ enum ReportFailure: Error, Equatable {
       case .requestExecutorError(let underlying): return classify(underlying)
       case .requestFailure(let code, _, _):
         switch code {
-        case 401, 403: return .credentials
+        case 401: return .credentials
+        case 403: return .forbidden
         case 404: return .unavailable
         default: return .request(code)
         }
@@ -351,7 +354,7 @@ struct ReportCoverage {
         realm.refresh()
         cacheValid = false
         restore(window, account: source.accountID, failures: failures, replan: true)
-        if let failure, failure == .credentials || failure == .request(429) {
+        if let failure, failure.stopsBatch {
           var state = coverage
           for day in state.missing { state.failures[day] = failure }
           publish(state)
@@ -468,7 +471,7 @@ struct ReportCoverage {
           switch result.rows {
           case .success(let rows): reports[result.period.key] = rows
           case .failure(let error):
-            if failure == nil || error == .credentials || error == .request(429) { failure = error }
+            if failure == nil || error.stopsBatch { failure = error }
           }
         }
         speculative.removeAll()
@@ -560,7 +563,7 @@ struct ReportCoverage {
           batch.append(result)
         }
         if case .failure(let failure) = result.rows,
-           failure == .credentials || failure == .request(429) {
+           failure.stopsBatch {
           stopped = failure
         }
         active -= 1

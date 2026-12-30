@@ -92,13 +92,13 @@ struct ReportView: View {
         }
         .disabled(viewModel.isLoadingPage)
       #endif
-      if store.connectKeyModel.isValid == false {
+      if !store.connectKeyModel.isValid || store.connectKeyModel.vendorNumber.isEmpty {
         Button {
           pathManager.path.append(PathManager.Target.connectKeyView)
         } label: {
           HStack {
             Image(systemName: "questionmark.key.filled")
-            Text("Missing `Connect API Key` or invalid")
+            Text(store.connectKeyModel.isValid ? "Vendor number (required for sales)" : "Missing `Connect API Key` or invalid")
           }
         }
         .tint(.pink)
@@ -226,7 +226,8 @@ private extension ReportFailure {
     switch self {
     case .offline: return "Offline"
     case .network: return "Network request failed."
-    case .credentials: return "Check your API key and sales permissions."
+    case .credentials: return "Authentication failed"
+    case .forbidden: return "Access denied"
     case .unavailable: return "Report unavailable."
     case .invalidReport: return "Empty or invalid report."
     case .storage: return "Could not save the report."

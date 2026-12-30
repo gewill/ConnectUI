@@ -97,6 +97,31 @@ struct CacheChecks {
                             privateKeyID: "SYNTHETIC1", privateKey: "fixture", isValid: true)
     var b = a
     b.vendorNumber = "22222"
+    let legacy = try JSONEncoder().encode(a)
+    var book = try AccountBook.decode(legacy)
+    precondition(book.current == a)
+    try book.save(b, replacing: nil)
+    precondition(book.current == b && book.keys.count == 2)
+    do {
+      try book.save(a, replacing: b.id)
+      fatalError("overwrote a duplicate")
+    } catch AccountBook.Failure.duplicate {}
+    try book.rename(a.id, to: "  A  ")
+    try book.select(a.id)
+    book = try AccountBook.decode(JSONEncoder().encode(book))
+    precondition(book.current.nickname == "A" && book.current.privateKey == a.privateKey)
+    try book.remove(a.id)
+    precondition(book.current == b)
+    try book.remove(b.id)
+    precondition(book.keys.isEmpty && book.selected == nil && book.current.privateKey.isEmpty)
+    precondition(APIAccessReport(apps: .allowed, sales: .unavailable).verified)
+    precondition(APIAccessReport(apps: .denied, sales: .allowed).verified)
+    precondition(!APIAccessReport(apps: .denied, sales: .unavailable).verified)
+    precondition(!APIAccessReport(apps: .allowed, sales: .unauthorized).verified)
+    for (code, expected) in [(401, APIAccess.unauthorized), (403, .denied), (404, .unavailable), (429, .limited)] {
+      precondition(APIAccess.classify(APIProvider.Error.requestFailure(code, nil, nil)) == expected)
+    }
+    print("Passed legacy Keychain decoding, account selection, rename, duplicate protection and access checks")
     let model = ConnectKeyViewModel()
     let token = UUID()
     model.begin(a, session: token)
@@ -104,14 +129,14 @@ struct CacheChecks {
     model.draft.privateKeyID = "NEW"
     precondition(model.candidate(using: a) == nil)
     model.draft.privateKeyID = a.privateKeyID
-    model.check(using: a) { _ in await Task.yield() }
+    model.check(using: a) { _ in await Task.yield(); return APIAccessReport(apps: .allowed) }
     model.draft.vendorNumber = b.vendorNumber
     await Task.yield()
     precondition(model.state == .editing)
     model.check(using: a) { _ in throw URLError(.notConnectedToInternet) }
     for _ in 0..<1000 where model.state == .checking { await Task.yield() }
-    precondition(model.state == .rejected)
-    model.check(using: a) { key in precondition(key.id == b.id && !key.isValid) }
+    precondition(model.state == .invalid)
+    model.check(using: a) { key in precondition(key.id == b.id && !key.isValid); return APIAccessReport(apps: .allowed, sales: .denied) }
     for _ in 0..<1000 where model.state == .checking { await Task.yield() }
     precondition(model.state == .verified)
     precondition(!model.save(using: a, session: token) { _ in throw CredentialVault.Failure.unavailable })

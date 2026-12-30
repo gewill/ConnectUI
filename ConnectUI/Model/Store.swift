@@ -11,16 +11,20 @@ import Foundation
 import RealmSwift
 
 class Store: ObservableObject {
-  @Published private(set) var connectKeyModel = ConnectKeyModel()
+  @Published private(set) var book = AccountBook()
+  var connectKeyModel: ConnectKeyModel { book.current }
   @Published private(set) var vaultUnavailable = false
   private(set) var publicIcons = AppIconCache.scoped(to: "")
   @Published private(set) var clearing = false
 
-  @MainActor func save(_ key: ConnectKeyModel) throws {
+  @MainActor func update(_ change: (inout AccountBook) throws -> Void) throws {
     guard !clearing, !vaultUnavailable, let vault = CredentialVault.current else { throw CredentialVault.Failure.unavailable }
-    try vault.write(key)
+    var next = book
+    try change(&next)
+    try vault.write(next)
     UserDefaults.standard.removeObject(forKey: UserDefaultsKeys.connectKeyModel.rawValue)
-    activate(key)
+    if next.current == book.current { book = next }
+    else { activate(next) }
   }
 
   @MainActor func retryRestore() {
@@ -29,12 +33,8 @@ class Store: ObservableObject {
     activate(saved)
   }
 
-  @MainActor private func activate(_ key: ConnectKeyModel) {
-    disk?.retire(purge: false)
-    sessionInbox?.invalidate()
-    catalogFreshness.reset()
-    connectKeyModel = key
-    publicIcons = .scoped(to: key.id)
+  @MainActor private func activate(_ next: AccountBook) {
+    book = next
     updateAPIProvider()
   }
 
@@ -45,7 +45,7 @@ class Store: ObservableObject {
   var buildIconSize: Int64 { disk?.iconSize ?? 0 }
 
   private init() {
-    do { connectKeyModel = try CredentialVault.current?.restore() ?? ConnectKeyModel() }
+    do { book = try CredentialVault.current?.restore() ?? AccountBook() }
     catch { vaultUnavailable = true }
     publicIcons = .scoped(to: connectKeyModel.id)
     disk = OverviewCache(connectKeyModel)
@@ -96,7 +96,11 @@ class Store: ObservableObject {
     return inbox
   }
 
-  private func updateAPIProvider() {
+  @MainActor func updateAPIProvider() {
+    disk?.retire(purge: false)
+    sessionInbox?.invalidate()
+    catalogFreshness.reset()
+    publicIcons = .scoped(to: connectKeyModel.id)
     sessionID = UUID()
     disk = OverviewCache(connectKeyModel)
     buildIcons = disk.map { BuildIconCache(disk: $0) }

@@ -120,7 +120,7 @@ struct ReportChecks {
     model.selectedDate = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 28))!
     model.requestDataIgnoreCaches = false
     model.reportRange = .day90
-    for error in [ReportFailure.request(429), .credentials] {
+    for error in [ReportFailure.request(429), .credentials, .forbidden] {
       keys = []
       failure = error
       model.loadApps()

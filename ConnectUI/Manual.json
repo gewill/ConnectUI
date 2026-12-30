@@ -19,11 +19,11 @@
           },
           {
             "title": "在 ConnectUI 中填写",
-            "body": "填写两个 ID 和供应商编号，导入 .p8 文件或粘贴私钥。"
+            "body": "打开设置 → 账户 → 添加账户。填写 Issuer ID 和密钥 ID，导入 .p8 文件。仅销售报表需要供应商编号。"
           },
           {
             "title": "测试连接",
-            "body": "运行 API 测试，验证通过后点「保存」。修改后需要重新验证。"
+            "body": "运行 API 测试，逐项查看访问权限，点「保存并启用」。可切换账户，或在「管理」中重命名、编辑和移除账户。"
           }
         ],
         "note": "只在 App 内填写私钥。请勿在网站、邮件或截图中提供私钥。Apple 密钥说明 ↗",
@@ -252,11 +252,11 @@
           },
           {
             "title": "Enter your details in ConnectUI",
-            "body": "Enter both IDs and the vendor number. Import the .p8 file or paste the private key."
+            "body": "Settings → Accounts → Add account. Enter Issuer ID and Key ID, then import the .p8 file. The vendor number is only required for sales."
           },
           {
             "title": "Test the connection",
-            "body": "Run the API test. Save after verification. Edits require another test."
+            "body": "Run the API test and check each result. Select Save and activate. Switch accounts or use Manage to rename, edit or remove an account."
           }
         ],
         "note": "Enter your private key only in the app. Keep it out of websites, email and screenshots. Apple API key guide ↗",
@@ -485,11 +485,11 @@
           },
           {
             "title": "在 ConnectUI 中填寫",
-            "body": "填寫兩個 ID 和供應商編號，匯入 .p8 檔案或貼上私鑰。"
+            "body": "開啟設定 → 帳號 → 新增帳號。填寫 Issuer ID 和金鑰 ID，匯入 .p8 檔案。只有銷售報表需要供應商編號。"
           },
           {
             "title": "測試連線",
-            "body": "執行 API 測試，驗證通過後點「儲存」。修改後需重新驗證。"
+            "body": "執行 API 測試，逐項檢查存取權限，點「儲存並啟用」。可切換帳號，或在「管理」中重新命名、編輯與移除帳號。"
           }
         ],
         "note": "只在 App 內填寫私鑰。請勿在網站、郵件或截圖中提供私鑰。Apple 金鑰說明 ↗",
@@ -718,11 +718,11 @@
           },
           {
             "title": "設定",
-            "body": "両方の ID とベンダー番号を入力し、.p8 を読み込むか秘密鍵を貼り付けます。"
+            "body": "設定 → アカウント → アカウントを追加。Issuer ID とキー ID を入力し、.p8 を読み込みます。ベンダー番号は売上にのみ必要です。"
           },
           {
             "title": "接続テスト",
-            "body": "API テストに成功したら保存します。編集後は再検証してください。"
+            "body": "API テストで各結果を確認し「保存して使用」を選びます。アカウントの切り替えや「管理」から名前変更、編集、削除ができます。"
           }
         ],
         "note": "秘密鍵はアプリ内でのみ入力してください。",
@@ -951,11 +951,11 @@
           },
           {
             "title": "설정",
-            "body": "두 ID와 공급업체 번호를 입력하고 .p8을 가져오거나 개인 키를 붙여넣으세요."
+            "body": "설정 → 계정 → 계정 추가에서 Issuer ID와 키 ID를 입력하고 .p8 파일을 가져오세요. 공급업체 번호는 판매 보고서에만 필요합니다."
           },
           {
             "title": "테스트",
-            "body": "API 테스트 후 저장하세요. 수정하면 다시 확인하세요."
+            "body": "API 테스트 결과를 확인하고 저장 및 활성화를 선택하세요. 계정을 전환하거나 관리에서 이름 변경, 편집, 제거를 할 수 있습니다."
           }
         ],
         "note": "개인 키는 앱 안에서만 입력하세요.",
@@ -1184,11 +1184,11 @@
           },
           {
             "title": "Configuración",
-            "body": "Introduce ambos ID y el número de proveedor. Importa el .p8 o pega la clave."
+            "body": "Ajustes → Cuentas → Añadir cuenta. Introduce Issuer ID y Key ID e importa el archivo .p8. El número de proveedor solo es necesario para ventas."
           },
           {
             "title": "Comprobación",
-            "body": "Ejecuta la prueba de API y guarda. Repite la prueba si editas los datos."
+            "body": "Comprueba los resultados de la prueba de API y elige Guardar y activar. Cambia de cuenta o usa Gestionar para renombrar, editar o eliminar una cuenta."
           }
         ],
         "note": "Introduce la clave privada solo en la app.",
@@ -1417,11 +1417,11 @@
           },
           {
             "title": "Réglages",
-            "body": "Saisissez les deux identifiants et le numéro de fournisseur. Importez le fichier .p8 ou collez la clé."
+            "body": "Réglages → Comptes → Ajouter un compte. Saisissez les deux identifiants et importez le fichier .p8. Le numéro de fournisseur ne sert que pour les ventes."
           },
           {
             "title": "Vérification",
-            "body": "Testez l’API puis enregistrez. Après modification, refaites le test."
+            "body": "Vérifiez les résultats du test API et choisissez Enregistrer et activer. Changez de compte ou utilisez Gérer pour renommer, modifier ou retirer un compte."
           }
         ],
         "note": "Saisissez la clé privée uniquement dans l’app.",
@@ -1650,11 +1650,11 @@
           },
           {
             "title": "Einstellungen",
-            "body": "Beide IDs und Anbieternummer eingeben. .p8 importieren oder Schlüssel einfügen."
+            "body": "Einstellungen → Accounts → Account hinzufügen. Issuer ID und Key ID eingeben und .p8 importieren. Die Anbieternummer ist nur für Verkäufe erforderlich."
           },
           {
             "title": "Verbindung",
-            "body": "API testen und danach sichern. Nach Änderungen erneut prüfen."
+            "body": "API-Testergebnisse prüfen und „Speichern und aktivieren“ wählen. Accounts wechseln oder unter „Verwalten“ umbenennen, bearbeiten oder entfernen."
           }
         ],
         "note": "Gib den privaten Schlüssel nur in der App ein.",

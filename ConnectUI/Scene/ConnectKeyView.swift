@@ -1,7 +1,103 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+struct AccountsView: View {
+  private struct Editor: Identifiable {
+    let id = UUID()
+    let original: String?
+  }
+  @EnvironmentObject private var store: Store
+  @State private var editor: Editor?
+  @State private var removing: String?
+  @State private var renaming: String?
+  @State private var name = ""
+  @State private var failed = false
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
+        if store.vaultUnavailable {
+          Text("Keychain unavailable. Unlock your device and retry.")
+          Button("Retry") { store.retryRestore() }
+        } else {
+          ForEach(store.book.keys, id: \.id) { key in
+            VStack(alignment: .leading, spacing: 10) {
+              if key.id == store.book.selected {
+                Label("Active account", systemImage: "checkmark.circle.fill")
+                  .foregroundStyle(.tint).font(.subheadline)
+              }
+              Text(verbatim: key.displayName).font(.headline)
+              Text(verbatim: [key.vendorNumber, key.privateKeyID].filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+              Text(verbatim: key.issuerID).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+              HStack {
+                if key.id != store.book.selected {
+                  Button("Switch account") { change { try $0.select(key.id) } }
+                    .buttonStyle(.borderedProminent)
+                }
+                Spacer()
+                Menu {
+                  Button("Edit account") { editor = Editor(original: key.id) }
+                  Button("Rename") { name = key.nickname ?? ""; renaming = key.id }
+                  Divider()
+                  Button("Remove account", role: .destructive) { removing = key.id }
+                } label: {
+                  Label("Manage", systemImage: "ellipsis.circle").frame(minHeight: 44)
+                }
+                .fixedSize(horizontal: true, vertical: false)
+              }
+            }.privacySensitive().proCard()
+          }
+          Button { editor = Editor(original: nil) } label: {
+            Label("Add account", systemImage: "plus.circle").frame(minHeight: 44)
+          }
+          Text("Credentials stay in this device’s Keychain.").font(.callout).foregroundStyle(.secondary)
+        }
+      }.padding().frame(maxWidth: 720).frame(maxWidth: .infinity)
+    }
+    .disabled(store.clearing)
+    .navigationTitle("Accounts")
+    .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
+    .sheet(item: $editor) { item in
+      NavigationStack { ConnectKeyView(original: item.original).workspaceScale() }
+        #if os(macOS)
+        .frame(minWidth: 560, minHeight: 520)
+        #endif
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+    .alert("Rename", isPresented: showing($renaming), presenting: renaming) { id in
+      TextField("Account name", text: $name)
+      Button("Save") { change { try $0.rename(id, to: name) } }
+      Button("Cancel", role: .cancel) {}
+    }
+    .alert("Remove account", isPresented: showing($removing), presenting: removing) { id in
+      Button("Remove account", role: .destructive) { change { try $0.remove(id) } }
+      Button("Cancel", role: .cancel) {}
+    } message: { id in
+      let key = store.book.keys.first { $0.id == id }
+      Text(verbatim: [key?.nickname, key?.vendorNumber, key?.privateKeyID, key?.issuerID]
+        .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ") + "\n")
+        + Text("Removes local credentials only. Clear cached data separately before removal.")
+    }
+    .alert("Could not update accounts. Try again.", isPresented: $failed) {
+      Button("Done", role: .cancel) {}
+    }
+  }
+
+  private func showing(_ id: Binding<String?>) -> Binding<Bool> {
+    Binding(get: { id.wrappedValue != nil }, set: { if !$0 { id.wrappedValue = nil } })
+  }
+
+  private func change(_ action: (inout AccountBook) throws -> Void) {
+    do { try store.update(action) } catch { failed = true }
+  }
+}
+
 struct ConnectKeyView: View {
+  let original: String?
+  private var saved: ConnectKeyModel {
+    store.book.keys.first { $0.id == original } ?? ConnectKeyModel()
+  }
   @EnvironmentObject private var store: Store
   @Environment(\.dismiss) private var dismiss
   @StateObject private var model = ConnectKeyViewModel()
@@ -17,8 +113,9 @@ struct ConnectKeyView: View {
         }
       } else {
         Section {
+          field("Account name", Binding(get: { model.draft.nickname ?? "" }, set: { model.draft.nickname = $0 }))
           field("Issuer ID", $model.draft.issuerID)
-          field("Vendor Number", $model.draft.vendorNumber)
+          field("Vendor number (required for sales)", $model.draft.vendorNumber)
           field("Private Key ID", $model.draft.privateKeyID)
           VStack(alignment: .leading, spacing: 8) {
             Text("Private Key").bold()
@@ -27,7 +124,7 @@ struct ConnectKeyView: View {
               .onChange(of: model.draft.privateKey) { value in
                 if !value.isEmpty { importFailed = false }
               }
-            if !store.connectKeyModel.privateKey.isEmpty {
+            if !saved.privateKey.isEmpty {
               Text("Leave blank to reuse the saved key for the same Issuer ID and Key ID.")
                 .font(.caption).foregroundStyle(.secondary)
             }
@@ -40,11 +137,21 @@ struct ConnectKeyView: View {
         .textInputAutocapitalization(.never)
         #endif
         Section("Verify") {
-          Button("API test") { model.check(using: store.connectKeyModel) }
+          Button("API test") { model.check(using: saved) }
             .disabled(importFailed || model.state == .checking || store.clearing)
           status
-          Button("Save") {
-            if model.save(using: store.connectKeyModel, session: store.sessionID, persist: store.save) {
+          if let report = model.report {
+            access("Apps", report.apps)
+            access("Versions", report.versions)
+            access("Customer Reviews", report.reviews)
+            access("Sales reports", report.sales)
+            Text("Versions and reviews are checked on one app. Sales uses one daily report.")
+              .font(.caption).foregroundStyle(.secondary)
+          }
+          Button("Save and activate") {
+            if model.save(using: saved, session: store.sessionID, persist: { key in
+              try store.update { try $0.save(key, replacing: original) }
+            }) {
               dismiss()
             }
           }
@@ -59,31 +166,23 @@ struct ConnectKeyView: View {
     }
     .navigationTitle("Connect API Key")
     .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
-    .onAppear { model.begin(store.connectKeyModel, session: store.sessionID) }
-    .onChange(of: store.sessionID) { session in
-      model.begin(store.connectKeyModel, session: session)
-    }
+    .onAppear { model.begin(saved, session: store.sessionID) }
+    .onChange(of: store.sessionID) { _ in dismiss() }
     .onDisappear { model.invalidate() }
     .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
-      guard case .success(let url) = result else {
-        model.invalidate()
-        importFailed = true
-        return
+      switch result {
+      case .success(let url): importFailed = !model.importKey(url)
+      case .failure(let error):
+        if (error as? CocoaError)?.code != .userCancelled {
+          model.invalidate()
+          importFailed = true
+        }
       }
-      let access = url.startAccessingSecurityScopedResource()
-      defer { if access { url.stopAccessingSecurityScopedResource() } }
-      model.invalidate()
-      guard url.pathExtension.lowercased() == "p8",
-            let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, (1...16384).contains(size),
-            let pem = try? String(contentsOf: url, encoding: .utf8),
-            pem.contains("-----BEGIN PRIVATE KEY-----"), pem.contains("-----END PRIVATE KEY-----"),
-            !ConnectKeyModel(privateKey: pem).truePrivateKey.isEmpty else {
-        importFailed = true
-        return
-      }
-      importFailed = false
-      model.draft.privateKey = ConnectKeyModel(privateKey: pem).truePrivateKey
     }
+  }
+
+  private func access(_ label: LocalizedStringKey, _ status: APIAccess) -> some View {
+    LabeledContent { Text(status.title) } label: { Text(label) }
   }
 
   private func field(_ name: LocalizedStringKey, _ value: Binding<String>) -> some View {
@@ -99,7 +198,8 @@ struct ConnectKeyView: View {
     case .checking: ProgressView("Testing...")
     case .verified: Label("Verified. Save to apply.", systemImage: "checkmark.circle")
     case .invalid: Text("Check the IDs, vendor number and private key.")
-    case .rejected: Text("Verification failed. Check network, credentials and sales access.")
+    case .rejected: Text("No verified access. Check the results below.")
+    case .duplicate: Text("This account already exists. Edit it instead.")
     case .saveFailed: Text("Could not save to Keychain. Verify and try again.")
     case .stale: Text("Account changed. Verify again.")
     }

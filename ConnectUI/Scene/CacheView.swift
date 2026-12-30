@@ -41,11 +41,17 @@ struct CacheView: View {
   @State private var iconSize = "—"
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) private var ignore = false
 
+  private var accountLabel: String {
+    let key = store.connectKeyModel
+    return [key.nickname ?? "", key.vendorNumber, key.privateKeyID, key.issuerID]
+      .filter { !$0.isEmpty }.joined(separator: " · ")
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         if store.connectKeyModel.hasAccount {
-          Text("Vendor Number") + Text(verbatim: " · " + store.connectKeyModel.vendorNumber + " · " + store.connectKeyModel.privateKeyID)
+          Text(verbatim: accountLabel)
         } else {
           Text("Connect your API key to see your apps")
         }
@@ -89,7 +95,7 @@ struct CacheView: View {
       }
       Button("Cancel", role: .cancel) {}
     } message: { kind in
-      Text(kind.scope) + Text(verbatim: "\n") + Text("Vendor Number") + Text(verbatim: " · " + store.connectKeyModel.vendorNumber + " · " + store.connectKeyModel.privateKeyID)
+      Text(kind.scope) + Text(verbatim: "\n") + Text(verbatim: accountLabel)
     }
   }
 

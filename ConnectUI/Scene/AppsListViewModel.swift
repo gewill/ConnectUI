@@ -342,10 +342,14 @@ final class CatalogFreshness {
           return
         }
         recoveryID = nil
-        if ReportFailure.classify(error) == .credentials, freshness === Store.shared.catalogFreshness {
-          Store.shared.clearOverviewCache()
+        guard sessionID == store.sessionID else { return }
+        let failure = ReportFailure.classify(error)
+        if failure == .credentials || failure == .forbidden {
+          if freshness === Store.shared.catalogFreshness { Store.shared.clearOverviewCache() }
+          loadError = failure == .credentials ? "Authentication failed" : "Access denied"
+        } else {
+          loadError = "Could not refresh apps. Check your connection and API key, then retry."
         }
-        loadError = "Could not refresh apps. Check your connection and API key, then retry."
       }
     }
   }

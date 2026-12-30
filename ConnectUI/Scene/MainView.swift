@@ -42,7 +42,7 @@ struct MainView: View {
     case .settingsView:
       SettingsView()
     case .connectKeyView:
-      ConnectKeyView()
+      AccountsView()
     case .languageView:
       ChangeLanguageScene()
     case .cacheView:

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+  @EnvironmentObject private var store: Store
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.workspaceTint) private var tint
   @ObservedObject private var language = AppLanguage.shared
@@ -126,11 +127,11 @@ struct SettingsView: View {
       ManualButton(chapter: .manual, expanded: true)
       Divider()
       NavigationLink(value: PathManager.Target.connectKeyView) {
-        row("Connect API Key", "key.fill")
+        row("Accounts", "person.2.fill", detail: Text(verbatim: store.connectKeyModel.displayName))
       }
       Divider()
       NavigationLink(value: PathManager.Target.languageView) {
-        row("Language", "globe", detail: language.selection.title)
+        row("Language", "globe", detail: Text(language.selection.title))
       }
       Divider()
       NavigationLink(value: PathManager.Target.cacheView) {
@@ -172,12 +173,12 @@ struct SettingsView: View {
   }
 
   private func row(_ title: LocalizedStringKey, _ symbol: String,
-                   detail: LocalizedStringKey? = nil, accessory: String? = "chevron.right") -> some View {
+                   detail: Text? = nil, accessory: String? = "chevron.right") -> some View {
     HStack(spacing: 10) {
       Image(systemName: symbol).foregroundStyle(tint).frame(width: 24).accessibilityHidden(true)
       Text(title).multilineTextAlignment(.leading)
       Spacer(minLength: 0)
-      if let detail { Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+      if let detail { detail.foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
       if let accessory {
         Image(systemName: accessory).font(.caption.bold()).foregroundStyle(.tertiary).accessibilityHidden(true)
       }
@@ -219,7 +220,7 @@ struct CurrentMarbleIcon: View {
 
 struct SettingsView_Previews: PreviewProvider {
   static var previews: some View {
-    SettingsView()
+    SettingsView().environmentObject(Store.shared)
   }
 }
 
