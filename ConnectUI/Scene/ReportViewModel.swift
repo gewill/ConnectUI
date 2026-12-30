@@ -277,6 +277,7 @@ struct ReportCoverage {
   }
 
   deinit {
+    for request in speculative.values { request.cancel() }
     prefetchWave?.cancel()
     databaseToken?.invalidate()
     token?.invalidate()
@@ -315,17 +316,19 @@ struct ReportCoverage {
     }
     let pending = missingReports()
     guard !pending.isEmpty else { return }
+    // Transfer network work synchronously, before the background task can
+    // commit. Only a transaction already underway needs a Realm refresh.
+    let inherited = takePrefetchRequests()
     let wave = prefetchWave
     isLoadingPage = true
-    task = Task {
+    task = Task(priority: .userInitiated) {
       defer {
         if !Task.isCancelled {
           isLoadingPage = false
         }
       }
       if let wave {
-        // Let the current small batch finish once, then recalculate gaps
-        // from Realm. Do not start another request for the same period.
+        // The writer has already taken ownership of the completed batch.
         let failure = await wave.value
         guard !Task.isCancelled, self.source()?.accountID == source.accountID else { return }
         realm.refresh()
@@ -339,7 +342,7 @@ struct ReportCoverage {
         }
         await download(missingReports(), using: source)
       } else {
-        await download(pending, using: source)
+        await download(pending, using: source, inherited: inherited)
       }
     }
   }
@@ -365,11 +368,33 @@ struct ReportCoverage {
 
   private typealias Batch = (period: SalesPeriod, rows: Result<[SalesRow], ReportFailure>)
 
+  private typealias PendingFetch = Task<Batch, Never>
+  private var speculative: [String: PendingFetch] = [:]
+  @Published private(set) var prefetchAllowed = true
+
+  func setPrefetchAllowed(_ allowed: Bool) {
+    guard prefetchAllowed != allowed else { return }
+    prefetchAllowed = allowed
+    if !allowed { stopPrefetch() }
+  }
+
+  private func takePrefetchRequests() -> [String: PendingFetch] {
+    guard !speculative.isEmpty else { return [:] }
+    let requests = speculative
+    speculative = [:]
+    prefetchGeneration = UUID()
+    prefetchWave?.cancel()
+    prefetchWave = nil
+    return requests
+  }
+
   private var prefetchWave: Task<ReportFailure?, Never>?
   private var prefetchGeneration = UUID()
   private var retryAfter = Date.distantPast
 
   func stopPrefetch() {
+    for request in speculative.values { request.cancel() }
+    speculative.removeAll()
     prefetchGeneration = UUID()
     prefetchWave?.cancel()
     prefetchWave = nil
@@ -388,11 +413,15 @@ struct ReportCoverage {
     // foreground handoff could fragment that month into daily requests.
     let shortDays = Set(window.suffix(30))
     let crossing = long.filter { !shortDays.isDisjoint(with: $0.days) && !shortDays.isSuperset(of: $0.days) }
-    return (crossing + short + long).filter { seen.insert($0.key).inserted }
+    // Start shared rollups ahead of boundary days. A quick jump to
+    // either range can promote the same weekly downloads.
+    let longKeys = Set(long.map(\.key))
+    let shared = short.filter { $0.days.count > 1 && longKeys.contains($0.key) }
+    return (crossing + shared + short + long).filter { seen.insert($0.key).inserted }
   }
 
   func prefetch() async {
-    guard !Task.isCancelled, !isLoadingPage, !requestDataIgnoreCaches, !dailyDetail,
+    guard prefetchAllowed, !Task.isCancelled, !isLoadingPage, !requestDataIgnoreCaches, !dailyDetail,
           !coverage.days.isEmpty, coverage.affected.isEmpty, prefetchWave == nil,
           Date() >= retryAfter, let source = source(), accountID == source.accountID else { return }
     let generation = UUID()
@@ -405,26 +434,28 @@ struct ReportCoverage {
     // Avoid a speculative storm if a sparse cache prevents rollups.
     guard plan.count <= 24 else { return }
     for i in stride(from: 0, to: plan.count, by: 3) {
-      guard !Task.isCancelled, !isLoadingPage, generation == prefetchGeneration,
+      guard prefetchAllowed, !Task.isCancelled, !isLoadingPage, generation == prefetchGeneration,
             self.source()?.accountID == account, selectedDate == end,
             !requestDataIgnoreCaches, !dailyDetail else { return }
       let slice = plan[i..<min(i + 3, plan.count)]
+      let requests = Dictionary(uniqueKeysWithValues: slice.map { day in
+        (day.key, Task(priority: .utility) { await Self.fetch(day, using: source) })
+      })
+      speculative = requests
       let wave = Task(priority: .utility) { () -> ReportFailure? in
         var reports: [String: [SalesRow]] = [:]
         var failure: ReportFailure?
-        await withTaskGroup(of: Batch.self) { group in
-          for day in slice {
-            group.addTask { await Self.fetch(day, using: source) }
-          }
-          for await result in group {
-            switch result.rows {
-            case .success(let rows): reports[result.period.key] = rows
-            case .failure(let error):
-              if failure == nil || error == .credentials || error == .request(429) { failure = error }
-            }
+        for request in requests.values {
+          let result = await request.value
+          guard !Task.isCancelled, generation == prefetchGeneration else { return nil }
+          switch result.rows {
+          case .success(let rows): reports[result.period.key] = rows
+          case .failure(let error):
+            if failure == nil || error == .credentials || error == .request(429) { failure = error }
           }
         }
-        guard !Task.isCancelled, self.source()?.accountID == account else { return nil }
+        speculative.removeAll()
+        guard self.source()?.accountID == account else { return nil }
         if !reports.isEmpty {
           do {
             _ = try await Writer.shared.replace(reports, account: account, configuration: realm.configuration)
@@ -460,15 +491,16 @@ struct ReportCoverage {
     }
   }
 
-  private func download(_ days: [SalesPeriod], using source: SalesSource) async {
+  private func download(_ days: [SalesPeriod], using source: SalesSource,
+                        inherited: [String: PendingFetch] = [:]) async {
     await withTaskGroup(of: Batch.self) { group in
-      var queue = Array(days.reversed())
+      var queue = Array(days.reversed().filter { inherited[$0.key] == nil })
       var active = 0
       var batch: [Batch] = []
       var stopped: ReportFailure?
       func enqueue(_ day: SalesPeriod) {
         active += 1
-        group.addTask { await Self.fetch(day, using: source) }
+        group.addTask(priority: .userInitiated) { await Self.fetch(day, using: source) }
       }
       // Start the largest periods first. With a cached week the common
       // 90-day plan has 12 gaps, so six slots can cover it in two waves.
@@ -477,7 +509,19 @@ struct ReportCoverage {
       let coldWeek = coverage.days.count == 7 && coverage.available.isEmpty
       let groupedLoad = days.count > 4 && days.contains { $0.days.count > 1 }
       var limit = coldWeek ? 7 : (groupedLoad ? 6 : 4)
-      for _ in 0..<min(days.count, limit) {
+      // Awaiting a shared task escalates its Swift priority. Count it in
+      // the foreground limit, and fill spare slots without a batch barrier.
+      let needed = Set(days.map(\.key))
+      for (key, request) in inherited {
+        guard needed.contains(key) else { request.cancel(); continue }
+        active += 1
+        group.addTask(priority: .userInitiated) {
+          await withTaskCancellationHandler {
+            await request.value
+          } onCancel: { request.cancel() }
+        }
+      }
+      while active < limit, !queue.isEmpty {
         if let day = queue.popLast() { enqueue(day) }
       }
       while let result = await group.next() {

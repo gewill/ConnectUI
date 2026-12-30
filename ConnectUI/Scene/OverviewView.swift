@@ -12,7 +12,7 @@ struct OverviewView: View {
   @Environment(\.scenePhase) private var phase
 
   private var readyToPrefetch: Bool {
-    phase == .active && catalog.lastUpdated != nil && !catalog.isLoading &&
+    phase == .active && sales.prefetchAllowed && catalog.lastUpdated != nil && !catalog.isLoading &&
       catalog.loadError == nil && !inbox.loading && inbox.failure == nil &&
       !sales.isLoadingPage && !sales.coverage.days.isEmpty && sales.coverage.affected.isEmpty
   }

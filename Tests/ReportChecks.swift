@@ -130,6 +130,21 @@ struct ReportChecks {
     print("Grouped concurrency, throttle and credential stops, daily fallback and cache reuse passed")
   }
 
+  static func checkPrefetchPolicy() {
+    for flags in 0..<32 {
+      let allowed = SalesEnvironment.permitsPrefetch(
+        online: flags & 1 == 0, expensive: flags & 2 != 0, constrained: flags & 4 != 0,
+        cellular: flags & 8 != 0, lowPower: flags & 16 != 0)
+      precondition(allowed == (flags == 0))
+    }
+    for level: Float in [-1, 0, 0.19, 0.20, 0.21, 1] {
+      let allowed = SalesEnvironment.permitsPrefetch(online: true, expensive: false, constrained: false,
+                                                     cellular: false, lowPower: false, unpluggedLevel: level)
+      precondition(allowed == (level < 0 || level > 0.2))
+    }
+    print("Network and power policy combinations and battery thresholds passed")
+  }
+
   static func checkPrefetch() async throws {
     let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
                                                    objectTypes: [SaleModel.self, CurrencyModel.self]))
@@ -137,9 +152,14 @@ struct ReportChecks {
     var responses: [String: Data] = [:]
     var account = "warm"
     var throttle = false
+    var waiting: [CheckedContinuation<Void, Never>] = []
+    var hold = false
     let model = ReportViewModel(realm: db, source: {
       SalesSource(accountID: account) { key in
         requests.append(key)
+        if hold {
+          await withCheckedContinuation { waiting.append($0) }
+        }
         try await Task.sleep(nanoseconds: 5_000_000)
         if throttle { throw ReportFailure.request(429) }
         guard let data = responses[key] else { throw ReportFailure.unavailable }
@@ -191,12 +211,26 @@ struct ReportChecks {
 
     account = "handoff"
     await select(.day7)
+    model.setPrefetchAllowed(false)
+    await model.prefetch()
+    precondition(requests.count == 7)
+    model.setPrefetchAllowed(true)
+    hold = true
     let warm = Task { await model.prefetch() }
     for _ in 0..<200 where requests.count < 10 { try await Task.sleep(nanoseconds: 500_000) }
-    precondition(requests.count >= 10)
-    await select(.day90)
+    precondition(waiting.count == 3)
+    model.reportRange = .day90
+    model.loadApps()
+    // All three speculative fetches are deliberately blocked. The
+    // foreground must fill exactly three spare slots before any finish.
+    for _ in 0..<200 where waiting.count < 6 { try await Task.sleep(nanoseconds: 500_000) }
+    precondition(waiting.count == 6 && Set(requests).count == 13)
+    hold = false
+    for continuation in waiting { continuation.resume() }
+    await model.task?.value
     await warm.value
-    precondition(Set(requests).count == requests.count)
+    precondition(requests.count == 19 && Set(requests).count == requests.count)
+    precondition(model.coverage.affected.isEmpty && model.totalSaleModel?.units == 90)
     requests = []
     account = "cleared"
     await select(.day7)
@@ -209,11 +243,12 @@ struct ReportChecks {
     model.dailyDetail = false
     let cancelled = Task { await model.prefetch() }
     for _ in 0..<200 where requests.count < 10 { try await Task.sleep(nanoseconds: 500_000) }
-    model.stopPrefetch()
+    model.setPrefetchAllowed(false)
     try db.write { db.delete(db.objects(SaleModel.self).where { $0.connectKeyId == "cleared" }) }
     await cancelled.value
     precondition(db.objects(SaleModel.self).where { $0.connectKeyId == "cleared" }.isEmpty)
     requests = []
+    model.setPrefetchAllowed(true)
     account = "throttle"
     await select(.day7)
     throttle = true
@@ -224,6 +259,7 @@ struct ReportChecks {
   }
 
   static func main() async throws {
+    checkPrefetchPolicy()
     try await checkPrefetch()
     try await checkGroupedQueue()
     try await checkLocalAggregation()

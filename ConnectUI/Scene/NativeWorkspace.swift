@@ -1,5 +1,7 @@
 import RealmSwift
 import SwiftUI
+import Network
+import Combine
 
 enum WorkspacePage: CaseIterable {
   case overview, apps, sales, reviews
@@ -32,7 +34,58 @@ extension View {
   }
 }
 
+// Unknown paths fail closed for speculative traffic. User-initiated
+// loads continue to read Realm and use the normal network error handling.
+@MainActor final class SalesEnvironment: ObservableObject {
+  static let shared = SalesEnvironment()
+  @Published private(set) var allowsPrefetch = false
+  private let monitor = NWPathMonitor()
+  private var power: AnyCancellable?
+  #if os(iOS)
+  private var battery: AnyCancellable?
+  #endif
+
+  nonisolated static func permitsPrefetch(online: Bool, expensive: Bool, constrained: Bool,
+                                          cellular: Bool, lowPower: Bool, unpluggedLevel: Float? = nil) -> Bool {
+    if let level = unpluggedLevel, (0...0.2).contains(level) { return false }
+    return online && !expensive && !constrained && !cellular && !lowPower
+  }
+
+  private init() {
+    #if os(iOS)
+    UIDevice.current.isBatteryMonitoringEnabled = true
+    battery = NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)
+      .merge(with: NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification))
+      .receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in self?.update() }
+    #endif
+    monitor.pathUpdateHandler = { [weak self] _ in
+      Task { @MainActor in self?.update() }
+    }
+    monitor.start(queue: DispatchQueue(label: "ConnectUI.sales.path", qos: .utility))
+    power = NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+      .receive(on: DispatchQueue.main)
+      .sink { [weak self] _ in self?.update() }
+  }
+
+  private func update() {
+    let path = monitor.currentPath
+    var unpluggedLevel: Float?
+    #if os(iOS)
+    if UIDevice.current.batteryState == .unplugged { unpluggedLevel = UIDevice.current.batteryLevel }
+    #endif
+    let allowed = Self.permitsPrefetch(online: path.status == .satisfied, expensive: path.isExpensive,
+                                       constrained: path.isConstrained, cellular: path.usesInterfaceType(.cellular),
+                                       lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                                       unpluggedLevel: unpluggedLevel)
+    if allowed != allowsPrefetch { allowsPrefetch = allowed }
+  }
+
+  deinit { monitor.cancel() }
+}
+
 struct NativeWorkspace: View {
+  @StateObject private var salesEnvironment = SalesEnvironment.shared
   @StateObject private var catalog: AppsListViewModel
   @StateObject private var sales: ReportViewModel
   @StateObject private var inbox = Store.shared.reviewInbox()
@@ -99,6 +152,7 @@ struct NativeWorkspace: View {
         Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
       }
     }
+    .onReceive(salesEnvironment.$allowsPrefetch) { sales.setPrefetchAllowed($0) }
     .background(InboxLoader(catalog: catalog, sales: sales, inbox: inbox, page: page))
     .onReceive(NotificationCenter.default.publisher(for: AppIconCache.cleared)) { _ in
       catalog.resetIcons()
