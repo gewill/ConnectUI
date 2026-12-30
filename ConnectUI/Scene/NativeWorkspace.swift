@@ -98,6 +98,7 @@ extension View {
 }
 
 struct NativeWorkspace: View {
+  @Environment(\.workspaceTint) private var workspaceTint
   @StateObject private var models: WorkspaceModels
   private var sales: ReportViewModel { models.sales }
   private var catalog: AppsListViewModel { models.catalog }
@@ -120,25 +121,22 @@ struct NativeWorkspace: View {
       HStack(spacing: 0) {
         if wide {
           VStack(alignment: .leading, spacing: 10) {
-            HStack {
-              Image(systemName: "triangle.fill")
-                .foregroundStyle(.white).padding(8)
-                .background(.indigo.gradient, in: RoundedRectangle(cornerRadius: 10))
-              Text("ASC").font(.title.bold())
-            }.padding(10)
+            brand
+              .padding(.horizontal, 6)
+              .padding(.vertical, 10)
             navigation(wide: true)
             Spacer()
             tools
           }
           .padding(12)
-          .frame(width: type >= .xxLarge ? 232 : (proxy.size.width > 1050 ? 196 : 164))
+          .frame(width: type >= .xxLarge ? 232 : (proxy.size.width > 1050 ? 196 : 182))
           Divider()
         }
         VStack(spacing: 0) {
           if !wide {
             HStack {
               if page == .apps {
-                Text("ASC").font(.title2.bold())
+                brand
               } else {
                 Text(page.name).font(.title2.bold())
               }
@@ -154,7 +152,7 @@ struct NativeWorkspace: View {
         }
       }
     }
-    .background(Color.indigo.opacity(0.046))
+    .background(workspaceTint.opacity(0.046))
     .task {
       sales.loadApps()
       await catalog.loadApps(using: provider.map(AppCatalog.live), prioritizeSummary: sales.prioritizeSummary)
@@ -175,6 +173,13 @@ struct NativeWorkspace: View {
       catalog.resetIcons()
     }
     .onDisappear { sales.stopPrefetch(); sales.cancelTask() }
+  }
+
+  private var brand: some View {
+    HStack(spacing: 9) {
+      CurrentMarbleIcon().frame(width: 32, height: 32)
+      Text(verbatim: "ConnectUI").font(.headline)
+    }
   }
 
   private var tools: some View {
@@ -210,8 +215,8 @@ struct NativeWorkspace: View {
         .padding(.horizontal, wide ? 10 : 2)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 46, alignment: wide ? .leading : .center)
-        .foregroundStyle(page == item ? Color.indigo : Color.secondary)
-        .background(Color.indigo.opacity(page == item ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 12))
+        .foregroundStyle(page == item ? workspaceTint : Color.secondary)
+        .background(workspaceTint.opacity(page == item ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 12))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: page == item)
         .contentShape(Rectangle())
       }

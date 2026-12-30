@@ -9,10 +9,12 @@ import SwiftUI
 import RealmSwift
 
 struct MainView: View {
+  @Environment(\.colorScheme) private var colorScheme
   let realm: Realm
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
 
+  @AppStorage(WorkspaceAccent.preferenceKey) private var accent = WorkspaceAccent.indigo
   @AppStorage("workspace.appearance") private var appearance = 0
 
   var body: some View {
@@ -25,7 +27,9 @@ struct MainView: View {
         .navigationDestination(for: PathManager.Target.self, destination: destinationView)
     }
     .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
-    .tint(.indigo)
+    .environment(\.workspaceAccent, accent)
+    .environment(\.workspaceTint, accent.tint(in: colorScheme))
+    .tint(accent.tint(in: colorScheme))
     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
   }
 

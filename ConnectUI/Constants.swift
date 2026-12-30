@@ -90,3 +90,49 @@ enum UserInterfaceIdiom: Int {
 #endif
   }
 }
+
+enum WorkspaceAccent: String, CaseIterable {
+  case indigo, violet, rose, amber, forest, teal
+
+  static let preferenceKey = "workspace.accent"
+
+  var title: LocalizedStringKey {
+    switch self {
+    case .indigo: return "Indigo"
+    case .violet: return "Violet"
+    case .rose: return "Rose"
+    case .amber: return "Amber"
+    case .forest: return "Forest"
+    case .teal: return "Teal"
+    }
+  }
+
+  // Keep the sales card dark enough for white text, including in dark mode.
+  private var palette: (start: UInt32, end: UInt32, darkTint: UInt32) {
+    switch self {
+    case .indigo: return (0x2B3BC4, 0x6450DB, 0xA7A5FF)
+    case .violet: return (0x6026A4, 0x9240C6, 0xD297FF)
+    case .rose: return (0x9D174D, 0xCC3567, 0xFF91B4)
+    case .amber: return (0x92400E, 0xB95708, 0xFFB353)
+    case .forest: return (0x135538, 0x228251, 0x69D99B)
+    case .teal: return (0x075569, 0x087E88, 0x5BD5DE)
+    }
+  }
+
+  private func color(_ rgb: UInt32) -> Color {
+    Color(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
+  }
+
+  func tint(in scheme: ColorScheme) -> Color {
+    color(scheme == .dark ? palette.darkTint : palette.end)
+  }
+
+  var gradient: LinearGradient {
+    LinearGradient(colors: [color(palette.start), color(palette.end)], startPoint: .topLeading, endPoint: .bottomTrailing)
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var workspaceAccent: WorkspaceAccent = .indigo
+  @Entry var workspaceTint: Color = .indigo
+}

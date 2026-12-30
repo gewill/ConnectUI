@@ -150,6 +150,7 @@ struct ReviewResults: View {
 }
 
 struct ReviewCard: View {
+  @Environment(\.workspaceTint) private var workspaceTint
   let review: ReviewEntry
 
   var body: some View {
@@ -172,7 +173,7 @@ struct ReviewCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .background(workspaceTint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
       }
     }
     .textSelection(.enabled)

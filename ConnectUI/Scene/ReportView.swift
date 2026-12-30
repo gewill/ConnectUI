@@ -149,7 +149,7 @@ struct ReportView: View {
           if let first = products.first?.model {
             let maxValue = units ? Double(first.units) : first.revenue
             if value > 0 && maxValue > 0 {
-              ProgressView(value: value / maxValue).tint(.indigo)
+              ProgressView(value: value / maxValue)
             }
           }
         }

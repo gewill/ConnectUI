@@ -208,3 +208,12 @@
 "Glacier" = "冰川";
 "Changes the Dock icon while ConnectUI is running." = "仅在 ConnectUI 运行时更改程序坞图标。";
 "Couldn’t change the app icon. Please try again." = "无法更改应用图标，请重试。";
+
+"General" = "通用";
+"Theme color" = "主题色";
+"Indigo" = "靛蓝";
+"Violet" = "紫罗兰";
+"Rose" = "玫红";
+"Amber" = "琥珀";
+"Forest" = "森林绿";
+"Teal" = "青碧";

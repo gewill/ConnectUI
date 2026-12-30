@@ -10,6 +10,7 @@ struct SalesPoint: Identifiable, Equatable {
 }
 
 struct SalesTrend: View {
+  @Environment(\.workspaceAccent) private var workspaceAccent
   @ObservedObject var model: ReportViewModel
   var units = false
   @State private var cursor: Int?
@@ -80,9 +81,7 @@ struct SalesTrend: View {
     .foregroundStyle(.white)
     .padding(20)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    .background(LinearGradient(colors: [Color(red: 0.17, green: 0.23, blue: 0.77),
-                                         Color(red: 0.43, green: 0.32, blue: 0.93)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing),
+    .background(workspaceAccent.gradient,
                 in: RoundedRectangle(cornerRadius: 20))
   }
 }

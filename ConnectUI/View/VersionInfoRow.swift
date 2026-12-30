@@ -2,6 +2,7 @@ import AlertToast
 import SwiftUI
 
 struct PlatformStatus: View {
+  @Environment(\.workspaceTint) private var workspaceTint
   let platform: PlatformType
   let info: AppVersionInfo
 
@@ -11,7 +12,7 @@ struct PlatformStatus: View {
     case "developer_rejected", "rejected", "invalid_binary", "metadata_rejected": return .red
     case "waiting_for_review", "in_review": return .orange
     case "preparing_for_submit": return .secondary
-    default: return .accentColor
+    default: return workspaceTint
     }
   }
 

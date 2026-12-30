@@ -8,100 +8,173 @@
 import SwiftUI
 
 struct SettingsView: View {
-  @Environment(\.openURL) var openURL
-  let appStoreUrl = "https://apps.apple.com/app/id1672859290"
-  let writeReview = "?action=write-review"
+  @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.workspaceTint) private var tint
+  @AppStorage(UserDefaultsKeys.selectedLocale.rawValue) private var language = LocaleConstants.system
+  @AppStorage("workspace.appearance") private var appearance = 0
+  @AppStorage(WorkspaceAccent.preferenceKey) private var accent = WorkspaceAccent.indigo
+  private let storeURL = URL(string: "https://apps.apple.com/app/id1672859290")!
 
   var body: some View {
-    ScrollView {
-      VStack {
-        Group {
-          NavigationLink(value: PathManager.Target.connectKeyView) {
-            HStack {
-              Text("Connect API Key")
-              Spacer()
-              Image.chevronRight
+    GeometryReader { geometry in
+      let wide = geometry.size.width >= 760 && type < .xxLarge
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          if wide {
+            Text("Settings").font(.largeTitle.bold())
+            HStack(alignment: .top, spacing: 16) {
+              VStack(spacing: 16) {
+                appearanceCard
+                MarbleIconPicker()
+              }
+              VStack(spacing: 16) {
+                general
+                about
+              }
             }
-            .contentShape(Rectangle())
-          }
-
-          NavigationLink(value: PathManager.Target.languageView) {
-            HStack {
-              Text("Language")
-              Spacer()
-              Image.chevronRight
-            }
-            .contentShape(Rectangle())
-          }
-
-          NavigationLink(value: PathManager.Target.cacheView) {
-            HStack {
-              Text("Caches")
-              Spacer()
-              Image.chevronRight
-            }
-            .contentShape(Rectangle())
+          } else {
+            general
+            appearanceCard
+            MarbleIconPicker()
+            about
           }
         }
-        .buttonStyle(.plain)
-        .padding()
-        .background(.ultraThinMaterial)
-        .cornerRadius(Constant.cornerRadius)
-        .shadow(radius: 3)
+        .padding(16)
+        .frame(maxWidth: 1000)
+        .frame(maxWidth: .infinity)
       }
-      .padding()
+      .navigationTitle(wide ? "" : "Settings")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+    }
+    .background(tint.opacity(0.046))
+  }
 
-      MarbleIconPicker()
-        .padding(.horizontal)
-
-      VStack {
-        Group {
-          HStack(alignment: .center, spacing: Constant.padding) {
-            Text("App Version")
-            Spacer()
-            Text(Bundle.main.appVersionInfo)
+  private var appearanceCard: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text("Appearance").font(.title2.bold())
+      Picker("Appearance", selection: $appearance) {
+        Text("System").tag(0)
+        Text("Light").tag(1)
+        Text("Dark").tag(2)
+      }
+      .labelsHidden()
+      .pickerStyle(.segmented)
+      Divider()
+      HStack {
+        Text("Theme color").font(.headline)
+        Spacer()
+        Text(accent.title).foregroundStyle(.secondary)
+      }
+      HStack(spacing: 0) {
+        ForEach(WorkspaceAccent.allCases, id: \.self) { option in
+          let selected = accent == option
+          Button { accent = option } label: {
+            Circle().fill(option.gradient)
+              .frame(width: 32, height: 32)
+              .overlay {
+                if selected {
+                  Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                }
+              }
+              .padding(4)
+              .overlay { if selected { Circle().strokeBorder(tint, lineWidth: 2) } }
+              .frame(maxWidth: .infinity, minHeight: 44)
+              .contentShape(Rectangle())
           }
-
-          Button(action: {
-            openURL(URL(string: appStoreUrl + writeReview)!)
-          }, label: {
-            HStack {
-              Text("Review on App Store")
-              Spacer()
-              Image.chevronRight
-            }
-          })
-
-          HStack {
-            ShareLink(item: URL(string: appStoreUrl)!) {
-              Text("Share App to friends")
-            }
-            Spacer()
-            Image.chevronRight
-          }
-          
-          NavigationLink(value: PathManager.Target.licenses) {
-            HStack {
-              Text("Open Source")
-              Spacer()
-              Image.chevronRight
-            }
-            .contentShape(Rectangle())
-          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text(option.title))
+          .accessibilityAddTraits(selected ? .isSelected : [])
         }
-        .buttonStyle(.plain)
-        .padding()
-        .background(.ultraThinMaterial)
-        .cornerRadius(Constant.cornerRadius)
-        .shadow(radius: 3)
       }
-      .padding()
-    }
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text("Settings").font(.title)
+    }.proCard()
+  }
+
+  private var general: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text("General").font(.title2.bold()).padding(.bottom, 6)
+      NavigationLink(value: PathManager.Target.connectKeyView) {
+        row("Connect API Key", "key.fill")
+      }
+      Divider()
+      NavigationLink(value: PathManager.Target.languageView) {
+        row("Language", "globe", detail: language.title)
+      }
+      Divider()
+      NavigationLink(value: PathManager.Target.cacheView) {
+        row("Caches", "internaldrive.fill")
+      }
+    }.buttonStyle(.plain).proCard()
+  }
+
+  private var about: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 12) {
+        CurrentMarbleIcon().frame(width: 44, height: 44)
+        VStack(alignment: .leading, spacing: 3) {
+          Text(verbatim: "ConnectUI").font(.title2.bold())
+          Text(verbatim: Bundle.main.appVersionInfo).font(.subheadline).foregroundStyle(.secondary)
+        }
+      }.padding(.bottom, 8)
+      Divider()
+      Link(destination: URL(string: "?action=write-review", relativeTo: storeURL)!.absoluteURL) {
+        row("Review on App Store", "star", accessory: "arrow.up.right")
+      }
+      Divider()
+      ShareLink(item: storeURL) {
+        row("Share App to friends", "square.and.arrow.up", accessory: nil)
+      }
+      Divider()
+      NavigationLink(value: PathManager.Target.licenses) {
+        row("Open Source", "chevron.left.forwardslash.chevron.right")
+      }
+    }.buttonStyle(.plain).proCard()
+  }
+
+  private func row(_ title: LocalizedStringKey, _ symbol: String,
+                   detail: LocalizedStringKey? = nil, accessory: String? = "chevron.right") -> some View {
+    HStack(spacing: 10) {
+      Image(systemName: symbol).foregroundStyle(tint).frame(width: 24).accessibilityHidden(true)
+      Text(title).multilineTextAlignment(.leading)
+      Spacer(minLength: 0)
+      if let detail { Text(detail).foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+      if let accessory {
+        Image(systemName: accessory).font(.caption.bold()).foregroundStyle(.tertiary).accessibilityHidden(true)
       }
     }
+    .frame(maxWidth: .infinity, minHeight: 44)
+    .contentShape(Rectangle())
+  }
+}
+
+#if os(iOS)
+@MainActor
+private final class SystemMarbleIcon: ObservableObject {
+  static let shared = SystemMarbleIcon()
+  @Published private(set) var selection = UIApplication.shared.alternateIconName ?? MarbleIcon.catseye.rawValue
+
+  func refresh() {
+    selection = UIApplication.shared.alternateIconName ?? MarbleIcon.catseye.rawValue
+  }
+}
+#endif
+
+struct CurrentMarbleIcon: View {
+  #if os(macOS)
+  @AppStorage(MarbleIcon.preferenceKey) private var selection = MarbleIcon.catseye.rawValue
+  #else
+  @ObservedObject private var systemIcon = SystemMarbleIcon.shared
+  private var selection: String { systemIcon.selection }
+  #endif
+
+  var body: some View {
+    Image((MarbleIcon(rawValue: selection) ?? .catseye).preview)
+      .resizable()
+      .accessibilityHidden(true)
+      #if os(iOS)
+      .onAppear { systemIcon.refresh() }
+      #endif
   }
 }
 
@@ -147,9 +220,11 @@ enum MarbleIcon: String, CaseIterable {
 }
 
 private struct MarbleIconPicker: View {
+  @Environment(\.workspaceAccent) private var accent
   #if os(iOS)
   @Environment(\.scenePhase) private var scenePhase
-  @State private var selection = UIApplication.shared.alternateIconName ?? MarbleIcon.catseye.rawValue
+  @ObservedObject private var systemIcon = SystemMarbleIcon.shared
+  private var selection: String { systemIcon.selection }
   @State private var changing = false
   @State private var failed = false
   #else
@@ -163,7 +238,7 @@ private struct MarbleIconPicker: View {
       choices
         .disabled(changing)
         .onChange(of: scenePhase) { phase in
-          if phase == .active { refresh() }
+          if phase == .active { systemIcon.refresh() }
         }
         .alert("Couldn’t change the app icon. Please try again.", isPresented: $failed) {
           Button("OK", role: .cancel) {}
@@ -177,9 +252,9 @@ private struct MarbleIconPicker: View {
   private var choices: some View {
     VStack(alignment: .leading, spacing: 12) {
       #if os(macOS)
-      Text("Dock Icon").font(.headline)
+      Text("Dock Icon").font(.title2.bold())
       #else
-      Text("App Icon").font(.headline)
+      Text("App Icon").font(.title2.bold())
       #endif
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 6) { buttons }
@@ -194,10 +269,7 @@ private struct MarbleIconPicker: View {
         .font(.caption).foregroundStyle(.secondary)
       #endif
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding()
-    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Constant.cornerRadius))
-    .shadow(radius: 3)
+    .proCard()
   }
 
   private var buttons: some View {
@@ -213,7 +285,7 @@ private struct MarbleIconPicker: View {
               if selected {
                 Image(systemName: "checkmark.circle.fill")
                   .font(.system(size: 19, weight: .bold))
-                  .foregroundStyle(.white, .indigo)
+                  .foregroundStyle(.white, accent.gradient)
                   .background(.white, in: Circle())
                   .offset(x: 4, y: 3)
                   .accessibilityHidden(true)
@@ -236,7 +308,7 @@ private struct MarbleIconPicker: View {
     changing = true
     Task { @MainActor in
       defer {
-        refresh()
+        systemIcon.refresh()
         changing = false
       }
       do {
@@ -250,10 +322,4 @@ private struct MarbleIconPicker: View {
     selection = icon.rawValue
     #endif
   }
-
-  #if os(iOS)
-  private func refresh() {
-    selection = UIApplication.shared.alternateIconName ?? MarbleIcon.catseye.rawValue
-  }
-  #endif
 }

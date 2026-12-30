@@ -109,7 +109,7 @@ private struct OverviewApps: View {
         Text("Apps").font(.title2.bold())
         if catalog.isLoading && !catalog.appModels.isEmpty { ProgressView().controlSize(.small) }
         Spacer()
-        Button("View all") { page = .apps }.buttonStyle(.plain).foregroundStyle(.indigo)
+        Button("View all") { page = .apps }.buttonStyle(.plain).foregroundStyle(.tint)
       }
       if let error = catalog.loadError {
         RetryNotice(message: error) {
@@ -153,7 +153,7 @@ private struct OverviewReviews: View {
       HStack {
         Text("Latest reviews").font(.headline)
         Spacer()
-        Button("View all") { page = .reviews }.buttonStyle(.plain).foregroundStyle(.indigo)
+        Button("View all") { page = .reviews }.buttonStyle(.plain).foregroundStyle(.tint)
       }
       ReviewUpdateTime(inbox: inbox)
       if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }

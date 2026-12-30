@@ -9,6 +9,7 @@ import RealmSwift
 import SwiftUI
 
 struct AppsListView: View {
+  @Environment(\.workspaceTint) private var workspaceTint
   @ObservedObject var viewModel: AppsListViewModel
 
   @EnvironmentObject var pathManager: PathManager
@@ -141,7 +142,7 @@ struct AppsListView: View {
     VStack(spacing: 16) {
       Image(systemName: viewModel.searchText.isEmpty ? "square.grid.2x2" : "magnifyingglass")
         .font(.system(size: 40))
-        .foregroundColor(.accentColor)
+        .foregroundStyle(.tint)
 
       if !viewModel.searchText.isEmpty {
         Text("No matching apps").font(.headline)
@@ -196,12 +197,12 @@ struct AppsListView: View {
       .background(.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
       .overlay {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .fill(selected ? Color.accentColor.opacity(0.075) : .clear)
+          .fill(selected ? workspaceTint.opacity(0.075) : .clear)
           .allowsHitTesting(false)
       }
       .overlay {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.09), lineWidth: selected ? 1.5 : 1)
+          .strokeBorder(selected ? workspaceTint : Color.primary.opacity(0.09), lineWidth: selected ? 1.5 : 1)
       }
       .contentShape(Rectangle())
     }
@@ -211,6 +212,7 @@ struct AppsListView: View {
 }
 
 struct AppArtwork: View {
+  @Environment(\.workspaceAccent) private var workspaceAccent
   let name: String
   let image: PlatformImage?
   let size: CGFloat
@@ -225,7 +227,7 @@ struct AppArtwork: View {
         #endif
       } else {
         RoundedRectangle(cornerRadius: size * 0.22)
-          .fill(Color.indigo.gradient)
+          .fill(workspaceAccent.gradient)
           .overlay {
             Text(verbatim: String(name.prefix(1)).uppercased())
               .font(.system(size: size * 0.48, weight: .semibold, design: .rounded))
