@@ -12,6 +12,14 @@ struct AppVersionInfo: Codable, Equatable {
 
 typealias PlatformVersions = [PlatformType: AppVersionInfo]
 
+extension Dictionary where Key == PlatformType, Value == AppVersionInfo {
+  func storeURL(appID: String) -> URL? {
+    guard let id = UInt64(appID), id > 0, String(id) == appID,
+          values.contains(where: { $0.liveVersion != nil }) else { return nil }
+    return URL(string: "https://apps.apple.com/app/id\(id)")
+  }
+}
+
 extension APIProvider {
   func versions(for appID: String) async throws -> PlatformVersions {
     let request = APIEndpoint.v1.apps.id(appID).appStoreVersions.get(parameters: .init(limit: 200))

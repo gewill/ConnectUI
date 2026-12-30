@@ -120,8 +120,7 @@ struct AppView: View {
       } else if !viewModel.isLoading && viewModel.loadError == nil {
         Text("No version information available.").foregroundStyle(.secondary)
       }
-      if viewModel.versionsByPlatform.values.contains(where: { $0.liveVersion != nil }),
-         let url = URL(string: "https://apps.apple.com/app/id\(viewModel.appId)") {
+      if let url = viewModel.versionsByPlatform.storeURL(appID: viewModel.appId) {
         Link(destination: url) {
           Label("View on App Store", systemImage: "arrow.up.right.square")
         }
