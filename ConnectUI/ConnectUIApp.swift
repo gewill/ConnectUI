@@ -54,6 +54,13 @@ struct ConnectUIApp: App {
 // MARK: - AppDelegate
 
 class AppDelegate: NSObject, NSApplicationDelegate {
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    if let name = UserDefaults.standard.string(forKey: MarbleIcon.preferenceKey),
+       let icon = MarbleIcon(rawValue: name) {
+      icon.applyToDock()
+    }
+  }
+
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return false
   }

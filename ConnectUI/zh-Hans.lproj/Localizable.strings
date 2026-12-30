@@ -200,3 +200,11 @@
 "App updates: %@ – %@" = "各应用更新于 %1$@ 至 %2$@";
 "Daily detail" = "按日查看";
 "Daily average by report period" = "各报表区间的日均值";
+
+"Dock Icon" = "程序坞图标";
+"Cat’s Eye" = "经典猫眼";
+"Rainbow" = "彩虹";
+"Galaxy" = "星河";
+"Glacier" = "冰川";
+"Changes the Dock icon while ConnectUI is running." = "仅在 ConnectUI 运行时更改程序坞图标。";
+"Couldn’t change the app icon. Please try again." = "无法更改应用图标，请重试。";

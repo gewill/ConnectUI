@@ -18,6 +18,10 @@
 		BE0EE8A22A837CFF00021034 /* Network.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0EE8A12A837CFF00021034 /* Network.swift */; };
 		BE6393E1299CCEBD009FCB70 /* ConnectUIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6393E0299CCEBD009FCB70 /* ConnectUIApp.swift */; };
 		BE6393E3299CCEBD009FCB70 /* AppsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6393E2299CCEBD009FCB70 /* AppsListView.swift */; };
+		CA7E20000000000000000000 /* MarbleCatseye.icon in Resources */ = {isa = PBXBuildFile; fileRef = CA7E10000000000000000000 /* MarbleCatseye.icon */; };
+		CA7E20000000000000000001 /* MarbleRainbow.icon in Resources */ = {isa = PBXBuildFile; fileRef = CA7E10000000000000000001 /* MarbleRainbow.icon */; platformFilter = ios; };
+		CA7E20000000000000000002 /* MarbleGalaxy.icon in Resources */ = {isa = PBXBuildFile; fileRef = CA7E10000000000000000002 /* MarbleGalaxy.icon */; platformFilter = ios; };
+		CA7E20000000000000000003 /* MarbleGlacier.icon in Resources */ = {isa = PBXBuildFile; fileRef = CA7E10000000000000000003 /* MarbleGlacier.icon */; platformFilter = ios; };
 		BE6393E5299CCEBE009FCB70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BE6393E4299CCEBE009FCB70 /* Assets.xcassets */; };
 		BE6393E9299CCEBE009FCB70 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BE6393E8299CCEBE009FCB70 /* Preview Assets.xcassets */; };
 		BE6393F1299CCF7A009FCB70 /* AppStoreConnect-Swift-SDK in Frameworks */ = {isa = PBXBuildFile; productRef = BE6393F0299CCF7A009FCB70 /* AppStoreConnect-Swift-SDK */; };
@@ -97,6 +101,10 @@
 		BE6393DD299CCEBD009FCB70 /* ConnectUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ConnectUI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BE6393E0299CCEBD009FCB70 /* ConnectUIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectUIApp.swift; sourceTree = "<group>"; };
 		BE6393E2299CCEBD009FCB70 /* AppsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppsListView.swift; sourceTree = "<group>"; };
+		CA7E10000000000000000000 /* MarbleCatseye.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MarbleCatseye.icon; sourceTree = "<group>"; };
+		CA7E10000000000000000001 /* MarbleRainbow.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MarbleRainbow.icon; sourceTree = "<group>"; };
+		CA7E10000000000000000002 /* MarbleGalaxy.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MarbleGalaxy.icon; sourceTree = "<group>"; };
+		CA7E10000000000000000003 /* MarbleGlacier.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MarbleGlacier.icon; sourceTree = "<group>"; };
 		BE6393E4299CCEBE009FCB70 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BE6393E6299CCEBE009FCB70 /* ConnectUI.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ConnectUI.entitlements; sourceTree = "<group>"; };
 		BE6393E8299CCEBE009FCB70 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -193,6 +201,10 @@
 				BE6393E0299CCEBD009FCB70 /* ConnectUIApp.swift */,
 				BE880EBB29A20E1700B9B511 /* Constants.swift */,
 				BE6393E6299CCEBE009FCB70 /* ConnectUI.entitlements */,
+				CA7E10000000000000000000 /* MarbleCatseye.icon */,
+				CA7E10000000000000000001 /* MarbleRainbow.icon */,
+				CA7E10000000000000000002 /* MarbleGalaxy.icon */,
+				CA7E10000000000000000003 /* MarbleGlacier.icon */,
 				BE6393E4299CCEBE009FCB70 /* Assets.xcassets */,
 				BEB56F262A8BE54D00CA5104 /* licenses.json */,
 				BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */,
@@ -383,6 +395,10 @@
 				BE880EC429A27C5C00B9B511 /* currency.json in Resources */,
 				BED99F232A7FE34800D0ABF6 /* Localizable.strings in Resources */,
 				BE6393E9299CCEBE009FCB70 /* Preview Assets.xcassets in Resources */,
+				CA7E20000000000000000000 /* MarbleCatseye.icon in Resources */,
+				CA7E20000000000000000001 /* MarbleRainbow.icon in Resources */,
+				CA7E20000000000000000002 /* MarbleGalaxy.icon in Resources */,
+				CA7E20000000000000000003 /* MarbleGlacier.icon in Resources */,
 				BE6393E5299CCEBE009FCB70 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -575,7 +591,8 @@
 		BE6393ED299CCEBE009FCB70 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = MarbleCatseye;
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "MarbleRainbow MarbleGalaxy MarbleGlacier";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = ConnectUI/ConnectUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -617,7 +634,8 @@
 		BE6393EE299CCEBE009FCB70 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = MarbleCatseye;
+				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphone*]" = "MarbleRainbow MarbleGalaxy MarbleGlacier";
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = ConnectUI/ConnectUI.entitlements;
 				CODE_SIGN_STYLE = Automatic;
