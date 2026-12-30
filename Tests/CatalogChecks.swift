@@ -161,7 +161,34 @@ struct CatalogChecks {
     await warm.loadApps(using: counted)
     precondition(calls == 1 && requests.count == 2 && warm.versionDetails["43"] == [:])
     precondition(warm.lastUpdated == clock.addingTimeInterval(-599))
+    // Use an unmanaged detail so the directory fixture never starts icon requests.
+    let cachedDetail = AppModel(app: app)
+    cachedDetail.accountID = "first"
+    cachedDetail.bundleID = "test.fixture"
+    try cachedDetail.applyVersions(expected)
+    precondition(cache.detailIsFresh(cachedDetail, account: "first", at: clock))
+    precondition(!cache.detailIsFresh(cachedDetail, account: "other", at: clock))
+    precondition(!cache.detailIsFresh(cachedDetail, account: "first", at: clock.addingTimeInterval(-600)))
+    cachedDetail.isArchived = true
+    precondition(!cache.detailIsFresh(cachedDetail, account: "first", at: clock))
+    cachedDetail.isArchived = false
+    cachedDetail.versionSnapshot = Data([0])
+    precondition(!cache.detailIsFresh(cachedDetail, account: "first", at: clock))
+    try cachedDetail.applyVersions([:])
+    precondition(cache.detailIsFresh(cachedDetail, account: "first", at: clock))
+    var fetches = 0
+    let fetch: @MainActor () async throws -> CatalogFreshness.Detail = {
+      fetches += 1
+      try await Task.sleep(nanoseconds: 10_000_000)
+      return (app, expected)
+    }
+    async let left = cache.detail("42", fetch: fetch)
+    async let right = cache.detail("42", fetch: fetch)
+    _ = try await (left, right)
+    precondition(fetches == 1)
     clock.addTimeInterval(1)
+    precondition(!cache.detailIsFresh(cachedDetail, account: "first", at: clock))
+    print("Detail TTL, clock rollback, account isolation and coalescing passed")
     await warm.loadApps(using: counted)
     precondition(calls == 2 && requests.count == 4)
     fail = true

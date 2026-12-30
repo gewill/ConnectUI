@@ -62,6 +62,8 @@ struct ReportChecks {
     let repaired = model()
     repaired.loadApps()
     precondition(repaired.task == nil && repaired.totalSaleModel?.revenue == 6)
+    await repaired.repairTask?.value
+    db.refresh()
     precondition(owner.reportSummary != nil && owner.reportSummary != damaged)
     try db.write { currency.rate = 1 }
     let repriced = model()

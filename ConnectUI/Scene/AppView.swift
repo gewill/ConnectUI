@@ -72,7 +72,7 @@ struct AppView: View {
       // Avoid starting a request for every intermediate search match.
       if embedded { try? await Task.sleep(nanoseconds: 250_000_000) }
       guard !Task.isCancelled else { return }
-      viewModel.loadApps()
+      viewModel.load()
     }
   }
 

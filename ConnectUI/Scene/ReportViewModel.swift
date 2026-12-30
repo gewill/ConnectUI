@@ -175,8 +175,8 @@ struct ReportCoverage {
 }
 
 @MainActor final class ReportViewModel: ObservableObject {
-  @Published var totalSaleModel: SaleReportModel?
-  @Published var dailySaleModels: [SaleReportModel] = []
+  private(set) var totalSaleModel: SaleReportModel?
+  private(set) var dailySaleModels: [SaleReportModel] = []
   @Published private(set) var coverage = ReportCoverage()
   @Published private(set) var isLoadingPage = false
 
@@ -249,7 +249,11 @@ struct ReportCoverage {
 
   // Bound reuse to the selected and comparison windows. The key inventory
   // is valid only until another Realm writer changes the database.
-  private var reusable: [String: Day] = [:]
+  private struct Snapshot {
+    let data: Data
+    let day: Day
+  }
+  private var reusable: [String: Snapshot] = [:]
   private var knownKeys: Set<String> = []
   private var cacheValid = false
   private var databaseToken: NotificationToken?
@@ -385,8 +389,8 @@ struct ReportCoverage {
         }
         active -= 1
         while stopped == nil, active < limit, let day = queue.popLast() { enqueue(day) }
-        if batch.count >= 4 || coverage.available.isEmpty || result.period.days.count > 1 {
-          commit(batch, account: source.accountID)
+        if batch.count >= 4 || coverage.available.isEmpty {
+          await commit(batch, account: source.accountID)
           batch.removeAll(keepingCapacity: true)
         }
       }
@@ -394,49 +398,100 @@ struct ReportCoverage {
       if let stopped {
         while let day = queue.popLast() { batch.append((day, .failure(stopped))) }
       }
-      if !batch.isEmpty { commit(batch, account: source.accountID) }
+      if !batch.isEmpty { await commit(batch, account: source.accountID) }
     }
   }
 
-  // Only validated days enter the transaction. Publish after a successful commit.
-  private func commit(_ batch: [Batch], account: String) {
-    var state = coverage
-    var valid: [String: [SaleModel]] = [:]
+  // Open a thread-confined Realm per synchronous actor call. Never suspend
+  // with live Realm objects, or transfer managed rows to the view model.
+  private actor Writer {
+    static let shared = Writer()
+
+    func replace(_ reports: [String: [SalesRow]], account: String,
+                 configuration: Realm.Configuration) throws -> [String: Snapshot] {
+      try Task.checkCancellation()
+      let db = try Realm(configuration: configuration)
+      var models: [String: [SaleModel]] = [:]
+      for (key, rows) in reports {
+        models[key] = rows.map { $0.model(account: account, key: key) }
+      }
+      var snapshots: [String: Snapshot] = [:]
+      try db.write {
+        for (key, rows) in models {
+          try Task.checkCancellation()
+          let day = summarize(rows, date: key, account: account) {
+            db.object(ofType: CurrencyModel.self, forPrimaryKey: $0)?.rate ?? 1
+          }
+          if let data = day.snapshot() {
+            snapshots[key] = Snapshot(data: data, day: day)
+            rows.first?.reportSummary = data
+          }
+          db.delete(db.objects(SaleModel.self).where { $0.day == key && $0.connectKeyId == account })
+          db.add(rows)
+        }
+        try Task.checkCancellation()
+      }
+      return snapshots
+    }
+
+    func repair(_ keys: [String], account: String, configuration: Realm.Configuration) throws {
+      let db = try Realm(configuration: configuration)
+      try db.write {
+        // Re-read under the lock. A refresh, edit or deletion may have
+        // overtaken this repair since the main actor displayed the fallback.
+        for key in keys {
+          try Task.checkCancellation()
+          let rows = db.objects(SaleModel.self).where { $0.day == key && $0.connectKeyId == account }
+          guard let first = rows.first else { continue }
+          let owner = rows.filter("reportSummary != nil").first ?? first
+          owner.reportSummary = summarize(rows, date: key, account: account) {
+            db.object(ofType: CurrencyModel.self, forPrimaryKey: $0)?.rate ?? 1
+          }.snapshot()
+        }
+      }
+    }
+  }
+
+  private(set) var repairTask: Task<Void, Never>?
+
+  private func commit(_ batch: [Batch], account: String) async {
+    var reports: [String: [SalesRow]] = [:]
+    var failures: [String: ReportFailure] = [:]
     for result in batch {
       switch result.rows {
       case .failure(let error):
-        for day in result.period.days { state.failures[day] = error }
-      case .success(let rows):
-        valid[result.period.key] = rows.map { $0.model(account: account, key: result.period.key) }
+        for day in result.period.days { failures[day] = error }
+      case .success(let rows): reports[result.period.key] = rows
       }
     }
-    if !valid.isEmpty {
-      rates.removeAll(keepingCapacity: true)
-      var replacements: [String: Day] = [:]
-      for (key, rows) in valid {
-        let day = summarize(rows, date: key, account: account)
-        rows.first?.reportSummary = day.snapshot()
-        replacements[key] = day
-      }
-      let replaced = valid.keys.map { reportRows($0, account: account) }
+    var snapshots: [String: Snapshot] = [:]
+    if !reports.isEmpty {
       do {
-        // These exact days are replaced in summaries below. External writes still invalidate it.
-        try realm.write(withoutNotifying: [databaseToken].compactMap { $0 }) {
-          for matches in replaced { realm.delete(matches) }
-          for rows in valid.values { realm.add(rows) }
-        }
-        for (day, summary) in replacements {
-          summaries[day] = summary
-          reusable[day] = summary
-          knownKeys.insert(day)
-          for date in periods.first(where: { $0.key == day })?.days ?? [] { state.failures[date] = nil }
-        }
+        snapshots = try await Writer.shared.replace(reports, account: account, configuration: realm.configuration)
       } catch {
-        for period in periods where valid[period.key] != nil {
-          for day in period.days { state.failures[day] = .storage }
+        for result in batch where reports[result.period.key] != nil {
+          for day in result.period.days { failures[day] = .storage }
         }
+        reports.removeAll()
       }
     }
+    guard !Task.isCancelled, source()?.accountID == account, accountID == account else { return }
+    var state = coverage
+    if !reports.isEmpty {
+      realm.refresh()
+      cacheValid = false
+      rates.removeAll(keepingCapacity: true)
+      let changed = periods.filter { reports[$0.key] != nil }
+      for period in changed {
+        reusable[period.key] = snapshots[period.key]
+        knownKeys.insert(period.key)
+        for day in period.days { state.failures[day] = nil }
+      }
+      var repairs: [String] = []
+      let committed = summariesFor(changed, account: account, repairs: &repairs)
+      for period in changed { summaries[period.key] = committed[period.key] }
+    }
+    state.failures.merge(failures) { _, new in new }
     publish(state)
   }
 
@@ -450,7 +505,6 @@ struct ReportCoverage {
   private func restore(_ window: [String], account: String, failures: [String: ReportFailure] = [:]) {
     rates.removeAll(keepingCapacity: true)
     if !cacheValid {
-      reusable.removeAll()
       let rows = realm.objects(SaleModel.self).where { $0.connectKeyId == account }
       knownKeys = Set(rows.distinct(by: ["day"]).map(\.day))
     }
@@ -460,20 +514,20 @@ struct ReportCoverage {
     }
     let prior = plan(days(previousPeriod: true))
     if !isLoadingPage { periods = plan(window) }
-    let retained = Set((periods + prior).map(\.key))
+    let hasPrior = prior.allSatisfy { knownKeys.contains($0.key) }
+    let retained = Set((periods + (hasPrior ? prior : [])).map(\.key))
     reusable = reusable.filter { retained.contains($0.key) }
-    var repairs: [(SaleModel, Data)] = []
+    var repairs: [String] = []
     previous = []
-    if prior.allSatisfy({ knownKeys.contains($0.key) }) {
+    if hasPrior {
       let values = summariesFor(prior, account: account, repairs: &repairs)
       if values.count == prior.count { previous = points(values, periods: prior) }
     }
     summaries = summariesFor(periods, account: account, repairs: &repairs)
     if !repairs.isEmpty && !realm.isInWriteTransaction && !realm.configuration.readOnly {
-      // Old or damaged snapshots are optional. A failed repair must never
-      // invalidate the raw report or force a download.
-      try? realm.write(withoutNotifying: [databaseToken].compactMap { $0 }) {
-        for (row, data) in repairs where !row.isInvalidated { row.reportSummary = data }
+      let configuration = realm.configuration
+      repairTask = Task {
+        try? await Writer.shared.repair(repairs, account: account, configuration: configuration)
       }
     }
     publish(ReportCoverage(days: window, failures: failures))
@@ -500,12 +554,12 @@ struct ReportCoverage {
   }
 
   private func summariesFor(_ plan: [SalesPeriod], account: String,
-                            repairs: inout [(SaleModel, Data)]) -> [String: Day] {
+                            repairs: inout [String]) -> [String: Day] {
     var result: [String: Day] = [:]
     for period in plan where knownKeys.contains(period.key) {
       let key = period.key
-      if let hit = reusable[key] {
-        result[key] = hit
+      if cacheValid, let hit = reusable[key] {
+        result[key] = hit.day
         continue
       }
       let rows = reportRows(key, account: account)
@@ -513,22 +567,27 @@ struct ReportCoverage {
       let day: Day
       // Realm can move rows when another report is deleted.
       let owner = first.reportSummary == nil ? (rows.filter("reportSummary != nil").first ?? first) : first
-      if let data = owner.reportSummary, let saved = Day.restore(data),
+      // A background commit invalidates the inventory, not every decoded
+      // summary. Only reuse the exact bytes still present in this Realm.
+      let hit = reusable[key]
+      if let data = owner.reportSummary,
+         let saved = hit?.data == data ? hit?.day : Day.restore(data),
          saved.version == 1, saved.account == account, saved.rowCount == rows.count, !saved.products.isEmpty,
          saved.products.values.allSatisfy({ $0.showDateRange == key }),
          saved.conversions.allSatisfy({ rateForPass($0.key) == $0.value }) {
         day = saved
+        reusable[key] = Snapshot(data: data, day: day)
       } else {
-        day = summarize(rows, date: key, account: account)
-        if let data = day.snapshot() { repairs.append((owner, data)) }
+        reusable[key] = nil
+        day = Self.summarize(rows, date: key, account: account, rate: rateForPass)
+        repairs.append(key)
       }
-      reusable[key] = day
       result[key] = day
     }
     return result
   }
 
-  private func summarize<S: Sequence>(_ rows: S, date: String, account: String) -> Day where S.Element == SaleModel {
+  private nonisolated static func summarize<S: Sequence>(_ rows: S, date: String, account: String, rate: (String) -> Double) -> Day where S.Element == SaleModel {
     var day = Day(account: account, timestamp: .distantPast)
     for row in rows {
       day.rowCount += 1
@@ -539,7 +598,7 @@ struct ReportCoverage {
           id: row.id, title: row.title, productType: row.productType == .iap ? .iap : .saleApp,
           showDateRange: date, update: 0, units: 0, revenue: 0)
       }
-      accumulate(row, into: &day.products[sku]!, conversions: &day.conversions)
+      accumulate(row, into: &day.products[sku]!, conversions: &day.conversions, lookup: rate)
     }
     return day
   }
@@ -550,7 +609,6 @@ struct ReportCoverage {
     for period in periods {
       for day in period.days { updated.available[day] = summaries[period.key]?.timestamp }
     }
-    coverage = updated
     trend = points(summaries, periods: periods)
     let range = state.days.count == 1 ? state.days[0] :
       [state.days.first, state.days.last].compactMap { $0 }.joined(separator: " – ")
@@ -569,6 +627,7 @@ struct ReportCoverage {
       $0.revenue == $1.revenue ? $0.title < $1.title : $0.revenue > $1.revenue
     }
     totalSaleModel = products.isEmpty ? nil : total(dailySaleModels, range: range)
+    coverage = updated
   }
 
   private func add(_ model: SaleReportModel, to result: inout SaleReportModel) {
@@ -584,12 +643,12 @@ struct ReportCoverage {
     return result
   }
 
-  private func accumulate(_ row: SaleModel, into total: inout SaleReportModel, conversions: inout [String: Double]) {
+  private nonisolated static func accumulate(_ row: SaleModel, into total: inout SaleReportModel, conversions: inout [String: Double], lookup: (String) -> Double) {
     switch row.productType {
     case .saleApp, .saleBundle, .iap:
       total.units += row.units
       let code = row.currencyOfProceeds
-      let rate = rateForPass(code)
+      let rate = conversions[code] ?? lookup(code)
       conversions[code] = rate
       total.revenue += row.developerProceeds * Double(row.units) / rate
     case .update: total.update += row.units

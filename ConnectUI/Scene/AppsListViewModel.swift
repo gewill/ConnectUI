@@ -81,7 +81,27 @@ final class CatalogFreshness {
   }
   private let disk: OverviewCache?
   private var restored = false
-  private var revision = UUID()
+  private(set) var revision = UUID()
+
+  func detailIsFresh(_ app: AppModel, account: String, at now: Date) -> Bool {
+    guard !app.isInvalidated, !app.isArchived, app.accountID == account,
+          accountID == account, membership.contains(app.appId),
+          !app.name.isEmpty, !app.bundleID.isEmpty,
+          valid(directoryDate, at: now), valid(versionDates[app.appId], at: now) else { return false }
+    return app.cachedVersions != nil
+  }
+
+  typealias Detail = (AppStoreConnect_Swift_SDK.App, PlatformVersions)
+  private var details: [String: Task<Detail, Error>] = [:]
+
+  @MainActor func detail(_ id: String, fetch: @escaping @MainActor () async throws -> Detail) async throws -> Detail {
+    if let existing = details[id] { return try await existing.value }
+    let token = revision
+    let request = Task { try await fetch() }
+    details[id] = request
+    defer { if token == revision { details[id] = nil } }
+    return try await request.value
+  }
 
   init(disk: OverviewCache? = nil) { self.disk = disk }
 
@@ -98,6 +118,8 @@ final class CatalogFreshness {
   }
 
   func reset() {
+    for task in details.values { task.cancel() }
+    details.removeAll()
     revision = UUID()
     restored = true
     disk?.remove(.catalog)

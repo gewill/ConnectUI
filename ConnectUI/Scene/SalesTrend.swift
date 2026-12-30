@@ -1,7 +1,7 @@
 import Charts
 import SwiftUI
 
-struct SalesPoint: Identifiable {
+struct SalesPoint: Identifiable, Equatable {
   let index: Int
   let segment: Int
   let total: SaleReportModel
@@ -53,7 +53,10 @@ struct SalesTrend: View {
           if model.grouped {
             Text("Daily average by report period").font(.caption)
           }
-          plot.frame(height: 100)
+          SalesPlot(trend: model.trend, previous: model.previous, grouped: model.grouped,
+                    count: model.coverage.days.count, complete: !model.coverage.partial && model.coverage.failures.isEmpty,
+                    units: units, cursor: cursor, select: { cursor = $0 })
+            .equatable().frame(height: 100)
         }
         if let cursor, model.coverage.days.indices.contains(cursor) {
           let point = model.trend.first(where: { ($0.index..<($0.index + $0.span)).contains(cursor) })
@@ -82,19 +85,39 @@ struct SalesTrend: View {
                                startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 20))
   }
+}
 
-  private var plot: some View {
+// Compare only the inputs to the chart, independent of loading indicators,
+// account metadata and updates to other parts of the dashboard.
+private struct SalesPlot: View, Equatable {
+  let trend, previous: [SalesPoint]
+  let grouped: Bool
+  let count: Int
+  let complete, units: Bool
+  let cursor: Int?
+  let select: (Int?) -> Void
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.grouped == rhs.grouped && lhs.count == rhs.count && lhs.complete == rhs.complete &&
+      lhs.units == rhs.units && lhs.cursor == rhs.cursor && lhs.trend == rhs.trend && lhs.previous == rhs.previous
+  }
+
+  private func amount(_ row: SaleReportModel) -> Double {
+    units ? Double(row.units) : row.revenue
+  }
+
+  var body: some View {
     Chart {
-      if !model.grouped && model.previous.allSatisfy({ $0.span == 1 }) && !model.coverage.partial && model.coverage.failures.isEmpty {
-        ForEach(model.previous) { p in
+      if !grouped && previous.allSatisfy({ $0.span == 1 }) && complete {
+        ForEach(previous) { p in
           LineMark(x: .value("Day", p.index), y: .value("Previous", amount(p.total)),
                    series: .value("Period", "previous"))
             .interpolationMethod(.monotone)
             .foregroundStyle(.white.opacity(0.45)).lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
         }
       }
-      ForEach(model.trend) { p in
-        if model.grouped {
+      ForEach(trend) { p in
+        if grouped {
           RectangleMark(xStart: .value("Start", Double(p.index) - 0.5),
                         xEnd: .value("End", Double(p.index + p.span) - 0.5),
                         yStart: .value("Zero", 0.0),
@@ -110,15 +133,15 @@ struct SalesTrend: View {
         }
       }
     }
-    .chartYScale(domain: .automatic(includesZero: model.grouped))
-    .chartXScale(domain: -0.5...max(0.5, Double(model.coverage.days.count) - 0.5))
+    .chartYScale(domain: .automatic(includesZero: grouped))
+    .chartXScale(domain: -0.5...max(0.5, Double(count) - 0.5))
     .chartXAxis(.hidden).chartYAxis(.hidden)
     .chartOverlay { proxy in
       GeometryReader { geo in
         Rectangle().fill(.clear).contentShape(Rectangle())
           .onTapGesture { location in
             let x = location.x - geo[proxy.plotAreaFrame].minX
-            cursor = proxy.value(atX: x, as: Double.self).map { Int($0.rounded()) }
+            select(proxy.value(atX: x, as: Double.self).map { Int($0.rounded()) })
           }
       }
     }

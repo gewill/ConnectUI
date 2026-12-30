@@ -9,7 +9,7 @@ import Foundation
 import RealmSwift
 
 /// 总计后的报告
-struct SaleReportModel: Identifiable, Codable {
+struct SaleReportModel: Identifiable, Codable, Equatable {
   enum ProductType: String, Codable {
     case saleApp, iap, total
   }
