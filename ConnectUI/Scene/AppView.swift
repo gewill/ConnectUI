@@ -24,16 +24,13 @@ struct AppView: View {
   var body: some View {
     GeometryReader { proxy in
       VStack(spacing: 0) {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: proxy.size.height > 420 ? 18 : 8) {
           if proxy.size.height > 420 {
             HStack(spacing: 14) {
               AppArtwork(name: name, image: viewModel.appIcon, size: embedded ? 64 : 54)
               VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: name).font(.title2.bold()).lineLimit(2)
-                Text(verbatim: viewModel.app?.attributes?.bundleID ?? viewModel.cachedBundleID ?? "")
-                  .font(.subheadline).foregroundStyle(.secondary)
-                  .lineLimit(1).truncationMode(.middle)
-                Text("App ID · \(viewModel.appId)").font(.caption).foregroundStyle(.secondary)
+                identifiers
               }
               .textSelection(.enabled)
             }
@@ -56,7 +53,7 @@ struct AppView: View {
         switch section {
         case .versions:
           ScrollView {
-            versionContent
+            versionContent(showIdentifiers: proxy.size.height <= 420)
               .frame(maxWidth: 720)
               .padding(16)
               .frame(maxWidth: .infinity)
@@ -79,8 +76,19 @@ struct AppView: View {
     }
   }
 
-  private var versionContent: some View {
+  private var identifiers: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(verbatim: viewModel.app?.attributes?.bundleID ?? viewModel.cachedBundleID ?? "")
+        .font(.subheadline).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      Text("App ID · \(viewModel.appId)").font(.caption).foregroundStyle(.secondary)
+    }
+    .textSelection(.enabled)
+  }
+
+  private func versionContent(showIdentifiers: Bool) -> some View {
     VStack(alignment: .leading, spacing: 14) {
+      if showIdentifiers { identifiers }
       if let error = viewModel.loadError {
         RetryNotice(message: error, retry: viewModel.loadApps)
       }
