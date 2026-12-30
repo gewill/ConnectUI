@@ -5,15 +5,8 @@
 //  Created by will on 2023/2/15.
 //
 
-import AppStoreConnect_Swift_SDK
 import RealmSwift
 import SwiftUI
-
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
 
 struct AppsListView: View {
   @StateObject private var viewModel: AppsListViewModel
@@ -23,51 +16,124 @@ struct AppsListView: View {
   }
 
   @EnvironmentObject var pathManager: PathManager
-  @State private var isPortrait = true
-  @State private var isPhone = false
+  @State private var selection: String?
   @State private var refreshID = 0
+  @FocusState private var searching: Bool
 
-  var body: some View {
-    Group {
-      if viewModel.appModels.isEmpty {
-        emptyStateView
-      } else {
-        scrollViewContent
-      }
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .safeAreaInset(edge: .top) {
-      if let error = viewModel.loadError {
-        RetryNotice(message: error, retry: loadApps)
-      }
-    }
-    .searchable(text: $viewModel.searchText, prompt: "Search apps")
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        Button {
-          loadApps()
-        } label: {
-          Image(systemName: "arrow.clockwise")
-            .rotationEffect(.degrees(viewModel.isLoading ? 360 : 0))
-            .animation(viewModel.isLoading ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: viewModel.isLoading)
-        }
-        .disabled(viewModel.isLoading)
-      }
-    }
-    .overlay {
-      if viewModel.isLoading {
-        ProgressView()
-          .background(.ultraThickMaterial)
-          .cornerRadius(16)
-      }
-    }
-    .task(id: refreshID) {
-      await refresh()
-    }
+  private var allowsSplit: Bool {
+    #if os(iOS)
+    UIDevice.current.userInterfaceIdiom != .phone
+    #else
+    true
+    #endif
   }
 
-  private func loadApps() {
-    refreshID += 1
+  var body: some View {
+    GeometryReader { geometry in
+      let split = allowsSplit && geometry.size.width >= 740
+      HStack(spacing: 0) {
+        catalog(split: split)
+          .frame(width: split ? min(380, max(304, geometry.size.width * 0.35)) : nil)
+        if split {
+          Divider()
+          if let app = selectedApp {
+            AppView(appId: app.appId, cachedApp: app, embedded: true)
+              .id(app.appId)
+          } else {
+            VStack(spacing: 12) {
+              Image(systemName: "square.grid.2x2").font(.largeTitle)
+              Text(viewModel.searchText.isEmpty ? "Select an app" : "No matching apps")
+            }
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+          }
+        }
+      }
+    }
+    .task(id: refreshID) { await refresh() }
+  }
+
+  private var selectedApp: AppModel? {
+    if let selection,
+       let app = viewModel.filteredApps.first(where: { $0.appId == selection }) {
+      return app
+    }
+    return viewModel.filteredApps.first
+  }
+
+  private func catalog(split: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 12) {
+      HStack {
+        Text("Apps").font(.title2.bold())
+        Text(viewModel.filteredApps.count, format: .number)
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(.secondary)
+          .monospacedDigit()
+        Spacer()
+        #if os(iOS)
+        Button { pathManager.path.append(PathManager.Target.settingsView) } label: {
+          Label("Settings", systemImage: "gear").labelStyle(.iconOnly)
+            .frame(width: 44, height: 44)
+        }
+        .buttonStyle(.plain)
+        #endif
+        if viewModel.isLoading {
+          ProgressView().controlSize(.small)
+        } else {
+          Button { refreshID += 1 } label: {
+            Label("Refresh", systemImage: "arrow.clockwise")
+              .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      .padding(.horizontal, 16)
+      HStack(spacing: 8) {
+        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+        TextField("Search apps", text: $viewModel.searchText)
+          .textFieldStyle(.plain)
+          .focused($searching)
+          #if os(iOS)
+          .textInputAutocapitalization(.never)
+          .autocorrectionDisabled()
+          #endif
+        if !viewModel.searchText.isEmpty {
+          Button { viewModel.searchText = "" } label: {
+            Label("Clear search", systemImage: "xmark.circle.fill")
+              .labelStyle(.iconOnly).foregroundStyle(.secondary)
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      .padding(10)
+      .frame(minHeight: 44)
+      .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
+      .padding(.horizontal, 16)
+      if let error = viewModel.loadError {
+        RetryNotice(message: error) { refreshID += 1 }
+      }
+      if viewModel.filteredApps.isEmpty {
+        emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
+      } else {
+        let selectedID = split ? selectedApp?.appId : nil
+        ScrollView {
+          LazyVStack(spacing: 10) {
+            ForEach(viewModel.filteredApps, id: \.appId) { app in
+              appCard(for: app, split: split, selected: selectedID == app.appId)
+            }
+          }
+          .padding(.horizontal, 12)
+          .padding(.bottom, 16)
+          .frame(maxWidth: 720)
+          .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .refreshable { await refresh() }
+      }
+    }
+    .padding(.top, 12)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(.primary.opacity(0.032))
   }
 
   private func refresh() async {
@@ -78,144 +144,103 @@ struct AppsListView: View {
 
   private var emptyStateView: some View {
     VStack(spacing: 16) {
-      Image(systemName: "app.badge")
+      Image(systemName: viewModel.searchText.isEmpty ? "square.grid.2x2" : "magnifyingglass")
         .font(.system(size: 48))
         .foregroundColor(.accentColor)
 
-      Text("No Apps Found")
-        .font(.headline)
-    }
-  }
-
-  private var scrollViewContent: some View {
-    ScrollView {
-      if isPhone && isPortrait {
-        // Single column, full width for iPhone portrait only
-        LazyVStack(spacing: 14) {
-          ForEach(viewModel.filteredApps) { app in
-            appCard(for: app)
-          }
-        }
-        .padding()
+      if !viewModel.searchText.isEmpty {
+        Text("No matching apps").font(.headline)
+        Button("Clear search") { viewModel.searchText = "" }
+      } else if viewModel.isLoading {
+        Text("Loading apps…")
       } else {
-        // Multi-column grid for iPad or landscape
-        LazyVGrid(
-          columns: [GridItem(.adaptive(minimum: 320, maximum: 400), spacing: 14)],
-          spacing: 14
-        ) {
-          ForEach(viewModel.filteredApps) { app in
-            appCard(for: app)
-          }
-        }
-        .padding()
+        Text("No Apps Found").font(.headline)
       }
     }
-    .refreshable {
-      await refresh()
-    }
-    .onAppear {
-      updateOrientation()
-    }
-#if !os(macOS)
-    .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
-      updateOrientation()
-    }
-#endif
   }
 
-  private func updateOrientation() {
-#if !os(macOS)
-    let orientation = UIDevice.current.orientation
-    if orientation.isPortrait || orientation.isLandscape {
-      isPortrait = orientation.isPortrait
-    }
-    isPhone = UIDevice.current.userInterfaceIdiom == .phone
-#endif
-  }
-
-  private func appCard(for app: AppModel) -> some View {
+  private func appCard(for app: AppModel, split: Bool, selected: Bool) -> some View {
     Button {
-      pathManager.path.append(PathManager.Target.app(app.appId))
+      searching = false
+      if split {
+        selection = app.appId
+      } else {
+        pathManager.path.append(PathManager.Target.app(app.appId))
+      }
     } label: {
-      HStack(spacing: 12) {
-        // App Icon
-        Group {
-          if let icon = viewModel.appIcons[app.appId] {
-#if os(macOS)
-            Image(nsImage: icon)
-              .resizable()
-              .aspectRatio(contentMode: .fill)
-#else
-            Image(uiImage: icon)
-              .resizable()
-              .aspectRatio(contentMode: .fill)
-#endif
-          } else {
-            // Placeholder with gradient
-            Rectangle()
-              .fill(
-                LinearGradient(
-                  colors: [
-                    Color.blue.opacity(0.7),
-                    Color.purple.opacity(0.7)
-                  ],
-                  startPoint: .topLeading,
-                  endPoint: .bottomTrailing
-                )
-              )
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 12) {
+          AppArtwork(name: app.name, image: viewModel.appIcons[app.appId], size: 48)
+          VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: app.name)
+              .font(.headline)
+              .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: app.sku)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+              .lineLimit(1)
+              .truncationMode(.middle)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          if !split {
+            Image(systemName: "chevron.right")
+              .font(.caption.weight(.semibold))
+              .foregroundStyle(.tertiary)
           }
         }
-        .frame(width: 100, height: 100)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: .black.opacity(0.1), radius: 6, x: 0, y: 3)
-
-        // App Info
-        VStack(alignment: .leading, spacing: 6) {
-          Text(app.name)
-            .font(.system(size: 16, weight: .semibold))
-            .lineLimit(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-          Text(app.sku)
-            .font(.system(size: 12))
-            .foregroundColor(.secondary)
-            .lineLimit(1)
-
-          // Platform Versions with VersionInfoRow
-          VStack(alignment: .leading, spacing: 8) {
-            ForEach(PlatformType.allCases, id: \.self) { platform in
-              if let versionInfo = viewModel.versionDetails[app.appId]?[platform] {
-                VersionInfoRow(
-                  platform: platform,
-                  liveVersion: versionInfo.liveVersion,
-                  upcomingVersion: versionInfo.upcomingVersion,
-                  stateKey: versionInfo.stateKey
-                )
-                .allowsHitTesting(false)
-              }
+        if let versions = viewModel.versionDetails[app.appId], !versions.isEmpty {
+          Divider()
+          ForEach(PlatformType.allCases, id: \.self) { platform in
+            if let info = versions[platform] {
+              PlatformStatus(platform: platform, info: info)
             }
           }
         }
       }
-      .padding(14)
-      .background(
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-          .fill(.background)
-          .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 3)
-      )
-      .overlay(
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
-          .strokeBorder(
-            LinearGradient(
-              colors: [Color.gray.opacity(0.1), Color.gray.opacity(0.05)],
-              startPoint: .topLeading,
-              endPoint: .bottomTrailing
-            ),
-            lineWidth: 1
-          )
-      )
+      .padding(16)
+      .background(.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+          .fill(selected ? Color.accentColor.opacity(0.075) : .clear)
+          .allowsHitTesting(false)
+      }
+      .overlay {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+          .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.09), lineWidth: selected ? 1.5 : 1)
+      }
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+struct AppArtwork: View {
+  let name: String
+  let image: PlatformImage?
+  let size: CGFloat
+
+  var body: some View {
+    Group {
+      if let image {
+        #if os(macOS)
+        Image(nsImage: image).resizable().scaledToFill()
+        #else
+        Image(uiImage: image).resizable().scaledToFill()
+        #endif
+      } else {
+        RoundedRectangle(cornerRadius: size * 0.22)
+          .fill(Color.indigo.gradient)
+          .overlay {
+            Text(verbatim: String(name.prefix(1)).uppercased())
+              .font(.system(size: size * 0.48, weight: .semibold, design: .rounded))
+              .foregroundStyle(.white)
+          }
+      }
+    }
+    .frame(width: size, height: size)
+    .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+    .accessibilityHidden(true)
   }
 }
 

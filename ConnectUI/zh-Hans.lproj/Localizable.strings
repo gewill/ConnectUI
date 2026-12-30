@@ -167,3 +167,9 @@
 "waiting_for_export_compliance" = "等待出口合规审核";
 "preorder_ready_for_sale" = "可预订";
 "Version info copied" = "已复制版本信息";
+
+"Select an app" = "选择应用";
+"No matching apps" = "没有匹配的应用";
+"Clear search" = "清除搜索";
+"Loading apps…" = "正在加载应用…";
+"Copy version information" = "复制版本信息";

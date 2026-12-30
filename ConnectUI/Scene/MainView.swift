@@ -13,19 +13,27 @@ struct MainView: View {
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
 
+  private enum Tab { case apps, reports }
+  @State private var tab: Tab = .apps
+
   var body: some View {
     NavigationStack(path: $pathManager.path) {
-      TabView {
+      TabView(selection: $tab) {
         AppsListView(realm: realm, accountID: store.connectKeyModel.id)
           .id(store.connectKeyModel.id)
           .tabItem {
             Label("Apps", systemImage: "square.grid.2x2")
           }
+          .tag(Tab.apps)
         ReportView(realm: realm)
           .tabItem {
             Label("Reports", systemImage: "chart.bar.fill")
           }
+          .tag(Tab.reports)
       }
+      #if os(iOS)
+      .toolbar(tab == .apps ? .hidden : .automatic, for: .navigationBar)
+      #endif
       .toolbar {
         ToolbarItem(placement: .navigation) {
           Button {

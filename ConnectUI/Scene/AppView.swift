@@ -6,64 +6,75 @@ struct AppView: View {
   @StateObject private var viewModel: AppViewModel
   @StateObject private var reviews: ReviewFeed
   @State private var section: Section = .versions
+  private let embedded: Bool
 
-  init(appId: String, cachedApp: AppModel? = nil) {
+  init(appId: String, cachedApp: AppModel? = nil, embedded: Bool = false) {
+    self.embedded = embedded
     _viewModel = StateObject(wrappedValue: AppViewModel(appId: appId, cachedApp: cachedApp))
     _reviews = StateObject(wrappedValue: ReviewFeed(appID: appId, api: provider))
   }
 
+  private var name: String {
+    viewModel.app?.attributes?.name ?? viewModel.cachedName ?? viewModel.appId
+  }
+
   var body: some View {
-    VStack(spacing: 0) {
-      Picker("App details", selection: $section) {
-        Text("Versions").tag(Section.versions)
-        Text("Customer Reviews").tag(Section.reviews)
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .frame(maxWidth: 480)
-      .padding()
-      Divider()
-      switch section {
-      case .versions:
-        ScrollView {
-          versionContent
-            .frame(maxWidth: 680)
-            .padding()
-            .frame(maxWidth: .infinity)
+    GeometryReader { proxy in
+      VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 18) {
+          if proxy.size.height > 420 {
+            HStack(spacing: 14) {
+              AppArtwork(name: name, image: viewModel.appIcon, size: embedded ? 64 : 54)
+              VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: name).font(.title2.bold()).lineLimit(2)
+                Text(verbatim: viewModel.app?.attributes?.bundleID ?? viewModel.cachedBundleID ?? "")
+                  .font(.subheadline).foregroundStyle(.secondary)
+                  .lineLimit(1).truncationMode(.middle)
+                Text("App ID · \(viewModel.appId)").font(.caption).foregroundStyle(.secondary)
+              }
+              .textSelection(.enabled)
+            }
+          } else {
+            Text(verbatim: name).font(.headline).lineLimit(1)
+          }
+          Picker("App details", selection: $section) {
+            Text("Versions").tag(Section.versions)
+            Text("Customer Reviews").tag(Section.reviews)
+          }
+          .pickerStyle(.segmented)
+          .labelsHidden()
         }
-      case .reviews:
-        CustomerReviewsView(feed: reviews)
+        .frame(maxWidth: 720, alignment: .leading)
+        .padding(16)
+        Divider()
+        switch section {
+        case .versions:
+          ScrollView {
+            versionContent
+              .frame(maxWidth: 720)
+              .padding(16)
+              .frame(maxWidth: .infinity)
+          }
+        case .reviews:
+          CustomerReviewsView(feed: reviews)
+        }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .navigationTitle(viewModel.app?.attributes?.name ?? viewModel.cachedName ?? viewModel.appId)
-    .onAppear { viewModel.loadApps() }
+    .navigationTitle(embedded ? Text("") : Text("App details"))
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .task {
+      // Avoid starting a request for every intermediate search match.
+      if embedded { try? await Task.sleep(nanoseconds: 250_000_000) }
+      guard !Task.isCancelled else { return }
+      viewModel.loadApps()
+    }
   }
 
   private var versionContent: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 14) {
-        Group {
-          if let icon = viewModel.appIcon {
-            #if os(macOS)
-            Image(nsImage: icon).resizable()
-            #else
-            Image(uiImage: icon).resizable()
-            #endif
-          } else {
-            Image(systemName: "app.dashed").font(.largeTitle).foregroundStyle(.secondary)
-          }
-        }
-        .frame(width: 60, height: 60)
-        .clipShape(RoundedRectangle(cornerRadius: 13))
-        VStack(alignment: .leading, spacing: 4) {
-          Text(viewModel.app?.attributes?.name ?? viewModel.cachedName ?? viewModel.appId)
-            .font(.title2.bold())
-          Text(viewModel.app?.attributes?.bundleID ?? viewModel.cachedBundleID ?? "")
-            .foregroundStyle(.secondary)
-          Text("App ID · \(viewModel.appId)").font(.caption)
-        }
-        .textSelection(.enabled)
-      }
+    VStack(alignment: .leading, spacing: 14) {
       if let error = viewModel.loadError {
         RetryNotice(message: error, retry: viewModel.loadApps)
       }
@@ -75,16 +86,24 @@ struct AppView: View {
         } else {
           Button(action: viewModel.loadApps) {
             Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
+              .frame(minWidth: 32, minHeight: 32)
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      let platforms = PlatformType.allCases.filter { viewModel.versionsByPlatform[$0] != nil }
+      if !platforms.isEmpty {
+        VStack(spacing: 0) {
+          ForEach(platforms, id: \.self) { platform in
+            if let info = viewModel.versionsByPlatform[platform] {
+              if platform != platforms.first { Divider() }
+              VersionInfoRow(platform: platform, info: info).padding(.vertical, 6)
+            }
           }
         }
-      }
-      ForEach(PlatformType.allCases, id: \.self) { platform in
-        if let info = viewModel.versionsByPlatform[platform] {
-          VersionInfoRow(platform: platform, liveVersion: info.liveVersion,
-                         upcomingVersion: info.upcomingVersion, stateKey: info.stateKey)
-        }
-      }
-      if viewModel.versionsByPlatform.isEmpty && !viewModel.isLoading && viewModel.loadError == nil {
+        .padding(.horizontal, 14)
+        .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 16))
+      } else if !viewModel.isLoading && viewModel.loadError == nil {
         Text("No version information available.").foregroundStyle(.secondary)
       }
       if viewModel.versionsByPlatform.values.contains(where: { $0.liveVersion != nil }),
@@ -92,6 +111,7 @@ struct AppView: View {
         Link(destination: url) {
           Label("View on App Store", systemImage: "arrow.up.right.square")
         }
+        .buttonStyle(.bordered)
       }
     }
   }

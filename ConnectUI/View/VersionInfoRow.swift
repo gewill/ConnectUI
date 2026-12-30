@@ -1,93 +1,89 @@
-//
-//  VersionInfoRow.swift
-//  ConnectUI
-//
-//  Created by will on 2023/2/15.
-//
-
 import AlertToast
 import SwiftUI
 
-struct VersionInfoRow: View {
-  @State private var showToast = false
-  @Environment(\.locale) private var locale
+struct PlatformStatus: View {
+  let platform: PlatformType
+  let info: AppVersionInfo
 
-  var platform: PlatformType
-  var liveVersion: String?
-  var upcomingVersion: String?
-  var stateKey: String
-
-  // MARK: - State Color
-
-  private var stateColor: Color {
-    switch stateKey {
-    case "in_review":
-      return .orange
-    case "waiting_for_review":
-      return .yellow
-    case "pending_apple_release":
-      return .blue
-    case "preparing_for_submit":
-      return .gray
-    case "developer_rejected", "rejected":
-      return .red
-    case "removed_from_sale":
-      return .secondary
-    case "live":
-      return .green
-    default:
-      return .gray
+  private var tint: Color {
+    switch info.stateKey {
+    case "live": return .green
+    case "developer_rejected", "rejected", "invalid_binary", "metadata_rejected": return .red
+    case "waiting_for_review", "in_review": return .orange
+    case "preparing_for_submit": return .secondary
+    default: return .accentColor
     }
   }
 
-  // MARK: - Body
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 8) {
+        platformLabel.fixedSize()
+        Spacer(minLength: 2)
+        status.fixedSize()
+      }
+      VStack(alignment: .leading, spacing: 6) {
+        platformLabel
+        status
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var platformLabel: some View {
+    HStack(spacing: 7) {
+      Image(systemName: platform.icon).foregroundStyle(.secondary).frame(width: 18)
+      Text(verbatim: platform.rawValue).fontWeight(.medium)
+      if let live = info.liveVersion {
+        Text(verbatim: live).monospacedDigit().foregroundStyle(.secondary)
+      }
+    }
+    .font(.subheadline)
+  }
+
+  private var status: some View {
+    HStack(spacing: 5) {
+      Circle().fill(tint).frame(width: 7, height: 7)
+      if let upcoming = info.upcomingVersion {
+        Text(verbatim: upcoming).monospacedDigit().fontWeight(.semibold)
+      }
+      Text(LocalizedStringKey(info.stateKey))
+    }
+    .font(.caption)
+    .padding(.horizontal, 9)
+    .padding(.vertical, 5)
+    .background(tint.opacity(0.12), in: Capsule())
+  }
+}
+
+struct VersionInfoRow: View {
+  let platform: PlatformType
+  let info: AppVersionInfo
+  @State private var showToast = false
+  @Environment(\.locale) private var locale
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack {
-        Label(platform.rawValue, systemImage: platform.icon).font(.subheadline.bold())
-        Spacer(minLength: 4)
-        if let liveVersion {
-          Text(verbatim: liveVersion).monospacedDigit()
-        }
+    Button(action: copyToClipboard) {
+      HStack(spacing: 12) {
+        PlatformStatus(platform: platform, info: info)
+        Image(systemName: "doc.on.doc").font(.callout).foregroundStyle(.secondary)
       }
-      HStack(spacing: 6) {
-        Circle().fill(stateColor).frame(width: 8, height: 8)
-        if let upcomingVersion { Text(verbatim: upcomingVersion) }
-        Text(LocalizedStringKey(stateKey))
-      }
-      .font(.caption)
-      .foregroundStyle(.secondary)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
     }
-    .padding(10)
-    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-    .contentShape(Rectangle())
-    .onTapGesture { copyToClipboard() }
+    .buttonStyle(.plain)
+    .help("Copy version information")
     .toast(isPresenting: $showToast) {
       AlertToast(displayMode: .banner(.pop), type: .regular, title: String(localized: "Version info copied", locale: locale))
     }
   }
 
-  // MARK: - Actions
-
   private func copyToClipboard() {
     let bundle = Bundle.main.path(forResource: locale.identifier, ofType: "lproj")
       .flatMap(Bundle.init(path:)) ?? .main
-    let state = bundle.localizedString(forKey: stateKey, value: nil, table: nil)
-    setPaste(string: [platform.rawValue, liveVersion, upcomingVersion, state]
+    let state = bundle.localizedString(forKey: info.stateKey, value: nil, table: nil)
+    setPaste(string: [platform.rawValue, info.liveVersion, info.upcomingVersion, state]
       .compactMap { $0 }.joined(separator: " · "))
     showToast = true
   }
-}
-
-// MARK: - Preview
-
-#Preview {
-  VersionInfoRow(
-    platform: .iOS,
-    liveVersion: "1.0",
-    upcomingVersion: "1.1",
-    stateKey: "in_review"
-  )
-  .padding()
 }
