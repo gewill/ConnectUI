@@ -68,6 +68,9 @@ struct CatalogChecks {
   @MainActor
   static func main() async throws {
     try checkMigration()
+    // Keep the cache scenarios independent of preferences left by other test executables.
+    UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
+                                            forName: UserDefaults.argumentDomain)
     let input = [
       version("1.9", .readyForSale), version("1.10", .readyForSale),
       version("1.11", .prepareForSubmission), version("2.0", .replacedWithNewVersion),
@@ -97,11 +100,11 @@ struct CatalogChecks {
     precondition(other.appModels.isEmpty && other.versionDetails.isEmpty)
 
     catalog.versions = { _ in throw URLError(.timedOut) }
-    await restored.loadApps(using: catalog)
+    await restored.loadApps(using: catalog, force: true)
     precondition(!restored.isLoading && restored.loadError != nil && restored.lastUpdated == nil)
     precondition(restored.versionDetails["42"] == expected)
     let offline = AppCatalog(apps: { throw URLError(.notConnectedToInternet) }, versions: { _ in [:] })
-    await restored.loadApps(using: offline)
+    await restored.loadApps(using: offline, force: true)
     precondition(!restored.isLoading && restored.loadError != nil && restored.appModels.count == 1)
     precondition(restored.versionDetails["42"] == expected)
     await restored.loadApps(using: nil)
@@ -116,12 +119,59 @@ struct CatalogChecks {
     precondition(!restored.isLoading && restored.appModels.count == 1)
     precondition(restored.versionDetails["42"] == expected)
     catalog.versions = { _ in [:] }
-    await restored.loadApps(using: catalog)
+    await restored.loadApps(using: catalog, force: true)
     precondition(restored.loadError == nil && !restored.isLoading && restored.lastUpdated != nil)
     precondition(restored.appModels.first?.iosVersion == "" && restored.versionDetails["42"] == [:])
     catalog.apps = { [] }
-    await restored.loadApps(using: catalog)
+    await restored.loadApps(using: catalog, force: true)
     precondition(restored.appModels.isEmpty && restored.versionDetails.isEmpty)
+    let cache = CatalogFreshness()
+    var clock = Date()
+    func reopen() -> AppsListViewModel {
+      AppsListViewModel(realm: db, accountID: "first", freshness: cache, now: { clock })
+    }
+    let second = CatalogApp(type: .apps, id: "43", attributes: .init(name: "Second"))
+    var calls = 0
+    var requests: [String] = []
+    var fail = false
+    let counted = AppCatalog(apps: { calls += 1; return [app, second] }, versions: { id in
+      requests.append(id)
+      if fail && id == "43" { throw URLError(.timedOut) }
+      return id == "42" ? expected : [:]
+    })
+    await reopen().loadApps(using: counted)
+    clock.addTimeInterval(599)
+    let warm = reopen()
+    await warm.loadApps(using: counted)
+    precondition(calls == 1 && requests.count == 2 && warm.versionDetails["43"] == [:])
+    precondition(warm.lastUpdated == clock.addingTimeInterval(-599))
+    clock.addTimeInterval(1)
+    await warm.loadApps(using: counted)
+    precondition(calls == 2 && requests.count == 4)
+    fail = true
+    await warm.loadApps(using: counted, force: true)
+    precondition(calls == 3 && requests.count == 6 && warm.loadError != nil)
+    fail = false
+    await reopen().loadApps(using: counted)
+    precondition(calls == 3 && requests.count == 7 && requests.last == "43")
+    try db.write { warm.appModels.first?.versionSnapshot = Data([0]) }
+    await reopen().loadApps(using: counted)
+    precondition(calls == 3 && requests.count == 8)
+    try db.write { db.delete(warm.appModels) }
+    await reopen().loadApps(using: counted)
+    precondition(calls == 4 && requests.count == 10)
+    let replacement = AppsListViewModel(realm: db, accountID: "first", freshness: CatalogFreshness())
+    await replacement.loadApps(using: counted)
+    precondition(calls == 5 && requests.count == 12)
+    let empty = AppsListViewModel(realm: db, accountID: "empty", freshness: cache)
+    let emptySource = AppCatalog(apps: { calls += 1; return [] }, versions: { _ in fatalError() })
+    await empty.loadApps(using: emptySource)
+    await empty.loadApps(using: emptySource)
+    precondition(calls == 6 && empty.appModels.isEmpty)
+    UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: true],
+                                            forName: UserDefaults.argumentDomain)
+    await empty.loadApps(using: emptySource)
+    precondition(calls == 7)
     print("Catalog checks passed")
   }
 }

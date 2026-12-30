@@ -93,6 +93,11 @@ struct NativeWorkspace: View {
     .task {
       await catalog.loadApps(using: provider.map(AppCatalog.live))
     }
+    .onChange(of: page) { selected in
+      if selected == .overview || selected == .apps {
+        Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
+      }
+    }
     .background(InboxLoader(catalog: catalog, inbox: inbox, page: page))
     .onAppear { sales.loadApps() }
     .onDisappear { sales.cancelTask() }

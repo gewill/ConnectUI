@@ -23,6 +23,7 @@ class Store: ObservableObject {
   private init() {}
 
   private(set) var sessionID = UUID()
+  private(set) var catalogFreshness = CatalogFreshness()
   private var sessionInbox: ReviewInbox?
 
   @MainActor func reviewInbox() -> ReviewInbox {
@@ -36,6 +37,7 @@ class Store: ObservableObject {
 
   func updateAPIProvider() {
     sessionID = UUID()
+    catalogFreshness = CatalogFreshness()
     sessionInbox = nil
     provider = try? APIProvider(
       configuration: APIConfiguration(

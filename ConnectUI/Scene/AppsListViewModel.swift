@@ -23,6 +23,19 @@ struct AppCatalog {
   }
 }
 
+// Realm owns the data. Only successful reads in this credential session grant freshness.
+final class CatalogFreshness {
+  var accountID: String?
+  var membership: Set<String> = []
+  var directoryDate: Date?
+  var versionDates: [String: Date] = [:]
+
+  func valid(_ date: Date?, at now: Date) -> Bool {
+    guard let date else { return false }
+    return (0..<600).contains(now.timeIntervalSince(date))
+  }
+}
+
 @MainActor final class AppsListViewModel: ObservableObject {
   @Published var searchText = ""
   @Published private(set) var appIcons: [String: PlatformImage] = [:]
@@ -31,6 +44,8 @@ struct AppCatalog {
   @Published private(set) var lastUpdated: Date?
   @Published private(set) var loadError: LocalizedStringKey?
 
+  private let freshness: CatalogFreshness
+  private let now: () -> Date
   private let realm: Realm
   private let accountID: String
   private lazy var iconCache = AppIconCache.shared
@@ -42,7 +57,10 @@ struct AppCatalog {
     return appModels.filter("name CONTAINS[cd] %@ OR bundleID CONTAINS[cd] %@ OR sku CONTAINS[cd] %@", searchText, searchText, searchText)
   }
 
-  init(realm: Realm, accountID: String) {
+  init(realm: Realm, accountID: String, freshness: CatalogFreshness = Store.shared.catalogFreshness,
+       now: @escaping () -> Date = Date.init) {
+    self.freshness = freshness
+    self.now = now
     self.realm = realm
     self.accountID = accountID
     appModels = realm.objects(AppModel.self)
@@ -74,7 +92,7 @@ struct AppCatalog {
     versionDetails = versions
   }
 
-  func loadApps(using catalog: AppCatalog?) async {
+  func loadApps(using catalog: AppCatalog?, force: Bool = false) async {
     guard !isLoading, !Task.isCancelled else { return }
     loadError = nil
     guard let catalog else {
@@ -85,17 +103,39 @@ struct AppCatalog {
     defer { isLoading = false }
 
     do {
-      let apps = try await catalog.apps()
-      try Task.checkCancellation()
-      try saveApps(apps)
+      let instant = now()
+      let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
+      let ids = Set(appModels.map(\.appId))
+      var fetched: [CatalogApp] = []
+      if bypass || freshness.accountID != accountID || freshness.membership != ids ||
+          !freshness.valid(freshness.directoryDate, at: instant) {
+        freshness.directoryDate = nil
+        if bypass || freshness.accountID != accountID { freshness.versionDates.removeAll() }
+        fetched = try await catalog.apps()
+        try Task.checkCancellation()
+        try saveApps(fetched)
+        freshness.accountID = accountID
+        freshness.membership = Set(fetched.map(\.id))
+        freshness.versionDates = freshness.versionDates.filter { freshness.membership.contains($0.key) && ids.contains($0.key) }
+        freshness.directoryDate = now()
+      }
+      let checkDate = now()
+      let pending = Array(appModels).compactMap { app -> String? in
+        guard self.freshness.valid(self.freshness.versionDates[app.appId], at: checkDate),
+              app.cachedVersions != nil else { return app.appId }
+        return nil
+      }
+      for id in pending { freshness.versionDates[id] = nil }
       await withTaskGroup(of: Void.self) { group in
-        for app in apps {
+        for app in fetched {
           group.addTask { await self.loadAppIcon(app: app) }
-          group.addTask { await self.refreshVersions(app.id, using: catalog) }
+        }
+        for id in pending {
+          group.addTask { await self.refreshVersions(id, using: catalog) }
         }
       }
       try Task.checkCancellation()
-      if loadError == nil { lastUpdated = Date() }
+      if loadError == nil { lastUpdated = freshness.directoryDate }
     } catch {
       if !Task.isCancelled {
         loadError = "Could not refresh apps. Check your connection and API key, then retry."
@@ -135,6 +175,7 @@ struct AppCatalog {
       try Task.checkCancellation()
       guard let model = cachedApp(id) else { return }
       try model.saveVersions(details)
+      freshness.versionDates[id] = now()
       versionDetails[id] = details
     } catch {
       if !Task.isCancelled { loadError = "Some version information could not be updated." }

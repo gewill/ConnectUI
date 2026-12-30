@@ -98,7 +98,7 @@ struct AppsListView: View {
       .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
       .padding(.horizontal, 16)
       if let error = viewModel.loadError {
-        RetryNotice(message: error) { Task { await refresh() } }
+        RetryNotice(message: error) { Task { await viewModel.loadApps(using: provider.map(AppCatalog.live)) } }
       }
       if viewModel.filteredApps.isEmpty {
         emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -125,7 +125,7 @@ struct AppsListView: View {
   }
 
   private func refresh() async {
-    await viewModel.loadApps(using: provider.map(AppCatalog.live))
+    await viewModel.loadApps(using: provider.map(AppCatalog.live), force: true)
   }
 
   // MARK: - Views

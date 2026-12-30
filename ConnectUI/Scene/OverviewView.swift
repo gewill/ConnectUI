@@ -42,7 +42,7 @@ struct OverviewView: View {
       }
       .refreshable {
         sales.loadApps()
-        await catalog.loadApps(using: provider.map(AppCatalog.live))
+        await catalog.loadApps(using: provider.map(AppCatalog.live), force: true)
         await inbox.load(catalog.inboxApps, force: true)
         await sales.task?.value
       }
