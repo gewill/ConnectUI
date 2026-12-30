@@ -21,6 +21,11 @@ import UIKit
   @Published var searchText: String = ""
   @Published var appIcons: [String: PlatformImage] = [:]
   @Published var latestVersions: [String: [PlatformType: String]] = [:]
+  @Published var versionDetails: [String: [PlatformType: (
+    liveVersion: String?,
+    upcomingVersion: String?,
+    stateKey: String
+  )]] = [:]
   @Published var isLoading: Bool = false
   @Published var lastUpdated: Date?
 
@@ -84,6 +89,11 @@ import UIKit
     let cachedApps = realm.objects(AppModel.self).filter("isArchived == false")
     var icons: [String: PlatformImage] = [:]
     var versions: [String: [PlatformType: String]] = [:]
+    var details: [String: [PlatformType: (
+      liveVersion: String?,
+      upcomingVersion: String?,
+      stateKey: String
+    )]] = [:]
 
     for cached in cachedApps {
       if let iconData = cached.iconData,
@@ -91,23 +101,36 @@ import UIKit
         icons[cached.appId] = image
       }
       var platformVersions: [PlatformType: String] = [:]
+      var platformDetails: [PlatformType: (
+        liveVersion: String?,
+        upcomingVersion: String?,
+        stateKey: String
+      )] = [:]
+
       if !cached.iosVersion.isEmpty {
         platformVersions[.iOS] = cached.iosVersion
+        platformDetails[.iOS] = (liveVersion: cached.iosVersion, upcomingVersion: nil, stateKey: "live")
       }
       if !cached.macVersion.isEmpty {
         platformVersions[.mac] = cached.macVersion
+        platformDetails[.mac] = (liveVersion: cached.macVersion, upcomingVersion: nil, stateKey: "live")
       }
       if !cached.tvVersion.isEmpty {
         platformVersions[.appleTV] = cached.tvVersion
+        platformDetails[.appleTV] = (liveVersion: cached.tvVersion, upcomingVersion: nil, stateKey: "live")
       }
       if !platformVersions.isEmpty {
         versions[cached.appId] = platformVersions
+      }
+      if !platformDetails.isEmpty {
+        details[cached.appId] = platformDetails
       }
     }
 
     Task.detached { @MainActor in
       self.appIcons = icons
       self.latestVersions = versions
+      self.versionDetails = details
     }
   }
 
@@ -180,7 +203,15 @@ import UIKit
 
       let response = try await provider.request(request)
       var platformVersions: [PlatformType: String] = [:]
-      
+      var platformDetails: [PlatformType: (
+        liveVersion: String?,
+        upcomingVersion: String?,
+        stateKey: String
+      )] = [:]
+
+      // Get version details using extension method on array
+      platformDetails = response.data.getVersionsByPlatform()
+
       for version in response.data {
         if let platform = version.attributes?.platform,
            let versionString = version.attributes?.versionString {
@@ -196,10 +227,14 @@ import UIKit
           }
         }
       }
-      
+
       if !platformVersions.isEmpty {
         self.updateVersion(appId: appId, versions: platformVersions)
         updateVersionInRealm(id: appId, versions: platformVersions)
+      }
+
+      if !platformDetails.isEmpty {
+        self.updateVersionDetails(appId: appId, details: platformDetails)
       }
     } catch {
       // Silently fail - version is optional
@@ -241,6 +276,15 @@ import UIKit
   private func updateVersion(appId: String, versions: [PlatformType: String]) {
     self.latestVersions[appId] = versions
     updateVersionInRealm(id: appId, versions: versions)
+  }
+
+  @MainActor
+  private func updateVersionDetails(appId: String, details: [PlatformType: (
+    liveVersion: String?,
+    upcomingVersion: String?,
+    stateKey: String
+  )]) {
+    self.versionDetails[appId] = details
   }
 
   private func updateIconInRealm(id: String, iconData: Data) {

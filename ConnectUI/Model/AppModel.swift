@@ -15,6 +15,14 @@ enum PlatformType: String, CaseIterable {
   case iOS = "iOS"
   case mac = "Mac"
   case appleTV = "Apple TV"
+
+  var icon: String {
+    switch self {
+    case .iOS: return "iphone"
+    case .mac: return "desktopcomputer"
+    case .appleTV: return "appletv"
+    }
+  }
 }
 
 // MARK: - App Model (Realm)

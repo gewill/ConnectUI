@@ -42,6 +42,13 @@ final class AppViewModel: ObservableObject {
   @Published var totalReviews: Int = 0
   @Published var ratingCounts: [Int: Int] = [:]
 
+  // Version data by platform
+  @Published var versionsByPlatform: [PlatformType: (
+    liveVersion: String?,
+    upcomingVersion: String?,
+    stateKey: String
+  )] = [:]
+
   var appId: String
 
   private let iconCache = AppIconCache.shared
@@ -67,9 +74,12 @@ final class AppViewModel: ObservableObject {
 
         let response = try await provider.request(request)
         await self.updateApp(app: response.data)
-        
+
         // Load app icon from cache or iTunes API
         await self.loadAppIcon(app: response.data)
+
+        // Load version information
+        await self.loadVersionInfo(app: response.data, provider: provider)
       } catch {
         print("Something went wrong fetching the app data: \(error.localizedDescription)")
       }
@@ -124,6 +134,24 @@ final class AppViewModel: ObservableObject {
       }
     } catch {
       print("Failed to load icon: \(error.localizedDescription)")
+    }
+  }
+
+  private func loadVersionInfo(app: AppStoreConnect_Swift_SDK.App, provider: APIProvider) async {
+    do {
+      let request = APIEndpoint
+        .v1
+        .apps
+        .id(app.id)
+        .appStoreVersions
+        .get(parameters: .init(limit: 50))
+
+      let response = try await provider.request(request)
+      let versions = response.data.getVersionsByPlatform()
+
+      await self.updateVersions(versions)
+    } catch {
+      print("Failed to load version info: \(error.localizedDescription)")
     }
   }
   
@@ -354,5 +382,14 @@ final class AppViewModel: ObservableObject {
     self.avgRating = avgRating
     self.totalReviews = total
     self.ratingCounts = counts
+  }
+
+  @MainActor
+  private func updateVersions(_ versions: [PlatformType: (
+    liveVersion: String?,
+    upcomingVersion: String?,
+    stateKey: String
+  )]) {
+    self.versionsByPlatform = versions
   }
 }

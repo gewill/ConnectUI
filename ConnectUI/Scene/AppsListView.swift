@@ -174,16 +174,33 @@ struct AppsListView: View {
             .foregroundColor(.secondary)
             .lineLimit(1)
 
-          // Platform Versions
-          HStack(spacing: 6) {
-            if let iosVersion = viewModel.latestVersions[app.appId]?[.iOS] {
-              VersionBadge(platform: .iOS, version: iosVersion)
-            }
-            if let macVersion = viewModel.latestVersions[app.appId]?[.mac] {
-              VersionBadge(platform: .mac, version: macVersion)
-            }
-            if let tvVersion = viewModel.latestVersions[app.appId]?[.appleTV] {
-              VersionBadge(platform: .appleTV, version: tvVersion)
+          // Platform Versions with VersionInfoRow
+          VStack(alignment: .leading, spacing: 8) {
+            ForEach(PlatformType.allCases, id: \.self) { platform in
+              if let versionInfo = viewModel.versionDetails[app.appId]?[platform] {
+                VersionInfoRow(
+                  platform: platform,
+                  liveVersion: versionInfo.liveVersion,
+                  upcomingVersion: versionInfo.upcomingVersion,
+                  stateKey: versionInfo.stateKey
+                )
+              } else if let version = viewModel.latestVersions[app.appId]?[platform] {
+                // Fallback to simple version display
+                VersionInfoRow(
+                  platform: platform,
+                  liveVersion: version,
+                  upcomingVersion: nil,
+                  stateKey: "live"
+                )
+              } else {
+                // Show empty state for platform
+                VersionInfoRow(
+                  platform: platform,
+                  liveVersion: nil,
+                  upcomingVersion: nil,
+                  stateKey: "live"
+                )
+              }
             }
           }
         }
@@ -207,38 +224,6 @@ struct AppsListView: View {
       )
     }
     .buttonStyle(.plain)
-  }
-
-  private func VersionBadge(platform: PlatformType, version: String) -> some View {
-    HStack(spacing: 2) {
-      Image(systemName: platformIcon(for: platform))
-        .font(.system(size: 9, weight: .medium))
-      Text(version)
-        .font(.system(size: 9, weight: .medium))
-    }
-    .foregroundColor(.secondary)
-    .padding(.horizontal, 5)
-    .padding(.vertical, 2)
-    .background(
-      Capsule()
-        .fill(platformColor(for: platform).opacity(0.15))
-    )
-  }
-
-  private func platformIcon(for platform: PlatformType) -> String {
-    switch platform {
-    case .iOS: return "iphone"
-    case .mac: return "desktopcomputer"
-    case .appleTV: return "appletv"
-    }
-  }
-
-  private func platformColor(for platform: PlatformType) -> Color {
-    switch platform {
-    case .iOS: return .blue
-    case .mac: return .purple
-    case .appleTV: return .pink
-    }
   }
 }
 

@@ -15,21 +15,7 @@ struct AppView: View {
   @State private var searchText = ""
   @State private var showHideResponded = false
   @Environment(\.openURL) private var openURL
-  
-  enum PlatformType: String, CaseIterable {
-    case iOS = "iOS"
-    case mac = "Mac"
-    case appleTV = "Apple TV"
-    
-    var icon: String {
-      switch self {
-      case .iOS: return "iphone"
-      case .mac: return "desktopcomputer"
-      case .appleTV: return "appletv"
-      }
-    }
-  }
-  
+
   enum MenuItem: String, CaseIterable {
     case versionInfo = "Version Information"
     case customerReviews = "Customer Reviews"
@@ -426,6 +412,20 @@ struct AppView: View {
         VStack(alignment: .leading, spacing: 16) {
           Text("Version Information")
             .font(.headline)
+
+          // Version rows by platform
+          VStack(alignment: .leading, spacing: 12) {
+            ForEach(PlatformType.allCases, id: \.self) { platform in
+              if let versionInfo = viewModel.versionsByPlatform[platform] {
+                VersionInfoRow(
+                  platform: platform,
+                  liveVersion: versionInfo.liveVersion,
+                  upcomingVersion: versionInfo.upcomingVersion,
+                  stateKey: versionInfo.stateKey
+                )
+              }
+            }
+          }
 
           Group {
             versionInfoRow(label: "Bundle ID", value: viewModel.app?.attributes?.bundleID ?? "N/A")
