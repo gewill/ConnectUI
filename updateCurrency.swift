@@ -1,29 +1,37 @@
 import Foundation
 
-// 目标URL和目标文件路径
-let url = URL(string: "https://www.floatrates.com/daily/usd.json")!
-let filePath = "./ConnectUI/Model/currency.json"
+let source = URL(string: "https://www.floatrates.com/daily/usd.json")!
+let destination = URL(fileURLWithPath: "./ConnectUI/Model/currency.json")
 
-func downloadAndWriteFile() async {
-    do {
-        let (data, _) = try await URLSession.shared.data(from: url)
-        
-        // 将数据写入文件
-        let fileURL = URL(fileURLWithPath: filePath)
-        try data.write(to: fileURL)
-        print("File written to: \(fileURL.path)")
-    } catch {
-        print("Error: \(error)")
+// FloatRates supplies either JSON numbers or decimal strings.
+func normalizedRates(_ data: Data) throws -> Data {
+    guard var rates = try JSONSerialization.jsonObject(with: data) as? [String: [String: Any]],
+          ["eur", "cny", "gbp", "jpy"].allSatisfy({ rates[$0] != nil }) else {
+        throw URLError(.cannotParseResponse)
     }
+    for (key, var row) in rates {
+        guard row["code"] as? String == key.uppercased(),
+              let date = row["date"] as? String, !date.isEmpty else {
+            throw URLError(.cannotParseResponse)
+        }
+        for field in ["rate", "inverseRate"] {
+            guard let raw = row[field], let value = Double(String(describing: raw)),
+                  value.isFinite, value > 0 else {
+                throw URLError(.cannotParseResponse)
+            }
+            row[field] = value
+        }
+        rates[key] = row
+    }
+    return try JSONSerialization.data(withJSONObject: rates, options: [.sortedKeys, .prettyPrinted])
 }
 
-// 异步执行下载和写入文件操作
-Task {
-    await downloadAndWriteFile()
-    
-    // 结束程序
-    exit(0)
+do {
+    let (data, response) = try await URLSession.shared.data(from: source)
+    guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+    try normalizedRates(data).write(to: destination, options: .atomic)
+    print("Updated \(destination.path)")
+} catch {
+    print("Currency update failed: \(error)")
+    exit(1)
 }
-
-// 让任务运行一段时间（等待异步操作完成）
-RunLoop.main.run()

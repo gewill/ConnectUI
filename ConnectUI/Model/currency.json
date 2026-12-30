@@ -1,1 +1,1316 @@
-{"eur":{"code":"EUR","alphaCode":"EUR","numericCode":"978","name":"Euro","rate":0.9182864207685,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":1.0889848498066},"gbp":{"code":"GBP","alphaCode":"GBP","numericCode":"826","name":"U.K. Pound Sterling","rate":0.78802140455837,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":1.2690010629349},"jpy":{"code":"JPY","alphaCode":"JPY","numericCode":"392","name":"Japanese Yen","rate":148.02438180527,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0067556438189725},"aud":{"code":"AUD","alphaCode":"AUD","numericCode":"036","name":"Australian Dollar","rate":1.5160980594137,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.65958794273948},"chf":{"code":"CHF","alphaCode":"CHF","numericCode":"756","name":"Swiss Franc","rate":0.86821262710832,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":1.1517915874256},"cad":{"code":"CAD","alphaCode":"CAD","numericCode":"124","name":"Canadian Dollar","rate":1.3464132318622,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.74271403187038},"dkk":{"code":"DKK","alphaCode":"DKK","numericCode":"208","name":"Danish Krone","rate":6.8507522065632,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.14596937239125},"lkr":{"code":"LKR","alphaCode":"LKR","numericCode":"144","name":"Sri Lanka Rupee","rate":323.92850990526,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0030871009170896},"tnd":{"code":"TND","alphaCode":"TND","numericCode":"788","name":"Tunisian Dinar","rate":3.0694784549994,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.32578824535199},"vnd":{"code":"VND","alphaCode":"VND","numericCode":"704","name":"Vietnamese Dong","rate":24497.854057181,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":4.0819901925527e-5},"tmt":{"code":"TMT","alphaCode":"TMT","numericCode":"934","name":"New Turkmenistan Manat","rate":3.45623842987,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.28933189080871},"pkr":{"code":"PKR","alphaCode":"PKR","numericCode":"586","name":"Pakistani Rupee","rate":280.15529134873,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0035694489123721},"bgn":{"code":"BGN","alphaCode":"BGN","numericCode":"975","name":"Bulgarian Lev","rate":1.796611838126,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.55660325662948},"rub":{"code":"RUB","alphaCode":"RUB","numericCode":"643","name":"Russian Rouble","rate":88.186745295883,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.011339572592738},"gel":{"code":"GEL","alphaCode":"GEL","numericCode":"981","name":"Georgian lari","rate":2.6538899457578,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.37680537642433},"sar":{"code":"SAR","alphaCode":"SAR","numericCode":"682","name":"Saudi Riyal","rate":3.7474194074122,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.26685030184293},"pln":{"code":"PLN","alphaCode":"PLN","numericCode":"985","name":"Polish Zloty","rate":4.0091939508027,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.24942669580747},"kzt":{"code":"KZT","alphaCode":"KZT","numericCode":"398","name":"Kazakhstani Tenge","rate":449.76748645668,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0022233710308367},"cop":{"code":"COP","alphaCode":"COP","numericCode":"170","name":"Colombian Peso","rate":3919.9999999999,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.00025510204081633},"bhd":{"code":"BHD","alphaCode":"BHD","numericCode":"048","name":"Bahrain Dinar","rate":0.376081,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":2.65900165124},"egp":{"code":"EGP","alphaCode":"EGP","numericCode":"818","name":"Egyptian Pound","rate":30.897112154998,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.032365484352823},"krw":{"code":"KRW","alphaCode":"KRW","numericCode":"410","name":"South Korean Won","rate":1335.1620916602,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.00074897273240926},"dzd":{"code":"DZD","alphaCode":"DZD","numericCode":"012","name":"Algerian Dinar","rate":133.38112595678,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0074973126282052},"pab":{"code":"PAB","alphaCode":"PAB","numericCode":"590","name":"Panamanian Balboa","rate":1,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":1},"hkd":{"code":"HKD","alphaCode":"HKD","numericCode":"344","name":"Hong Kong Dollar","rate":7.8191324467236,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.12789142616698},"mad":{"code":"MAD","alphaCode":"MAD","numericCode":"504","name":"Moroccan Dirham","rate":9.7725272002444,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.10232767630209},"zar":{"code":"ZAR","alphaCode":"ZAR","numericCode":"710","name":"South African Rand","rate":19.012022536259,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.052598296582746},"iqd":{"code":"IQD","alphaCode":"IQD","numericCode":"368","name":"Iraqi dinar","rate":1293.6261160329,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.00077302088107702},"bob":{"code":"BOB","alphaCode":"BOB","numericCode":"068","name":"Bolivian Boliviano","rate":6.8599999999998,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.14577259475219},"kwd":{"code":"KWD","alphaCode":"KWD","numericCode":"414","name":"Kuwaiti Dinar","rate":0.30738480047994,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":3.2532512942691},"thb":{"code":"THB","alphaCode":"THB","numericCode":"764","name":"Thai Baht","rate":35.399863838618,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.028248696225467},"twd":{"code":"TWD","alphaCode":"TWD","numericCode":"901","name":"New Taiwan Dollar ","rate":31.357919986728,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.031889870259993},"uzs":{"code":"UZS","alphaCode":"UZS","numericCode":"860","name":"Uzbekistan Sum","rate":12233.675631622,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":8.1741582016051e-5},"omr":{"code":"OMR","alphaCode":"OMR","numericCode":"512","name":"Omani Rial","rate":0.38474979769178,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":2.599091685036},"ils":{"code":"ILS","alphaCode":"ILS","numericCode":"376","name":"Israeli New Sheqel","rate":3.7347257890435,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.26775727496077},"pen":{"code":"PEN","alphaCode":"PEN","numericCode":"604","name":"Peruvian Nuevo Sol","rate":3.740575739097,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.26733852480191},"tjs":{"code":"TJS","alphaCode":"TJS","numericCode":"972","name":"Tajikistan Ruble","rate":10.817757278755,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.092440602449447},"sek":{"code":"SEK","alphaCode":"SEK","numericCode":"752","name":"Swedish Krona","rate":10.463771615626,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.095567835072648},"sgd":{"code":"SGD","alphaCode":"SGD","numericCode":"702","name":"Singapore Dollar","rate":1.3407969307247,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.74582509631753},"huf":{"code":"HUF","alphaCode":"HUF","numericCode":"348","name":"Hungarian Forint","rate":350.66455304467,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0028517282152343},"uah":{"code":"UAH","alphaCode":"UAH","numericCode":"980","name":"Ukrainian Hryvnia","rate":37.519431044669,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.026652856190955},"clp":{"code":"CLP","alphaCode":"CLP","numericCode":"152","name":"Chilean Peso","rate":914.38372553824,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0010936327627784},"dop":{"code":"DOP","alphaCode":"DOP","numericCode":"214","name":"Dominican Peso","rate":58.239200644817,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.017170565339636},"cny":{"code":"CNY","alphaCode":"CNY","numericCode":"156","name":"Chinese Yuan","rate":7.192197082186,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.13903957143734},"isk":{"code":"ISK","alphaCode":"ISK","numericCode":"352","name":"Icelandic Krona","rate":136.74906507794,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0073126642542679},"azn":{"code":"AZN","alphaCode":"AZN","numericCode":"944","name":"Azerbaijan Manat","rate":1.6989985331136,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.58858202671158},"htg":{"code":"HTG","alphaCode":"HTG","numericCode":"332","name":"Haitian gourde","rate":131.51840490797,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0076034985422744},"ang":{"code":"ANG","alphaCode":"ANG","numericCode":"532","name":"Neth. Antillean Guilder","rate":1.7900009995193,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.55865890592717},"lbp":{"code":"LBP","alphaCode":"LBP","numericCode":"422","name":"Lebanese Pound","rate":14954.133296486,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":6.6871143928815e-5},"myr":{"code":"MYR","alphaCode":"MYR","numericCode":"458","name":"Malaysian Ringgit","rate":4.7102987428895,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.21230075937531},"irr":{"code":"IRR","alphaCode":"IRR","numericCode":"364","name":"Iranian rial","rate":41474.784761442,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":2.4111035313429e-5},"uyu":{"code":"UYU","alphaCode":"UYU","numericCode":"858","name":"Uruguayan Peso","rate":39.137380191693,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.025551020408163},"jod":{"code":"JOD","alphaCode":"JOD","numericCode":"400","name":"Jordanian Dinar","rate":0.70916400954108,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":1.4101110413755},"php":{"code":"PHP","alphaCode":"PHP","numericCode":"608","name":"Philippine Peso","rate":55.951303312582,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.017872684652461},"xof":{"code":"XOF","alphaCode":"XOF","numericCode":"952","name":"West African CFA Franc","rate":602.94711268463,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0016585202565238},"lyd":{"code":"LYD","alphaCode":"LYD","numericCode":"434","name":"Libyan Dinar","rate":4.7059089085072,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.21249880085699},"nzd":{"code":"NZD","alphaCode":"NZD","numericCode":"554","name":"New Zealand Dollar","rate":1.6352210609589,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.61153811180343},"try":{"code":"TRY","alphaCode":"TRY","numericCode":"949","name":"Turkish Lira","rate":30.160882789668,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.033155528204319},"ngn":{"code":"NGN","alphaCode":"NGN","numericCode":"566","name":"Nigerian Naira","rate":890.51270000004,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0011229486115133},"rsd":{"code":"RSD","alphaCode":"RSD","numericCode":"941","name":"Serbian Dinar","rate":106.1766538166,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0094182662954072},"nok":{"code":"NOK","alphaCode":"NOK","numericCode":"578","name":"Norwegian Krone","rate":10.474334674793,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.095471457715262},"qar":{"code":"QAR","alphaCode":"QAR","numericCode":"634","name":"Qatari Rial","rate":3.6459975375428,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.27427336132376},"czk":{"code":"CZK","alphaCode":"CZK","numericCode":"203","name":"Czech Koruna","rate":22.788034757744,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.043882678371823},"byn":{"code":"BYN","alphaCode":"BYN","numericCode":"933","name":"Belarussian Ruble","rate":3.272568306011,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.3055703980764},"ars":{"code":"ARS","alphaCode":"ARS","numericCode":"032","name":"Argentine Peso","rate":819.5937873357,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0012201166180758},"ves":{"code":"VES","alphaCode":"VES","numericCode":"928","name":"Venezuelan Bolivar","rate":36.027649165049,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.027756459918293},"bdt":{"code":"BDT","alphaCode":"BDT","numericCode":"050","name":"Bangladeshi taka","rate":109.3587785925,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0091442133212393},"ron":{"code":"RON","alphaCode":"RON","numericCode":"946","name":"Romanian New Leu","rate":4.5723664302157,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.21870513119676},"mdl":{"code":"MDL","alphaCode":"MDL","numericCode":"498","name":"Moldova Lei","rate":17.747490111593,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.056345995614714},"crc":{"code":"CRC","alphaCode":"CRC","numericCode":"188","name":"Costa Rican Col\u00f3n","rate":516.31628856282,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0019367973123287},"aed":{"code":"AED","alphaCode":"AED","numericCode":"784","name":"U.A.E Dirham","rate":3.6613713187864,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.27312171122034},"idr":{"code":"IDR","alphaCode":"IDR","numericCode":"360","name":"Indonesian Rupiah","rate":15627.675618679,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":6.3989042542241e-5},"mxn":{"code":"MXN","alphaCode":"MXN","numericCode":"484","name":"Mexican Peso","rate":17.124700663254,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.058395181303565},"amd":{"code":"AMD","alphaCode":"AMD","numericCode":"051","name":"Armenia Dram","rate":399.72731436605,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.00250170544784},"pyg":{"code":"PYG","alphaCode":"PYG","numericCode":"600","name":"Paraguayan Guaran\u00ed","rate":7297.8723404251,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.00013702623906706},"brl":{"code":"BRL","alphaCode":"BRL","numericCode":"986","name":"Brazilian Real","rate":4.9142220774696,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.20349100716973},"inr":{"code":"INR","alphaCode":"INR","numericCode":"356","name":"Indian Rupee","rate":83.104631335612,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.012033023718757},"npr":{"code":"NPR","alphaCode":"NPR","numericCode":"524","name":"Nepalese Rupee","rate":133.26754075124,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0075037026597994},"xaf":{"code":"XAF","alphaCode":"XAF","numericCode":"950","name":"Central African CFA Franc","rate":602.94711268463,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.0016585202565238},"kgs":{"code":"KGS","alphaCode":"KGS","numericCode":"417","name":"Kyrgyzstan Som","rate":87.971306671667,"date":"Sat, 20 Jan 2024 11:55:01 GMT","inverseRate":0.011367342805675}}
+{
+  "aed" : {
+    "alphaCode" : "AED",
+    "code" : "AED",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.27226443,
+    "name" : "U.A.E Dirham",
+    "numericCode" : "784",
+    "rate" : 3.6728999299999998
+  },
+  "afn" : {
+    "alphaCode" : "AFN",
+    "code" : "AFN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.015006810000000001,
+    "name" : "Afghan afghani",
+    "numericCode" : "971",
+    "rate" : 66.636392610000001
+  },
+  "all" : {
+    "alphaCode" : "ALL",
+    "code" : "ALL",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.01191148,
+    "name" : "Albanian lek",
+    "numericCode" : "008",
+    "rate" : 83.952624709999995
+  },
+  "amd" : {
+    "alphaCode" : "AMD",
+    "code" : "AMD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0028019400000000002,
+    "name" : "Armenia Dram",
+    "numericCode" : "051",
+    "rate" : 356.89537464
+  },
+  "aoa" : {
+    "alphaCode" : "AOA",
+    "code" : "AOA",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0010872499999999999,
+    "name" : "Angolan kwanza",
+    "numericCode" : "973",
+    "rate" : 919.74928523999995
+  },
+  "ars" : {
+    "alphaCode" : "ARS",
+    "code" : "ARS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00061357000000000002,
+    "name" : "Argentine Peso",
+    "numericCode" : "032",
+    "rate" : 1629.81293843
+  },
+  "aud" : {
+    "alphaCode" : "AUD",
+    "code" : "AUD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.64911026000000005,
+    "name" : "Australian Dollar",
+    "numericCode" : "036",
+    "rate" : 1.5405703100000001
+  },
+  "awg" : {
+    "alphaCode" : "AWG",
+    "code" : "AWG",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.55866669999999996,
+    "name" : "Aruban florin",
+    "numericCode" : "533",
+    "rate" : 1.7899760300000001
+  },
+  "azn" : {
+    "alphaCode" : "AZN",
+    "code" : "AZN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.58815958000000002,
+    "name" : "Azerbaijan Manat",
+    "numericCode" : "944",
+    "rate" : 1.70021884
+  },
+  "bam" : {
+    "alphaCode" : "BAM",
+    "code" : "BAM",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.54183305000000004,
+    "name" : "Bosnia and Herzegovina convertible mark",
+    "numericCode" : "977",
+    "rate" : 1.84558694
+  },
+  "bbd" : {
+    "alphaCode" : "BBD",
+    "code" : "BBD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.49910332000000002,
+    "name" : "Barbadian Dollar",
+    "numericCode" : "052",
+    "rate" : 2.0035931599999999
+  },
+  "bdt" : {
+    "alphaCode" : "BDT",
+    "code" : "BDT",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00798337,
+    "name" : "Bangladeshi taka",
+    "numericCode" : "050",
+    "rate" : 125.26042212
+  },
+  "bhd" : {
+    "alphaCode" : "BHD",
+    "code" : "BHD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 2.6522560400000001,
+    "name" : "Bahrain Dinar",
+    "numericCode" : "048",
+    "rate" : 0.37703750000000003
+  },
+  "bif" : {
+    "alphaCode" : "BIF",
+    "code" : "BIF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00033212999999999998,
+    "name" : "Burundian franc",
+    "numericCode" : "108",
+    "rate" : 3010.8711303099999
+  },
+  "bnd" : {
+    "alphaCode" : "BND",
+    "code" : "BND",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.76848950999999999,
+    "name" : "Brunei Dollar",
+    "numericCode" : "096",
+    "rate" : 1.3012539299999999
+  },
+  "bob" : {
+    "alphaCode" : "BOB",
+    "code" : "BOB",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.08567466,
+    "name" : "Bolivian Boliviano",
+    "numericCode" : "068",
+    "rate" : 11.672062520000001
+  },
+  "brl" : {
+    "alphaCode" : "BRL",
+    "code" : "BRL",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.17623403000000001,
+    "name" : "Brazilian Real",
+    "numericCode" : "986",
+    "rate" : 5.6742730400000001
+  },
+  "bsd" : {
+    "alphaCode" : "BSD",
+    "code" : "BSD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1,
+    "name" : "Bahamian Dollar",
+    "numericCode" : "044",
+    "rate" : 1
+  },
+  "bwp" : {
+    "alphaCode" : "BWP",
+    "code" : "BWP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.068554080000000003,
+    "name" : "Botswana Pula",
+    "numericCode" : "072",
+    "rate" : 14.58702476
+  },
+  "byn" : {
+    "alphaCode" : "BYN",
+    "code" : "BYN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.33169938999999998,
+    "name" : "Belarussian Ruble",
+    "numericCode" : "933",
+    "rate" : 3.0147779699999999
+  },
+  "bzd" : {
+    "alphaCode" : "BZD",
+    "code" : "BZD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.49874465000000001,
+    "name" : "Belize dollar",
+    "numericCode" : "084",
+    "rate" : 2.00503404
+  },
+  "cad" : {
+    "alphaCode" : "CAD",
+    "code" : "CAD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.6934844,
+    "name" : "Canadian Dollar",
+    "numericCode" : "124",
+    "rate" : 1.4419935100000001
+  },
+  "cdf" : {
+    "alphaCode" : "CDF",
+    "code" : "CDF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00043088000000000002,
+    "name" : "Congolese franc",
+    "numericCode" : "976",
+    "rate" : 2320.8102108799999
+  },
+  "chf" : {
+    "alphaCode" : "CHF",
+    "code" : "CHF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1.1527837400000001,
+    "name" : "Swiss Franc",
+    "numericCode" : "756",
+    "rate" : 0.86746539
+  },
+  "clp" : {
+    "alphaCode" : "CLP",
+    "code" : "CLP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00097486999999999997,
+    "name" : "Chilean Peso",
+    "numericCode" : "152",
+    "rate" : 1025.7787588900001
+  },
+  "cny" : {
+    "alphaCode" : "CNY",
+    "code" : "CNY",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.15005810999999999,
+    "name" : "Chinese Yuan",
+    "numericCode" : "156",
+    "rate" : 6.6640848799999999
+  },
+  "cop" : {
+    "alphaCode" : "COP",
+    "code" : "COP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00029292000000000001,
+    "name" : "Colombian Peso",
+    "numericCode" : "170",
+    "rate" : 3413.9591836700001
+  },
+  "crc" : {
+    "alphaCode" : "CRC",
+    "code" : "CRC",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0022491099999999999,
+    "name" : "Costa Rican Colón",
+    "numericCode" : "188",
+    "rate" : 444.62045503000002
+  },
+  "cup" : {
+    "alphaCode" : "CUP",
+    "code" : "CUP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.041666670000000003,
+    "name" : "Cuban peso",
+    "numericCode" : "192",
+    "rate" : 24
+  },
+  "cve" : {
+    "alphaCode" : "CVE",
+    "code" : "CVE",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0095884799999999999,
+    "name" : "Cape Verde escudo",
+    "numericCode" : "132",
+    "rate" : 104.29177057
+  },
+  "czk" : {
+    "alphaCode" : "CZK",
+    "code" : "CZK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.043317469999999997,
+    "name" : "Czech Koruna",
+    "numericCode" : "203",
+    "rate" : 23.085375769999999
+  },
+  "djf" : {
+    "alphaCode" : "DJF",
+    "code" : "DJF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0056156000000000001,
+    "name" : "Djiboutian franc",
+    "numericCode" : "262",
+    "rate" : 178.07536726000001
+  },
+  "dkk" : {
+    "alphaCode" : "DKK",
+    "code" : "DKK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.14190146000000001,
+    "name" : "Danish Krone",
+    "numericCode" : "208",
+    "rate" : 7.0471437400000001
+  },
+  "dop" : {
+    "alphaCode" : "DOP",
+    "code" : "DOP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.01633151,
+    "name" : "Dominican Peso",
+    "numericCode" : "214",
+    "rate" : 61.231332360000003
+  },
+  "dzd" : {
+    "alphaCode" : "DZD",
+    "code" : "DZD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00712432,
+    "name" : "Algerian Dinar",
+    "numericCode" : "012",
+    "rate" : 140.36419658
+  },
+  "egp" : {
+    "alphaCode" : "EGP",
+    "code" : "EGP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.018684920000000001,
+    "name" : "Egyptian Pound",
+    "numericCode" : "818",
+    "rate" : 53.5190926
+  },
+  "ern" : {
+    "alphaCode" : "ERN",
+    "code" : "ERN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.066306400000000001,
+    "name" : "Eritrean nakfa",
+    "numericCode" : "232",
+    "rate" : 15.081500180000001
+  },
+  "etb" : {
+    "alphaCode" : "ETB",
+    "code" : "ETB",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00616915,
+    "name" : "Ethiopian birr",
+    "numericCode" : "230",
+    "rate" : 162.09689922000001
+  },
+  "eur" : {
+    "alphaCode" : "EUR",
+    "code" : "EUR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1.0617389399999999,
+    "name" : "Euro",
+    "numericCode" : "978",
+    "rate" : 0.94185110999999999
+  },
+  "fjd" : {
+    "alphaCode" : "FJD",
+    "code" : "FJD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.42952105000000002,
+    "name" : "Fiji Dollar",
+    "numericCode" : "242",
+    "rate" : 2.3281745800000002
+  },
+  "gbp" : {
+    "alphaCode" : "GBP",
+    "code" : "GBP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1.2717975500000001,
+    "name" : "U.K. Pound Sterling",
+    "numericCode" : "826",
+    "rate" : 0.78628867000000002
+  },
+  "gel" : {
+    "alphaCode" : "GEL",
+    "code" : "GEL",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.38706611000000002,
+    "name" : "Georgian lari",
+    "numericCode" : "981",
+    "rate" : 2.5835380200000002
+  },
+  "ghs" : {
+    "alphaCode" : "GHS",
+    "code" : "GHS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.083498719999999998,
+    "name" : "Ghanaian Cedi",
+    "numericCode" : "936",
+    "rate" : 11.976231390000001
+  },
+  "gip" : {
+    "alphaCode" : "GIP",
+    "code" : "GIP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1.27062959,
+    "name" : "Gibraltar pound",
+    "numericCode" : "292",
+    "rate" : 0.78701142000000002
+  },
+  "gmd" : {
+    "alphaCode" : "GMD",
+    "code" : "GMD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.01336649,
+    "name" : "Gambian dalasi",
+    "numericCode" : "270",
+    "rate" : 74.813953490000003
+  },
+  "gnf" : {
+    "alphaCode" : "GNF",
+    "code" : "GNF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00011143,
+    "name" : "Guinean franc",
+    "numericCode" : "324",
+    "rate" : 8974.4635193100003
+  },
+  "gtq" : {
+    "alphaCode" : "GTQ",
+    "code" : "GTQ",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.13046077,
+    "name" : "Guatemalan Quetzal",
+    "numericCode" : "320",
+    "rate" : 7.6651392999999999
+  },
+  "gyd" : {
+    "alphaCode" : "GYD",
+    "code" : "GYD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0047696099999999996,
+    "name" : "Guyanese dollar",
+    "numericCode" : "328",
+    "rate" : 209.66060059
+  },
+  "hkd" : {
+    "alphaCode" : "HKD",
+    "code" : "HKD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.12753607,
+    "name" : "Hong Kong Dollar",
+    "numericCode" : "344",
+    "rate" : 7.8409188600000004
+  },
+  "hnl" : {
+    "alphaCode" : "HNL",
+    "code" : "HNL",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.037254009999999997,
+    "name" : "Honduran Lempira",
+    "numericCode" : "340",
+    "rate" : 26.842747110000001
+  },
+  "htg" : {
+    "alphaCode" : "HTG",
+    "code" : "HTG",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00762775,
+    "name" : "Haitian gourde",
+    "numericCode" : "332",
+    "rate" : 131.10031348000001
+  },
+  "huf" : {
+    "alphaCode" : "HUF",
+    "code" : "HUF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00291677,
+    "name" : "Hungarian Forint",
+    "numericCode" : "348",
+    "rate" : 342.84442371
+  },
+  "idr" : {
+    "alphaCode" : "IDR",
+    "code" : "IDR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 5.4089999999999999e-05,
+    "name" : "Indonesian Rupiah",
+    "numericCode" : "360",
+    "rate" : 18489.312644959999
+  },
+  "ils" : {
+    "alphaCode" : "ILS",
+    "code" : "ILS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.30089848000000002,
+    "name" : "Israeli New Sheqel",
+    "numericCode" : "376",
+    "rate" : 3.3233799999999998
+  },
+  "inr" : {
+    "alphaCode" : "INR",
+    "code" : "INR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.01067653,
+    "name" : "Indian Rupee",
+    "numericCode" : "356",
+    "rate" : 93.663409060000006
+  },
+  "iqd" : {
+    "alphaCode" : "IQD",
+    "code" : "IQD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00065972000000000003,
+    "name" : "Iraqi dinar",
+    "numericCode" : "368",
+    "rate" : 1515.80282711
+  },
+  "irr" : {
+    "alphaCode" : "IRR",
+    "code" : "IRR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 4.8999999999999997e-07,
+    "name" : "Iranian rial",
+    "numericCode" : "364",
+    "rate" : 2030145.63106793
+  },
+  "isk" : {
+    "alphaCode" : "ISK",
+    "code" : "ISK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0078407100000000007,
+    "name" : "Icelandic Krona",
+    "numericCode" : "352",
+    "rate" : 127.5395156
+  },
+  "jmd" : {
+    "alphaCode" : "JMD",
+    "code" : "JMD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0063126199999999997,
+    "name" : "Jamaican Dollar",
+    "numericCode" : "388",
+    "rate" : 158.41287879000001
+  },
+  "jod" : {
+    "alphaCode" : "JOD",
+    "code" : "JOD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1.41033304,
+    "name" : "Jordanian Dinar",
+    "numericCode" : "400",
+    "rate" : 0.70905238000000004
+  },
+  "jpy" : {
+    "alphaCode" : "JPY",
+    "code" : "JPY",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0061570100000000001,
+    "name" : "Japanese Yen",
+    "numericCode" : "392",
+    "rate" : 162.41652576000001
+  },
+  "kes" : {
+    "alphaCode" : "KES",
+    "code" : "KES",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0076925500000000003,
+    "name" : "Kenyan shilling",
+    "numericCode" : "404",
+    "rate" : 129.99595909000001
+  },
+  "kgs" : {
+    "alphaCode" : "KGS",
+    "code" : "KGS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.011429659999999999,
+    "name" : "Kyrgyzstan Som",
+    "numericCode" : "417",
+    "rate" : 87.491631799999993
+  },
+  "khr" : {
+    "alphaCode" : "KHR",
+    "code" : "KHR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00024485000000000002,
+    "name" : "Cambodian riel",
+    "numericCode" : "116",
+    "rate" : 4084.08203125
+  },
+  "kmf" : {
+    "alphaCode" : "KMF",
+    "code" : "KMF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0021637499999999999,
+    "name" : "\tComoro franc",
+    "numericCode" : "174",
+    "rate" : 462.16156481000002
+  },
+  "krw" : {
+    "alphaCode" : "KRW",
+    "code" : "KRW",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00074921000000000005,
+    "name" : "South Korean Won",
+    "numericCode" : "410",
+    "rate" : 1334.74081935
+  },
+  "kwd" : {
+    "alphaCode" : "KWD",
+    "code" : "KWD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 3.2221850299999999,
+    "name" : "Kuwaiti Dinar",
+    "numericCode" : "414",
+    "rate" : 0.31034841000000002
+  },
+  "kyd" : {
+    "alphaCode" : "KYD",
+    "code" : "KYD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1.21948988,
+    "name" : "Cayman Islands dollar",
+    "numericCode" : "136",
+    "rate" : 0.82001500999999999
+  },
+  "kzt" : {
+    "alphaCode" : "KZT",
+    "code" : "KZT",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0022049000000000001,
+    "name" : "Kazakhstani Tenge",
+    "numericCode" : "398",
+    "rate" : 453.53554173999999
+  },
+  "lak" : {
+    "alphaCode" : "LAK",
+    "code" : "LAK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 4.4240000000000003e-05,
+    "name" : "Lao kip",
+    "numericCode" : "418",
+    "rate" : 22605.945945949999
+  },
+  "lbp" : {
+    "alphaCode" : "LBP",
+    "code" : "LBP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1.1240000000000001e-05,
+    "name" : "Lebanese Pound",
+    "numericCode" : "422",
+    "rate" : 88980.851063830007
+  },
+  "lkr" : {
+    "alphaCode" : "LKR",
+    "code" : "LKR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0029946700000000001,
+    "name" : "Sri Lanka Rupee",
+    "numericCode" : "144",
+    "rate" : 333.92686042999998
+  },
+  "lrd" : {
+    "alphaCode" : "LRD",
+    "code" : "LRD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0062169699999999996,
+    "name" : "Liberian dollar",
+    "numericCode" : "430",
+    "rate" : 160.84999999999999
+  },
+  "lsl" : {
+    "alphaCode" : "LSL",
+    "code" : "LSL",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.05568973,
+    "name" : "Lesotho loti",
+    "numericCode" : "426",
+    "rate" : 17.956633750000002
+  },
+  "lyd" : {
+    "alphaCode" : "LYD",
+    "code" : "LYD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.15241146999999999,
+    "name" : "Libyan Dinar",
+    "numericCode" : "434",
+    "rate" : 6.5611860699999998
+  },
+  "mad" : {
+    "alphaCode" : "MAD",
+    "code" : "MAD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.096793480000000001,
+    "name" : "Moroccan Dirham",
+    "numericCode" : "504",
+    "rate" : 10.3312747
+  },
+  "mdl" : {
+    "alphaCode" : "MDL",
+    "code" : "MDL",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.053184599999999999,
+    "name" : "Moldova Lei",
+    "numericCode" : "498",
+    "rate" : 18.802433839999999
+  },
+  "mga" : {
+    "alphaCode" : "MGA",
+    "code" : "MGA",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00021664000000000001,
+    "name" : "Malagasy ariary",
+    "numericCode" : "969",
+    "rate" : 4616.0044150100002
+  },
+  "mkd" : {
+    "alphaCode" : "MKD",
+    "code" : "MKD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.017230820000000001,
+    "name" : "Macedonian denar",
+    "numericCode" : "807",
+    "rate" : 58.035553210000003
+  },
+  "mmk" : {
+    "alphaCode" : "MMK",
+    "code" : "MMK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00047584,
+    "name" : "Myanma Kyat",
+    "numericCode" : "104",
+    "rate" : 2101.5577889400001
+  },
+  "mnt" : {
+    "alphaCode" : "MNT",
+    "code" : "MNT",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00027546,
+    "name" : "Mongolian togrog",
+    "numericCode" : "496",
+    "rate" : 3630.2951388900001
+  },
+  "mop" : {
+    "alphaCode" : "MOP",
+    "code" : "MOP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.12364602,
+    "name" : "Macanese pataca",
+    "numericCode" : "446",
+    "rate" : 8.0876039500000001
+  },
+  "mru" : {
+    "alphaCode" : "MRU",
+    "code" : "MRU",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.024317930000000001,
+    "name" : "Mauritanian ouguiya",
+    "numericCode" : "929",
+    "rate" : 41.121927239999998
+  },
+  "mur" : {
+    "alphaCode" : "MUR",
+    "code" : "MUR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.02144855,
+    "name" : "Mauritian Rupee",
+    "numericCode" : "480",
+    "rate" : 46.623188409999997
+  },
+  "mvr" : {
+    "alphaCode" : "MVR",
+    "code" : "MVR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.06465651,
+    "name" : "Maldivian rufiyaa",
+    "numericCode" : "462",
+    "rate" : 15.46634615
+  },
+  "mwk" : {
+    "alphaCode" : "MWK",
+    "code" : "MWK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00057627000000000004,
+    "name" : "Malawian kwacha",
+    "numericCode" : "454",
+    "rate" : 1735.31120332
+  },
+  "mxn" : {
+    "alphaCode" : "MXN",
+    "code" : "MXN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.050114739999999998,
+    "name" : "Mexican Peso",
+    "numericCode" : "484",
+    "rate" : 19.95420799
+  },
+  "myr" : {
+    "alphaCode" : "MYR",
+    "code" : "MYR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.24046464000000001,
+    "name" : "Malaysian Ringgit",
+    "numericCode" : "458",
+    "rate" : 4.1586156699999997
+  },
+  "mzn" : {
+    "alphaCode" : "MZN",
+    "code" : "MZN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.015638079999999999,
+    "name" : "Mozambican metical",
+    "numericCode" : "943",
+    "rate" : 63.946483180000001
+  },
+  "nad" : {
+    "alphaCode" : "NAD",
+    "code" : "NAD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.05568973,
+    "name" : "Namibian dollar",
+    "numericCode" : "516",
+    "rate" : 17.956633750000002
+  },
+  "ngn" : {
+    "alphaCode" : "NGN",
+    "code" : "NGN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00071805999999999997,
+    "name" : "Nigerian Naira",
+    "numericCode" : "566",
+    "rate" : 1392.64069264
+  },
+  "nio" : {
+    "alphaCode" : "NIO",
+    "code" : "NIO",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.027163389999999999,
+    "name" : "Nicaraguan Córdoba",
+    "numericCode" : "558",
+    "rate" : 36.814260560000001
+  },
+  "nok" : {
+    "alphaCode" : "NOK",
+    "code" : "NOK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.099924810000000003,
+    "name" : "Norwegian Krone",
+    "numericCode" : "578",
+    "rate" : 10.007524310000001
+  },
+  "npr" : {
+    "alphaCode" : "NPR",
+    "code" : "NPR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0066665099999999996,
+    "name" : "Nepalese Rupee",
+    "numericCode" : "524",
+    "rate" : 150.00358679999999
+  },
+  "nzd" : {
+    "alphaCode" : "NZD",
+    "code" : "NZD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.53690740999999997,
+    "name" : "New Zealand Dollar",
+    "numericCode" : "554",
+    "rate" : 1.8625185200000001
+  },
+  "omr" : {
+    "alphaCode" : "OMR",
+    "code" : "OMR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 2.59594462,
+    "name" : "Omani Rial",
+    "numericCode" : "512",
+    "rate" : 0.38521622999999999
+  },
+  "pab" : {
+    "alphaCode" : "PAB",
+    "code" : "PAB",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 1,
+    "name" : "Panamanian Balboa",
+    "numericCode" : "590",
+    "rate" : 1
+  },
+  "pen" : {
+    "alphaCode" : "PEN",
+    "code" : "PEN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.28490471000000001,
+    "name" : "Peruvian Nuevo Sol",
+    "numericCode" : "604",
+    "rate" : 3.50994545
+  },
+  "pgk" : {
+    "alphaCode" : "PGK",
+    "code" : "PGK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.22088653999999999,
+    "name" : "Papua New Guinean kina",
+    "numericCode" : "598",
+    "rate" : 4.5272112
+  },
+  "php" : {
+    "alphaCode" : "PHP",
+    "code" : "PHP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0155592,
+    "name" : "Philippine Peso",
+    "numericCode" : "608",
+    "rate" : 64.270670150000001
+  },
+  "pkr" : {
+    "alphaCode" : "PKR",
+    "code" : "PKR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0036106300000000001,
+    "name" : "Pakistani Rupee",
+    "numericCode" : "586",
+    "rate" : 276.96026490000003
+  },
+  "pln" : {
+    "alphaCode" : "PLN",
+    "code" : "PLN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.23909274,
+    "name" : "Polish Zloty",
+    "numericCode" : "985",
+    "rate" : 4.1824774400000004
+  },
+  "pyg" : {
+    "alphaCode" : "PYG",
+    "code" : "PYG",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00016139999999999999,
+    "name" : "Paraguayan Guaraní",
+    "numericCode" : "600",
+    "rate" : 6195.7037037
+  },
+  "qar" : {
+    "alphaCode" : "QAR",
+    "code" : "QAR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.27418163000000001,
+    "name" : "Qatari Rial",
+    "numericCode" : "634",
+    "rate" : 3.6472173099999998
+  },
+  "ron" : {
+    "alphaCode" : "RON",
+    "code" : "RON",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.19829478,
+    "name" : "Romanian New Leu",
+    "numericCode" : "946",
+    "rate" : 5.0429970500000003
+  },
+  "rsd" : {
+    "alphaCode" : "RSD",
+    "code" : "RSD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0090386400000000006,
+    "name" : "Serbian Dinar",
+    "numericCode" : "941",
+    "rate" : 110.63617188000001
+  },
+  "rub" : {
+    "alphaCode" : "RUB",
+    "code" : "RUB",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.01215507,
+    "name" : "Russian Rouble",
+    "numericCode" : "643",
+    "rate" : 82.270211160000002
+  },
+  "rwf" : {
+    "alphaCode" : "RWF",
+    "code" : "RWF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00067382,
+    "name" : "Rwandan franc",
+    "numericCode" : "646",
+    "rate" : 1484.06671398
+  },
+  "sar" : {
+    "alphaCode" : "SAR",
+    "code" : "SAR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.26641733000000001,
+    "name" : "Saudi Riyal",
+    "numericCode" : "682",
+    "rate" : 3.75350955
+  },
+  "sbd" : {
+    "alphaCode" : "SBD",
+    "code" : "SBD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.12300041,
+    "name" : "Solomon Islands dollar",
+    "numericCode" : "090",
+    "rate" : 8.1300544299999995
+  },
+  "scr" : {
+    "alphaCode" : "SCR",
+    "code" : "SCR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.072332080000000007,
+    "name" : "Seychelles rupee",
+    "numericCode" : "690",
+    "rate" : 13.82512397
+  },
+  "sdg" : {
+    "alphaCode" : "SDG",
+    "code" : "SDG",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00166519,
+    "name" : "Sudanese pound",
+    "numericCode" : "938",
+    "rate" : 600.53130384999997
+  },
+  "sek" : {
+    "alphaCode" : "SEK",
+    "code" : "SEK",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.094535060000000004,
+    "name" : "Swedish Krona",
+    "numericCode" : "752",
+    "rate" : 10.578086170000001
+  },
+  "sgd" : {
+    "alphaCode" : "SGD",
+    "code" : "SGD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.76861522999999998,
+    "name" : "Singapore Dollar",
+    "numericCode" : "702",
+    "rate" : 1.30104109
+  },
+  "sos" : {
+    "alphaCode" : "SOS",
+    "code" : "SOS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00174888,
+    "name" : "Somali shilling",
+    "numericCode" : "706",
+    "rate" : 571.79382007000004
+  },
+  "srd" : {
+    "alphaCode" : "SRD",
+    "code" : "SRD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.026756889999999998,
+    "name" : "Surinamese dollar",
+    "numericCode" : "968",
+    "rate" : 37.373547809999998
+  },
+  "ssp" : {
+    "alphaCode" : "SSP",
+    "code" : "SSP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00016522999999999999,
+    "name" : "South Sudanese pound",
+    "numericCode" : "728",
+    "rate" : 6052.2431259000005
+  },
+  "stn" : {
+    "alphaCode" : "STN",
+    "code" : "STN",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0428732,
+    "name" : "São Tomé and Príncipe Dobra",
+    "numericCode" : "930",
+    "rate" : 23.324595649999999
+  },
+  "svc" : {
+    "alphaCode" : "SVC",
+    "code" : "SVC",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.11424882,
+    "name" : "Salvadoran colon",
+    "numericCode" : "222",
+    "rate" : 8.7528254499999996
+  },
+  "syp" : {
+    "alphaCode" : "SYP",
+    "code" : "SYP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0081920599999999993,
+    "name" : "Syrian pound",
+    "numericCode" : "760",
+    "rate" : 122.06946877
+  },
+  "szl" : {
+    "alphaCode" : "SZL",
+    "code" : "SZL",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.055713640000000002,
+    "name" : "Swazi lilangeni",
+    "numericCode" : "748",
+    "rate" : 17.948927040000001
+  },
+  "thb" : {
+    "alphaCode" : "THB",
+    "code" : "THB",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.02943293,
+    "name" : "Thai Baht",
+    "numericCode" : "764",
+    "rate" : 33.97555509
+  },
+  "tjs" : {
+    "alphaCode" : "TJS",
+    "code" : "TJS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.10886875,
+    "name" : "Tajikistan Ruble",
+    "numericCode" : "972",
+    "rate" : 9.1853722799999993
+  },
+  "tmt" : {
+    "alphaCode" : "TMT",
+    "code" : "TMT",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.28557422999999998,
+    "name" : "New Turkmenistan Manat",
+    "numericCode" : "934",
+    "rate" : 3.5017164900000002
+  },
+  "tnd" : {
+    "alphaCode" : "TND",
+    "code" : "TND",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.31789292000000002,
+    "name" : "Tunisian Dinar",
+    "numericCode" : "788",
+    "rate" : 3.1457133000000002
+  },
+  "top" : {
+    "alphaCode" : "TOP",
+    "code" : "TOP",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.40338585999999998,
+    "name" : "Tongan paʻanga",
+    "numericCode" : "776",
+    "rate" : 2.4790160000000001
+  },
+  "try" : {
+    "alphaCode" : "TRY",
+    "code" : "TRY",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.019323509999999999,
+    "name" : "Turkish Lira",
+    "numericCode" : "949",
+    "rate" : 51.750419610000002
+  },
+  "ttd" : {
+    "alphaCode" : "TTD",
+    "code" : "TTD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.14707922000000001,
+    "name" : "Trinidad Tobago Dollar",
+    "numericCode" : "780",
+    "rate" : 6.79905706
+  },
+  "twd" : {
+    "alphaCode" : "TWD",
+    "code" : "TWD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.030241859999999999,
+    "name" : "New Taiwan Dollar ",
+    "numericCode" : "901",
+    "rate" : 33.066749909999999
+  },
+  "tzs" : {
+    "alphaCode" : "TZS",
+    "code" : "TZS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00035555999999999999,
+    "name" : "Tanzanian shilling",
+    "numericCode" : "834",
+    "rate" : 2812.4411566899998
+  },
+  "uah" : {
+    "alphaCode" : "UAH",
+    "code" : "UAH",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.022106310000000001,
+    "name" : "Ukrainian Hryvnia",
+    "numericCode" : "980",
+    "rate" : 45.235963130000002
+  },
+  "ugx" : {
+    "alphaCode" : "UGX",
+    "code" : "UGX",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00023075,
+    "name" : "Ugandan shilling",
+    "numericCode" : "800",
+    "rate" : 4333.7823834199999
+  },
+  "uyu" : {
+    "alphaCode" : "UYU",
+    "code" : "UYU",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.02415055,
+    "name" : "Uruguayan Peso",
+    "numericCode" : "858",
+    "rate" : 41.406930690000003
+  },
+  "uzs" : {
+    "alphaCode" : "UZS",
+    "code" : "UZS",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 8.2490000000000005e-05,
+    "name" : "Uzbekistan Sum",
+    "numericCode" : "860",
+    "rate" : 12122.02898551
+  },
+  "ves" : {
+    "alphaCode" : "VES",
+    "code" : "VES",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0010521,
+    "name" : "Venezuelan Bolivar",
+    "numericCode" : "928",
+    "rate" : 950.47727272999998
+  },
+  "vnd" : {
+    "alphaCode" : "VND",
+    "code" : "VND",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 3.8439999999999998e-05,
+    "name" : "Vietnamese Dong",
+    "numericCode" : "704",
+    "rate" : 26015.243300419999
+  },
+  "vuv" : {
+    "alphaCode" : "VUV",
+    "code" : "VUV",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0082025799999999992,
+    "name" : "Vanuatu vatu",
+    "numericCode" : "548",
+    "rate" : 121.91289646
+  },
+  "wst" : {
+    "alphaCode" : "WST",
+    "code" : "WST",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.35128284999999998,
+    "name" : "Samoan tala",
+    "numericCode" : "882",
+    "rate" : 2.8467088700000001
+  },
+  "xaf" : {
+    "alphaCode" : "XAF",
+    "code" : "XAF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.00161809,
+    "name" : "Central African CFA Franc",
+    "numericCode" : "950",
+    "rate" : 618.01389094000001
+  },
+  "xcd" : {
+    "alphaCode" : "XCD",
+    "code" : "XCD",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.36900122000000002,
+    "name" : "East Caribbean Dollar",
+    "numericCode" : "951",
+    "rate" : 2.7100181399999999
+  },
+  "xcg" : {
+    "alphaCode" : "XCG",
+    "code" : "XCG",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.55486477999999995,
+    "name" : "Caribbean guilder",
+    "numericCode" : "532",
+    "rate" : 1.8022408999999999
+  },
+  "xof" : {
+    "alphaCode" : "XOF",
+    "code" : "XOF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0016219100000000001,
+    "name" : "West African CFA Franc",
+    "numericCode" : "952",
+    "rate" : 616.55609612000001
+  },
+  "xpf" : {
+    "alphaCode" : "XPF",
+    "code" : "XPF",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0089010300000000007,
+    "name" : "CFP Franc",
+    "numericCode" : "953",
+    "rate" : 112.3465413
+  },
+  "yer" : {
+    "alphaCode" : "YER",
+    "code" : "YER",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.0042282600000000002,
+    "name" : "Yemeni rial",
+    "numericCode" : "886",
+    "rate" : 236.50398688000001
+  },
+  "zar" : {
+    "alphaCode" : "ZAR",
+    "code" : "ZAR",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.055774190000000001,
+    "name" : "South African Rand",
+    "numericCode" : "710",
+    "rate" : 17.929438690000001
+  },
+  "zmw" : {
+    "alphaCode" : "ZMW",
+    "code" : "ZMW",
+    "date" : "Wed, 30 Dec 2026 14:55:04 GMT",
+    "inverseRate" : 0.043877480000000003,
+    "name" : "Zambian kwacha",
+    "numericCode" : "967",
+    "rate" : 22.790735690000002
+  }
+}
