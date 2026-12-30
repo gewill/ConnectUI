@@ -205,3 +205,4 @@
 "Restart" = "Neu starten";
 "Some changes take effect after restarting the app." = "Einige Änderungen werden erst nach dem Neustart der App wirksam.";
 "Follow app language" = "App-Sprache verwenden";
+"Do not include API keys, account IDs, sales reports or customer data." = "Sende keine API-Schlüssel, Konto-IDs, Verkaufsberichte oder Kundendaten.";

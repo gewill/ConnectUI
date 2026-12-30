@@ -205,3 +205,4 @@
 "Restart" = "再起動";
 "Some changes take effect after restarting the app." = "一部の変更はアプリの再起動後に反映されます。";
 "Follow app language" = "アプリの言語に合わせる";
+"Do not include API keys, account IDs, sales reports or customer data." = "API キー、アカウント ID、売上レポート、顧客情報は送信しないでください。";

@@ -205,3 +205,4 @@
 "Restart" = "重新启动";
 "Some changes take effect after restarting the app." = "部分内容需要重新启动应用后才会更新。";
 "Follow app language" = "跟随应用语言";
+"Do not include API keys, account IDs, sales reports or customer data." = "请勿包含 API 密钥、账户标识、销售报表或客户资料。";

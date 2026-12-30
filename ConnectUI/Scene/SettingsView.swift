@@ -120,6 +120,14 @@ struct SettingsView: View {
         }
       }.padding(.bottom, 8)
       Divider()
+      Link(destination: URL(string: "mailto:support@gewill.org?subject=ConnectUI%20support")!) {
+        row("Feedback", "envelope", accessory: "arrow.up.right")
+      }
+      Text(verbatim: "support@gewill.org")
+        .font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+      Text("Do not include API keys, account IDs, sales reports or customer data.")
+        .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      Divider()
       Link(destination: URL(string: "?action=write-review", relativeTo: storeURL)!.absoluteURL) {
         row("Review on App Store", "star", accessory: "arrow.up.right")
       }

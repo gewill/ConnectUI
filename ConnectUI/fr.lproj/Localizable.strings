@@ -205,3 +205,4 @@
 "Restart" = "Relancer";
 "Some changes take effect after restarting the app." = "Certaines modifications prendront effet au redémarrage de l’app.";
 "Follow app language" = "Langue de l’app";
+"Do not include API keys, account IDs, sales reports or customer data." = "Ne joignez ni clés API, ni identifiants de compte, ni rapports de ventes, ni données clients.";
