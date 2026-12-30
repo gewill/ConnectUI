@@ -73,6 +73,8 @@ struct ReviewFilter: Equatable {
   @Published private(set) var hasMore = false
   @Published var filter = ReviewFilter()
   private(set) var restricted = false
+  private(set) var throttled = false
+  private var onDenied: (() -> Void)?
   private let fetch: Fetch
   private var cursor: CustomerReviewsResponse?
   private(set) var retryNext = false
@@ -81,7 +83,7 @@ struct ReviewFilter: Equatable {
     self.fetch = fetch
   }
 
-  convenience init(appID: String, api: APIProvider?, limit: Int = 50) {
+  convenience init(appID: String, api: APIProvider?, limit: Int = 50, onDenied: (() -> Void)? = nil) {
     let request = APIEndpoint.v1.apps.id(appID).customerReviews.get(
       parameters: .init(sort: [.minuscreatedDate], limit: limit, include: [.response]))
     self.init { previous in
@@ -94,9 +96,11 @@ struct ReviewFilter: Equatable {
       }
       return try await api.request(request)
     }
+    self.onDenied = onDenied
   }
 
   private func clearRestrictedContent() {
+    onDenied?()
     restricted = true
     entries = []
     cursor = nil
@@ -109,6 +113,7 @@ struct ReviewFilter: Equatable {
   func load(next: Bool = false) async {
     guard !loading, !Task.isCancelled, !next || hasMore else { return }
     restricted = false
+    throttled = false
     loading = true
     retryNext = next
     failure = nil
@@ -132,6 +137,9 @@ struct ReviewFilter: Equatable {
       case APIProvider.Error.requestFailure(401, _, _), URLError.userAuthenticationRequired:
         clearRestrictedContent()
         failure = "Check your App Store Connect API key."
+      case APIProvider.Error.requestFailure(429, _, _):
+        throttled = true
+        failure = "Could not load reviews. Check your connection and retry."
       default:
         failure = "Could not load reviews. Check your connection and retry."
       }

@@ -59,6 +59,53 @@ struct ReviewChecks {
     await denied.load(next: true)
     precondition(!denied.hasMore && !denied.retryNext)
     precondition(!denied.loaded && denied.failure != nil && denied.entries.isEmpty && !denied.loading)
+    var instant = now
+    var calls: [String] = []
+    var running = 0
+    var peak = 0
+    var failure: Int?
+    let apps = (0..<9).map { (String($0), "Demo") }
+    let inbox = ReviewInbox(now: { instant }) { id in
+      ReviewFeed { _ in
+        calls.append(id)
+        running += 1
+        peak = max(peak, running)
+        defer { running -= 1 }
+        try await Task.sleep(nanoseconds: 5_000_000)
+        if let failure, id == "0" || failure == 429 { throw APIProvider.Error.requestFailure(failure, nil, nil) }
+        return CustomerReviewsResponse(data: id == "0" ? [first, second] : [], links: .init(this: id))
+      }
+    }
+    async let one: Void = inbox.load(apps)
+    async let two: Void = inbox.load(apps)
+    _ = await (one, two)
+    precondition(peak == 4 && calls.count == 9 && inbox.items.count == 2)
+    await inbox.load(apps)
+    precondition(calls.count == 9)
+    instant.addTimeInterval(601)
+    failure = 500
+    await inbox.load(apps)
+    precondition(calls.count == 18 && inbox.items.count == 2 && inbox.failure != nil)
+    failure = nil
+    await inbox.load(apps)
+    precondition(calls.count == 19 && calls.last == "0" && inbox.failure == nil)
+    failure = 403
+    await inbox.load(apps, force: true)
+    precondition(inbox.items.isEmpty && inbox.failure != nil && !inbox.loading)
+    calls = []
+    failure = 429
+    await inbox.load(apps)
+    precondition(calls.count == 4 && inbox.failure != nil)
+    failure = nil
+    await inbox.load(apps)
+    precondition(inbox.items.count == 2)
+    await inbox.load(Array(apps.dropFirst()))
+    precondition(inbox.items.isEmpty)
+    let session = Store.shared.reviewInbox()
+    precondition(session === Store.shared.reviewInbox())
+    Store.shared.updateAPIProvider()
+    precondition(session !== Store.shared.reviewInbox())
+    print("Inbox concurrency, deduplication, expiry, retry, 403 purge, 429 backoff and session isolation passed")
     print("Review paging, duplicate IDs, published replies, filters, sorting, offline retry, empty and 403 checks passed")
   }
 }

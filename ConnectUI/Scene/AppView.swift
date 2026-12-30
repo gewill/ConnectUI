@@ -12,7 +12,9 @@ struct AppView: View {
     _section = State(initialValue: showReviews ? .reviews : .versions)
     self.embedded = embedded
     _viewModel = StateObject(wrappedValue: AppViewModel(appId: appId, cachedApp: cachedApp))
-    _reviews = StateObject(wrappedValue: ReviewFeed(appID: appId, api: provider))
+    _reviews = StateObject(wrappedValue: ReviewFeed(appID: appId, api: provider) { [weak inbox = Store.shared.reviewInbox()] in
+      inbox?.invalidate()
+    })
   }
 
   private var name: String {

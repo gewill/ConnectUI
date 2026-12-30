@@ -180,7 +180,7 @@
 "System" = "跟随系统";
 "Done" = "完成";
 "All apps" = "全部应用";
-"Up to 10 latest reviews per app. Open an app for full history." = "每款应用最多显示最新 10 条评论，更多评论请在应用详情中查看。";
+"Up to 200 latest reviews per app. Open an app for full history." = "每款应用最多显示最新 200 条评论，更多评论请在应用详情中查看。";
 "No matching reviews" = "没有符合条件的评论";
 "Estimated proceeds · USD" = "预计收益 · USD";
 "Cached report" = "显示缓存报表";

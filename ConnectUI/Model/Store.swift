@@ -22,7 +22,21 @@ class Store: ObservableObject {
 
   private init() {}
 
+  private(set) var sessionID = UUID()
+  private var sessionInbox: ReviewInbox?
+
+  @MainActor func reviewInbox() -> ReviewInbox {
+    if let sessionInbox { return sessionInbox }
+    let inbox = ReviewInbox { [api = provider] id in
+      ReviewFeed(appID: id, api: api, limit: 200)
+    }
+    sessionInbox = inbox
+    return inbox
+  }
+
   func updateAPIProvider() {
+    sessionID = UUID()
+    sessionInbox = nil
     provider = try? APIProvider(
       configuration: APIConfiguration(
         issuerID: store.connectKeyModel.issuerID,

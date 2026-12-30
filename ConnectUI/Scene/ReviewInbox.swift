@@ -7,40 +7,109 @@ struct InboxItem: Identifiable {
   var id: String { appID + "/" + review.id }
 }
 
-// Review bodies stay in this account's workspace and never enter Realm.
+// One inbox per authenticated session. Bodies and empty results stay in memory only.
 @MainActor final class ReviewInbox: ObservableObject {
+  private struct Snapshot {
+    let entries: [ReviewEntry]
+    let refreshed: Date
+  }
+
   @Published private(set) var items: [InboxItem] = []
   @Published private(set) var loading = false
   @Published private(set) var failure: LocalizedStringKey?
-  private var loadedIDs: [String]?
+  private var cache: [String: Snapshot] = [:]
+  private var activeIDs: Set<String> = []
   private var generation = UUID()
+  private let makeFeed: @MainActor (String) -> ReviewFeed
+  private let now: () -> Date
+
+  init(now: @escaping () -> Date = Date.init, makeFeed: @escaping @MainActor (String) -> ReviewFeed) {
+    self.now = now
+    self.makeFeed = makeFeed
+  }
+
+  func invalidate() {
+    generation = UUID()
+    cache.removeAll()
+    items = []
+    loading = false
+  }
 
   func load(_ apps: [(String, String)], force: Bool = false) async {
-    let ids = apps.map { $0.0 }
-    guard force || ids != loadedIDs else { return }
+    guard !Task.isCancelled else { return }
+    let ids = Set(apps.map { $0.0 })
+    guard !loading || ids != activeIDs else { return }
+    activeIDs = ids
     let token = UUID()
     generation = token
-    loadedIDs = nil
-    loading = true
-    failure = nil
-    items = []
-    defer { if token == generation { loading = false } }
-    let api = provider
-    guard api != nil else { failure = "Check your App Store Connect API key."; return }
-    for (id, name) in apps {
-      guard token == generation, !Task.isCancelled else { return }
-      let feed = ReviewFeed(appID: id, api: api, limit: 10)
-      await feed.load()
-      guard token == generation, !Task.isCancelled else { return }
-      if let error = feed.failure {
-        failure = error
-        if feed.restricted { items = []; return }
-        continue
-      }
-      items += feed.entries.map { InboxItem(appID: id, name: name, review: $0) }
-      items.sort { $0.review.date > $1.review.date }
+    cache = cache.filter { ids.contains($0.key) }
+    if force {
+      cache = cache.mapValues { Snapshot(entries: $0.entries, refreshed: .distantPast) }
     }
-    loadedIDs = ids
+    let instant = now()
+    let pending = apps.filter { id, _ in
+      guard let snapshot = cache[id] else { return true }
+      return !(0..<600).contains(instant.timeIntervalSince(snapshot.refreshed))
+    }
+    publish(apps)
+    failure = nil
+    loading = !pending.isEmpty
+    guard loading else { return }
+    defer { if token == generation { loading = false } }
+
+    let factory = makeFeed
+    await withTaskGroup(of: (String, ReviewFeed).self) { group in
+      var queue = pending.makeIterator()
+      func enqueue(_ id: String) {
+        group.addTask { @MainActor in
+          let feed = factory(id)
+          await feed.load()
+          return (id, feed)
+        }
+      }
+      for _ in 0..<min(4, pending.count) {
+        if let (id, _) = queue.next() { enqueue(id) }
+      }
+      var changed = 0
+      var throttled = false
+      while let (id, feed) = await group.next() {
+        guard token == generation, !Task.isCancelled else { group.cancelAll(); return }
+        if let error = feed.failure {
+          failure = error
+          if feed.restricted {
+            invalidate()
+            group.cancelAll()
+            return
+          }
+          throttled = throttled || feed.throttled
+          // Keep the last good result visible but retry it on the next load.
+          if let old = cache[id] { cache[id] = Snapshot(entries: old.entries, refreshed: .distantPast) }
+        } else if feed.loaded {
+          cache[id] = Snapshot(entries: feed.entries, refreshed: now())
+          changed += 1
+          if changed >= 4 || (items.isEmpty && !feed.entries.isEmpty) {
+            publish(apps)
+            changed = 0
+          }
+        }
+        if !throttled, let (next, _) = queue.next() { enqueue(next) }
+      }
+      if token == generation && changed > 0 { publish(apps) }
+    }
+  }
+
+  private func publish(_ apps: [(String, String)]) {
+    var result: [InboxItem] = []
+    for (id, name) in apps {
+      guard let snapshot = cache[id] else { continue }
+      for entry in snapshot.entries {
+        result.append(InboxItem(appID: id, name: name, review: entry))
+      }
+    }
+    items = result.sorted { lhs, rhs in
+      if lhs.review.date == rhs.review.date { return lhs.id < rhs.id }
+      return lhs.review.date > rhs.review.date
+    }
   }
 }
 
@@ -82,11 +151,11 @@ struct InboxView: View {
           Text("Replied").tag(ReviewFilter.Replies.published)
           Text("Unreplied").tag(ReviewFilter.Replies.unanswered)
         }.pickerStyle(.segmented).labelsHidden()
-        Text("Up to 10 latest reviews per app. Open an app for full history.")
+        Text("Up to 200 latest reviews per app. Open an app for full history.")
           .font(.caption).foregroundStyle(.secondary)
         if inbox.loading { ProgressView() }
         if let error = inbox.failure {
-          RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps, force: true) } }
+          RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps) } }
         }
         let matches = self.matches
         if matches.isEmpty && !inbox.loading && inbox.failure == nil {
@@ -99,6 +168,7 @@ struct InboxView: View {
         }
       }.padding(16).frame(maxWidth: 820).frame(maxWidth: .infinity)
     }
+    .onChange(of: inbox.items.isEmpty) { if $0 { detail = nil } }
     .sheet(item: $detail) { item in
       VStack {
         HStack {

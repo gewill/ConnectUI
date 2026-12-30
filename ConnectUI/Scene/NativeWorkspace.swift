@@ -35,7 +35,7 @@ extension View {
 struct NativeWorkspace: View {
   @StateObject private var catalog: AppsListViewModel
   @StateObject private var sales: ReportViewModel
-  @StateObject private var inbox = ReviewInbox()
+  @StateObject private var inbox = Store.shared.reviewInbox()
   @Binding var appearance: Int
   @State private var units = false
   @State private var page = WorkspacePage.overview
@@ -93,7 +93,7 @@ struct NativeWorkspace: View {
     .task {
       await catalog.loadApps(using: provider.map(AppCatalog.live))
     }
-    .background(InboxLoader(catalog: catalog, inbox: inbox))
+    .background(InboxLoader(catalog: catalog, inbox: inbox, page: page))
     .onAppear { sales.loadApps() }
     .onDisappear { sales.cancelTask() }
   }
@@ -153,11 +153,17 @@ struct NativeWorkspace: View {
 private struct InboxLoader: View {
   @ObservedObject var catalog: AppsListViewModel
   let inbox: ReviewInbox
+  let page: WorkspacePage
 
   var body: some View {
     let apps = catalog.inboxApps
-    Color.clear.task(id: apps.map { $0.0 }) {
-      await inbox.load(apps)
-    }
+    Color.clear
+      .task(id: apps.map { $0.0 }) { await inbox.load(apps) }
+      .onChange(of: page) { selected in
+        if selected == .reviews || selected == .overview {
+          Task { await inbox.load(catalog.inboxApps) }
+        }
+      }
+
   }
 }

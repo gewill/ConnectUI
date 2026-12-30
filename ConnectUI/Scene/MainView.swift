@@ -18,7 +18,7 @@ struct MainView: View {
   var body: some View {
     NavigationStack(path: $pathManager.path) {
       NativeWorkspace(realm: realm, accountID: store.connectKeyModel.id, appearance: $appearance)
-        .id([store.connectKeyModel.id, String(store.connectKeyModel.isValid)])
+        .id(store.sessionID)
         #if os(iOS)
         .toolbar(.hidden, for: .navigationBar)
         #endif
@@ -47,7 +47,7 @@ struct MainView: View {
     case let .app(appId), let .reviews(appId):
       let cached = realm.object(ofType: AppModel.self, forPrimaryKey: appId)
       AppView(appId: appId, cachedApp: cached?.accountID == store.connectKeyModel.id ? cached : nil, showReviews: target == .reviews(appId))
-        .id([store.connectKeyModel.id, appId])
+        .id([store.sessionID.uuidString, appId])
     }
   }
 }

@@ -76,7 +76,7 @@ struct ReportChecks {
     for date in missing { responses[date] = replacement }
     vm.requestDataIgnoreCaches = true
     await load(retry: true)
-    precondition(requested == Array(missing.reversed()))
+    precondition(requested.count == missing.count && Set(requested) == Set(missing))
     precondition(vm.coverage.affected.isEmpty && vm.totalSaleModel?.units == 9)
     await load()
     precondition(vm.coverage.failures == [day: .offline] && vm.totalSaleModel?.units == 9)
@@ -116,6 +116,42 @@ struct ReportChecks {
     precondition(vm.selectedDays.count == 30 && Set(vm.selectedDays).count == 30)
     vm.reportRange = .thisMonth
     precondition(vm.selectedDays.first == "2026-12-01" && vm.selectedDays.count == 29)
+    vm.reportRange = .day90
+    var active = 0
+    var peak = 0
+    var count = 0
+    var throttle = false
+    let batch = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: "batch") { date in
+        count += 1
+        active += 1
+        peak = max(active, peak)
+        defer { active -= 1 }
+        try await Task.sleep(nanoseconds: 2_000_000)
+        if throttle { throw ReportFailure.request(429) }
+        return first
+      }
+    }, refreshRates: false)
+    batch.reportRange = .day90
+    batch.requestDataIgnoreCaches = false
+    batch.loadApps()
+    batch.loadApps()
+    await batch.task?.value
+    precondition(count == 90 && peak == 4 && batch.totalSaleModel?.units == 270)
+    precondition(batch.trend.count == 90 && batch.coverage.missing.isEmpty)
+    batch.loadApps()
+    precondition(batch.task == nil && count == 90)
+    let removed = batch.selectedDays[12]
+    try db.write { db.delete(db.objects(SaleModel.self).filter("connectKeyId == %@ AND day == %@", "batch", removed)) }
+    batch.loadApps()
+    await batch.task?.value
+    precondition(count == 91 && batch.totalSaleModel?.units == 270)
+    throttle = true
+    batch.requestDataIgnoreCaches = true
+    batch.loadApps()
+    await batch.task?.value
+    precondition(count == 95 && batch.coverage.failures.count == 90 && batch.totalSaleModel?.units == 270)
+    print("Bounded 90-day loading, request coalescing, invalidation and 429 backoff passed")
     print("Account isolation, empty range, cache hit and date change passed")
   }
 }
