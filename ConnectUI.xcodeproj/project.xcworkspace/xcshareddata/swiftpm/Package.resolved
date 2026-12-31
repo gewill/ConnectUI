@@ -1,5 +1,5 @@
 {
-  "originHash" : "68b084547587a25985efedc61493a9d7bfe5adcd33499e8885742f3f879f47de",
+  "originHash" : "8d42dc4ad49a783ee0e7d2a311dbfdcd45a588433dd5e18ae348d95d9307f751",
   "pins" : [
     {
       "identity" : "alerttoast",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "e8cd653aba7f5fe28f75351e6ef686fe13f7cc82",
         "version" : "4.6.2"
+      }
+    },
+    {
+      "identity" : "connectivitykit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/gewill/ConnectivityKit.git",
+      "state" : {
+        "revision" : "bf5b45ff525be0b6467bddd58f9b558b8a1158e6",
+        "version" : "0.1.0"
       }
     },
     {

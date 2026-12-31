@@ -391,7 +391,7 @@
 			);
 			mainGroup = BE6393D4299CCEBD009FCB70;
 			packageReferences = (
-				CE7300000000000000000001 /* XCLocalSwiftPackageReference "../ConnectivityKit" */,
+				CE7300000000000000000001 /* XCRemoteSwiftPackageReference "ConnectivityKit" */,
 				BE6393EF299CCF7A009FCB70 /* XCRemoteSwiftPackageReference "appstoreconnect-swift-sdk" */,
 				BEB6AFBE299E1CB6004E5F16 /* XCRemoteSwiftPackageReference "AlertToast" */,
 				BECD8A0A29A1544E00979CDB /* XCRemoteSwiftPackageReference "SwiftCSV" */,
@@ -731,14 +731,15 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		CE7300000000000000000001 /* XCLocalSwiftPackageReference "../ConnectivityKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../ConnectivityKit;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
+		CE7300000000000000000001 /* XCRemoteSwiftPackageReference "ConnectivityKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/gewill/ConnectivityKit.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.1.0;
+			};
+		};
 		0934BC632D9D052800D31BB3 /* XCRemoteSwiftPackageReference "realm-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/realm/realm-swift";
@@ -848,7 +849,7 @@
 		};
 		CE7300000000000000000002 /* ConnectivityCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = CE7300000000000000000001 /* XCLocalSwiftPackageReference "../ConnectivityKit" */;
+			package = CE7300000000000000000001 /* XCRemoteSwiftPackageReference "ConnectivityKit" */;
 			productName = ConnectivityCore;
 		};
 /* End XCSwiftPackageProductDependency section */
