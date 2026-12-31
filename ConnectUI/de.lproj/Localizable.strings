@@ -274,13 +274,10 @@
 /* StoreKit */
 "Tips" = "Trinkgeld";
 "Tips are optional and unlock no features. You can tip more than once." = "Trinkgeld ist freiwillig, mehrfach möglich und schaltet keine Funktionen frei.";
-"Tips on this device" = "Trinkgelder auf diesem Gerät";
 "Tip count unavailable." = "Anzahl nicht verfügbar.";
-"This count stays on this device and may reset if you delete the app." = "Die Anzahl wird lokal gespeichert und kann beim Löschen der App verloren gehen.";
 "Save and switch between multiple App Store Connect accounts." = "Mehrere App Store Connect-Accounts speichern und zwischen ihnen wechseln.";
 "All other features are free with one account." = "Mit einem Account sind alle anderen Funktionen kostenlos.";
 "Pro unlocked" = "Pro aktiviert";
-"One-time purchase" = "Einmalkauf";
 "Restore purchases" = "Käufe wiederherstellen";
 "Store unavailable." = "Store nicht verfügbar.";
 "Purchase could not be verified." = "Kauf nicht verifizierbar.";
@@ -290,3 +287,26 @@
 "Purchase failed. Try again." = "Kauf fehlgeschlagen. Bitte erneut versuchen.";
 "No Pro purchase found." = "Kein Pro-Kauf gefunden.";
 "Restore failed. Try again." = "Wiederherstellung fehlgeschlagen. Bitte erneut versuchen.";
+"Total tips" = "Trinkgelder insgesamt";
+"Small tip" = "Kleines Trinkgeld";
+"Medium tip" = "Mittleres Trinkgeld";
+"Large tip" = "Großes Trinkgeld";
+"Unclassified" = "Nicht zugeordnet";
+"Includes saved tips and verified App Store history. Refunds are excluded." = "Gespeicherte Trinkgelder und bestätigte App Store-Käufe ohne Erstattungen.";
+"Restore tip history" = "Trinkgeldverlauf wiederherstellen";
+"Tip history checked." = "Trinkgeldverlauf geprüft.";
+"Pro restored." = "Pro wiederhergestellt.";
+"Privacy Policy" = "Datenschutzerklärung";
+"Terms of Use" = "Nutzungsbedingungen";
+"One-time purchase. No automatic renewal." = "Einmalkauf ohne automatische Verlängerung.";
+"Each tip is a one-time payment. No automatic renewal." = "Jedes Trinkgeld ist eine einmalige Zahlung ohne automatische Verlängerung.";
+"Checking tip history…" = "Trinkgelder werden geprüft…";
+
+"Switch accounts with ease" = "Einfach das Konto wechseln";
+"Switch without importing your key again." = "Wechsle das Konto, ohne den Schlüssel erneut zu importieren.";
+"Reports and reviews are cached separately for each account." = "Berichte und Rezensionen werden für jedes Konto separat zwischengespeichert.";
+"Support ConnectUI" = "ConnectUI unterstützen";
+"Unlock multiple accounts" = "Mehrere Konten freischalten";
+"Personal" = "Privat";
+"Studio" = "Studio";
+"Account switch preview" = "Beispiel für einen Kontowechsel";

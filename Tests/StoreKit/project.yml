@@ -12,6 +12,7 @@ targets:
     platform: iOS
     sources: [Host.swift]
     settings:
+      INFOPLIST_FILE: ../../ConnectUI/Info.plist
       PRODUCT_BUNDLE_IDENTIFIER: org.gewill.ConnectUI.ShopHost
   ShopTests:
     type: bundle.unit-test

@@ -274,13 +274,10 @@
 /* StoreKit */
 "Tips" = "Tips";
 "Tips are optional and unlock no features. You can tip more than once." = "Tips are optional and unlock no features. You can tip more than once.";
-"Tips on this device" = "Tips on this device";
 "Tip count unavailable." = "Tip count unavailable.";
-"This count stays on this device and may reset if you delete the app." = "This count stays on this device and may reset if you delete the app.";
 "Save and switch between multiple App Store Connect accounts." = "Save and switch between multiple App Store Connect accounts.";
 "All other features are free with one account." = "All other features are free with one account.";
 "Pro unlocked" = "Pro unlocked";
-"One-time purchase" = "One-time purchase";
 "Restore purchases" = "Restore purchases";
 "Store unavailable." = "Store unavailable.";
 "Purchase could not be verified." = "Purchase could not be verified.";
@@ -290,3 +287,26 @@
 "Purchase failed. Try again." = "Purchase failed. Try again.";
 "No Pro purchase found." = "No Pro purchase found.";
 "Restore failed. Try again." = "Restore failed. Try again.";
+"Total tips" = "Total tips";
+"Small tip" = "Small tip";
+"Medium tip" = "Medium tip";
+"Large tip" = "Large tip";
+"Unclassified" = "Unclassified";
+"Includes saved tips and verified App Store history. Refunds are excluded." = "Includes saved tips and verified App Store history. Refunds are excluded.";
+"Restore tip history" = "Restore tip history";
+"Tip history checked." = "Tip history checked.";
+"Pro restored." = "Pro restored.";
+"Privacy Policy" = "Privacy Policy";
+"Terms of Use" = "Terms of Use";
+"One-time purchase. No automatic renewal." = "One-time purchase. No automatic renewal.";
+"Each tip is a one-time payment. No automatic renewal." = "Each tip is a one-time payment. No automatic renewal.";
+"Checking tip history…" = "Checking tip history…";
+
+"Switch accounts with ease" = "Switch accounts with ease";
+"Switch without importing your key again." = "Switch without importing your key again.";
+"Reports and reviews are cached separately for each account." = "Reports and reviews are cached separately for each account.";
+"Support ConnectUI" = "Support ConnectUI";
+"Unlock multiple accounts" = "Unlock multiple accounts";
+"Personal" = "Personal";
+"Studio" = "Studio";
+"Account switch preview" = "Account switch preview";

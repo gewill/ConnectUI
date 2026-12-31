@@ -273,14 +273,11 @@
 
 /* StoreKit */
 "Tips" = "Pourboires";
-"Tips are optional and unlock no features. You can tip more than once." = "Les pourboires sont facultatifs et renouvelables, sans fonction supplémentaire.";
-"Tips on this device" = "Pourboires sur cet appareil";
+"Tips are optional and unlock no features. You can tip more than once." = "Les pourboires sont facultatifs et ne débloquent aucune fonction. Vous pouvez en laisser plusieurs.";
 "Tip count unavailable." = "Compteur indisponible.";
-"This count stays on this device and may reset if you delete the app." = "Le compteur est local et peut être remis à zéro si vous supprimez l’app.";
 "Save and switch between multiple App Store Connect accounts." = "Enregistrez plusieurs comptes App Store Connect et passez de l’un à l’autre.";
 "All other features are free with one account." = "Avec un seul compte, toutes les autres fonctions sont gratuites.";
 "Pro unlocked" = "Pro activé";
-"One-time purchase" = "Achat unique";
 "Restore purchases" = "Restaurer les achats";
 "Store unavailable." = "Boutique indisponible.";
 "Purchase could not be verified." = "Impossible de vérifier l’achat.";
@@ -290,3 +287,26 @@
 "Purchase failed. Try again." = "Échec de l’achat. Réessayez.";
 "No Pro purchase found." = "Aucun achat Pro trouvé.";
 "Restore failed. Try again." = "Échec de la restauration. Réessayez.";
+"Total tips" = "Total des pourboires";
+"Small tip" = "Petit pourboire";
+"Medium tip" = "Pourboire moyen";
+"Large tip" = "Grand pourboire";
+"Unclassified" = "Non classé";
+"Includes saved tips and verified App Store history. Refunds are excluded." = "Inclut les pourboires enregistrés et l’historique vérifié de l’App Store, hors remboursements.";
+"Restore tip history" = "Restaurer les pourboires";
+"Tip history checked." = "Historique vérifié.";
+"Pro restored." = "Pro restauré.";
+"Privacy Policy" = "Politique de confidentialité";
+"Terms of Use" = "Conditions d’utilisation";
+"One-time purchase. No automatic renewal." = "Achat unique sans renouvellement automatique.";
+"Each tip is a one-time payment. No automatic renewal." = "Chaque pourboire est un paiement unique sans renouvellement automatique.";
+"Checking tip history…" = "Vérification des pourboires…";
+
+"Switch accounts with ease" = "Changez facilement de compte";
+"Switch without importing your key again." = "Changez de compte sans réimporter votre clé.";
+"Reports and reviews are cached separately for each account." = "Les rapports et les avis sont mis en cache séparément pour chaque compte.";
+"Support ConnectUI" = "Soutenir ConnectUI";
+"Unlock multiple accounts" = "Activer le multicompte";
+"Personal" = "Compte personnel";
+"Studio" = "Studio";
+"Account switch preview" = "Exemple de changement de compte";

@@ -5,77 +5,231 @@ struct ShopView: View {
   let isTip: Bool
   @ObservedObject private var shop = Purchases.shared
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.workspaceAccent) private var accent
+  @Environment(\.colorScheme) private var scheme
+  private var tint: Color { accent.tint(in: scheme) }
+
+  private var offers: [ShopItem] {
+    isTip ? [.small, .medium, .large] : (shop.pro ? [] : [.pro])
+  }
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 18) {
-          Image(systemName: isTip ? "heart.fill" : "person.2.fill")
-            .font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
-          if isTip {
-            Text("Tips are optional and unlock no features. You can tip more than once.")
-            if let count = shop.tips {
-              LabeledContent("Tips on this device", value: count.formatted()).font(.headline)
-            } else { Text("Tip count unavailable.") }
-            Text("This count stays on this device and may reset if you delete the app.")
-              .font(.footnote).foregroundStyle(.secondary)
-            ForEach(ShopItem.allCases.filter { $0 != .pro }) { item in
-              offer(item)
-            }
-          } else {
-            Text("Save and switch between multiple App Store Connect accounts.")
-              .font(.title3.bold())
-            Text("All other features are free with one account.")
-            if shop.pro {
-              Label("Pro unlocked", systemImage: "checkmark.seal.fill").foregroundStyle(.tint)
-            } else {
-              Text("One-time purchase").font(.subheadline).foregroundStyle(.secondary)
-              offer(.pro)
-            }
-            Button("Restore purchases") { Task { await shop.restore() } }.frame(minHeight: 44)
+    VStack(spacing: 0) {
+      HStack(spacing: 10) {
+        Image(systemName: isTip ? "heart.fill" : "person.2.fill")
+          .foregroundStyle(.white).frame(width: 32, height: 32)
+          .background(accent.gradient, in: RoundedRectangle(cornerRadius: 10))
+          .accessibilityHidden(true)
+        Text(isTip ? LocalizedStringKey("Tips") : "ConnectUI Pro").font(.headline)
+        Spacer()
+        Button { dismiss() } label: {
+          Image(systemName: "xmark").font(.body.bold())
+            .frame(width: 32, height: 32).background(.primary.opacity(0.07), in: Circle())
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel("Done").keyboardShortcut(.cancelAction)
+      }.padding(.leading, 22).padding(.trailing, 16).padding(.vertical, 10)
+
+      GeometryReader { proxy in
+        ScrollView {
+          VStack(alignment: .leading, spacing: 16) {
+            if isTip { tipSummary } else { proSummary }
+            Spacer(minLength: 0)
+            checkout
           }
-          if (shop.loading && shop.products.isEmpty) || shop.busy { ProgressView() }
-          if !shop.loading && (isTip ? ShopItem.allCases.contains { $0 != .pro && shop.products[$0] == nil }
-                                     : !shop.pro && shop.products[.pro] == nil) {
-            Text("Store unavailable.").foregroundStyle(.secondary)
-            Button("Retry") { Task { await shop.load() } }.frame(minHeight: 44)
-          }
-          if let message = shop.message { Text(message).font(.callout) }
+          .padding(.horizontal, 22).padding(.top, 8).padding(.bottom, 16)
+          .frame(maxWidth: 524, minHeight: proxy.size.height, alignment: .topLeading)
+          .frame(maxWidth: .infinity)
+          .disabled(shop.busy)
         }
-        .frame(maxWidth: 480, alignment: .leading).padding(24)
-        .disabled(shop.busy)
-      }
-      .navigationTitle(Text(isTip ? LocalizedStringKey("Tips") : LocalizedStringKey("ConnectUI Pro")))
-      .toolbar {
-        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
       }
     }
+    .environment(\.workspaceTint, tint)
+    .tint(tint)
     .workspaceScale()
     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     #if os(macOS)
-    .frame(minWidth: 450, minHeight: 480)
+    .frame(minWidth: 450, idealWidth: 520, minHeight: 480, idealHeight: 740)
     #endif
     .task {
       shop.clearMessage()
-      await shop.load()
+      async let catalog: Void = shop.load()
+      if isTip { await shop.refreshTips() }
+      await catalog
     }
   }
 
-  @ViewBuilder private func offer(_ item: ShopItem) -> some View {
-    if let product = shop.products[item] {
-      Button { Task { await shop.buy(item) } } label: {
-        ViewThatFits(in: .horizontal) {
-          HStack {
-            Text(verbatim: product.displayName).fixedSize()
-            Spacer()
-            Text(verbatim: product.displayPrice).fixedSize()
-          }
-          VStack {
-            Text(verbatim: product.displayName)
-            Text(verbatim: product.displayPrice)
-          }.frame(maxWidth: .infinity)
-        }.frame(minHeight: 38)
-      }.buttonStyle(.borderedProminent)
+  private var proSummary: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text("Switch accounts with ease").font(.title.bold())
+      Text("Save and switch between multiple App Store Connect accounts.")
+        .foregroundStyle(.secondary)
+      AccountDemo()
+      Label("Switch without importing your key again.", systemImage: "key.fill")
+      Label("Reports and reviews are cached separately for each account.", systemImage: "lock.fill")
+      Text("All other features are free with one account.").font(.subheadline).foregroundStyle(.secondary)
     }
+  }
+
+  private var tipSummary: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Support ConnectUI").font(.title.bold())
+      Text("Tips are optional and unlock no features. You can tip more than once.")
+        .foregroundStyle(.secondary)
+      if shop.waitingForTips {
+        ProgressView("Checking tip history…")
+      } else if let ledger = shop.ledger {
+        VStack(spacing: 8) {
+          LabeledContent("Total tips", value: ledger.count.formatted()).font(.headline)
+          Divider()
+          LabeledContent("Small tip", value: ledger.count(for: .small).formatted())
+          LabeledContent("Medium tip", value: ledger.count(for: .medium).formatted())
+          LabeledContent("Large tip", value: ledger.count(for: .large).formatted())
+          if ledger.unclassified > 0 {
+            LabeledContent("Unclassified", value: ledger.unclassified.formatted())
+          }
+        }.monospacedDigit().padding(16)
+          .background(tint.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
+      } else { Text("Tip count unavailable.") }
+      Text("Includes saved tips and verified App Store history. Refunds are excluded.")
+        .font(.footnote).foregroundStyle(.secondary)
+    }
+  }
+
+  private var checkout: some View {
+    VStack(spacing: 10) {
+      if !isTip && shop.pro {
+        Label("Pro unlocked", systemImage: "checkmark.seal.fill")
+          .font(.headline).foregroundStyle(tint).padding(14).frame(maxWidth: .infinity)
+          .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
+      }
+      ForEach(offers) { item in
+        if let product = shop.products[item] { offer(item, price: product.displayPrice) }
+      }
+      if (shop.loading && shop.products.isEmpty) || shop.busy { ProgressView() }
+      if !shop.loading && offers.contains(where: { shop.products[$0] == nil }) {
+        Text("Store unavailable.").foregroundStyle(.secondary)
+        Button("Retry") { Task { await shop.load() } }.frame(minHeight: 44)
+      }
+      Text(isTip ? LocalizedStringKey("Each tip is a one-time payment. No automatic renewal.")
+                 : "One-time purchase. No automatic renewal.")
+        .font(.subheadline).foregroundStyle(.secondary)
+      if let message = shop.message { Text(message).font(.callout) }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 16) { restore; LegalLinks(horizontal: true) }.fixedSize()
+        VStack(spacing: 0) { restore; LegalLinks(horizontal: true).fixedSize() }.fixedSize()
+        VStack(spacing: 0) { restore; LegalLinks(centered: true) }
+      }.font(.footnote)
+    }.frame(maxWidth: .infinity).multilineTextAlignment(.center)
+  }
+
+  private var restore: some View {
+    Button {
+      Task { await shop.restore(tipHistory: isTip) }
+    } label: {
+      Text(isTip ? LocalizedStringKey("Restore tip history") : "Restore purchases")
+        .bold().frame(minHeight: 44)
+    }.buttonStyle(.plain).foregroundStyle(tint)
+  }
+
+  private func offer(_ item: ShopItem, price: String) -> some View {
+    Button { Task { await shop.buy(item) } } label: {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 10) {
+          Text(item.offerTitle).fixedSize()
+          if isTip { Spacer() }
+          Text(verbatim: price).fixedSize()
+        }
+        VStack { Text(item.offerTitle); Text(verbatim: price) }
+      }
+      .font(.headline).padding(.horizontal, 16).padding(.vertical, 12)
+      .frame(maxWidth: .infinity, minHeight: isTip ? 48 : 54)
+      .foregroundStyle(isTip ? tint : .white)
+      .background {
+        let shape = RoundedRectangle(cornerRadius: 15)
+        if isTip { shape.fill(tint.opacity(0.1)) } else { shape.fill(accent.gradient) }
+      }.contentShape(Rectangle())
+    }.buttonStyle(.plain)
+  }
+}
+
+private extension ShopItem {
+  var offerTitle: LocalizedStringKey {
+    switch self {
+    case .pro: "Unlock multiple accounts"
+    case .small: "Small tip"
+    case .medium: "Medium tip"
+    case .large: "Large tip"
+    }
+  }
+}
+
+private struct AccountDemo: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.workspaceTint) private var tint
+  @Namespace private var selection
+  @State private var team = false
+  @State private var interacted = false
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Text("Account switch preview").font(.caption.bold()).foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading).accessibilityHidden(true)
+      row(false, "Personal", "person.fill")
+      row(true, "Studio", "building.2.fill")
+    }
+    .padding(14)
+    .background(tint.opacity(0.11).gradient, in: RoundedRectangle(cornerRadius: 20))
+    .accessibilityElement(children: .contain).accessibilityLabel("Account switch preview")
+    .task(id: reduceMotion) {
+      guard !reduceMotion, !interacted else { return }
+      do { try await Task.sleep(for: .milliseconds(1100)) } catch { return }
+      if !interacted { team = true }
+    }
+    .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.85), value: team)
+  }
+
+  private func row(_ isTeam: Bool, _ title: LocalizedStringKey, _ icon: String) -> some View {
+    Button {
+      interacted = true
+      team = isTeam
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: icon).foregroundStyle(isTeam ? Color.teal : tint)
+          .frame(width: 34, height: 34)
+          .background((isTeam ? Color.teal : tint).opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        Text(title).font(.headline)
+        Spacer()
+        if isTeam == team {
+          Image(systemName: "checkmark.circle.fill").foregroundStyle(tint)
+            .matchedGeometryEffect(id: "check", in: selection)
+        }
+      }.padding(12)
+        .background(.background, in: RoundedRectangle(cornerRadius: 14))
+        .overlay {
+          if isTeam == team {
+            RoundedRectangle(cornerRadius: 14).strokeBorder(tint, lineWidth: 2)
+              .matchedGeometryEffect(id: "outline", in: selection)
+          }
+        }
+        .contentShape(Rectangle())
+    }.buttonStyle(.plain).accessibilityLabel(Text(title))
+      .accessibilityAddTraits(isTeam == team ? .isSelected : [])
+  }
+}
+
+struct LegalLinks: View {
+  var horizontal = false
+  var centered = false
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    let language = LocaleConstants.match(locale.identifier)?.identifier ?? "en"
+    let root = URL(string: "https://connectui.gewill.org/")!.appendingPathComponent(language)
+    let layout = horizontal ? AnyLayout(HStackLayout(spacing: 16))
+                            : AnyLayout(VStackLayout(alignment: centered ? .center : .leading, spacing: 0))
+    layout {
+      Link("Privacy Policy", destination: root.appendingPathComponent("privacy")).frame(minHeight: 44)
+      Link("Terms of Use", destination: root.appendingPathComponent("terms")).frame(minHeight: 44)
+    }.font(horizontal || centered ? .footnote : .callout)
   }
 }

@@ -2,7 +2,7 @@ import Foundation
 import StoreKit
 import SwiftUI
 
-enum ShopItem: String, CaseIterable, Identifiable {
+enum ShopItem: String, CaseIterable, Identifiable, Codable {
   case pro = "org.gewill.ConnectUI.pro.lifetime"
   case small = "org.gewill.ConnectUI.tip.small"
   case medium = "org.gewill.ConnectUI.tip.medium"
@@ -11,24 +11,51 @@ enum ShopItem: String, CaseIterable, Identifiable {
   var type: Product.ProductType { self == .pro ? .nonConsumable : .consumable }
 }
 
-// Delivery precedes finish(). Retain revocations so replay cannot count a refund.
+// This is a display cache, never a source of entitlements or consumable fulfillment.
+// Build 53 wrote only paid and revoked. Keep unmatched IDs until StoreKit can classify them.
 struct TipLedger: Codable, Equatable {
+  struct Entry {
+    let id: UInt64
+    let item: ShopItem
+    let refunded: Bool
+
+    init(_ id: UInt64, _ item: ShopItem, refunded: Bool = false) {
+      self.id = id
+      self.item = item
+      self.refunded = refunded
+    }
+
+    init?(_ transaction: StoreKit.Transaction) {
+      guard transaction.productType == .consumable,
+            let item = ShopItem(rawValue: transaction.productID), item != .pro else { return nil }
+      self.init(transaction.id, item, refunded: transaction.revocationDate != nil)
+    }
+  }
+
   private var paid = Set<UInt64>()
   private var revoked = Set<UInt64>()
+  private var tiers: [UInt64: ShopItem]?
   var count: Int { paid.count }
+  var unclassified: Int { paid.filter { tiers?[$0] == nil }.count }
+  func count(for item: ShopItem) -> Int { paid.filter { tiers?[$0] == item }.count }
 
   static func read(_ url: URL) throws -> Self {
     do { return try JSONDecoder().decode(Self.self, from: Data(contentsOf: url)) }
     catch CocoaError.fileReadNoSuchFile { return Self() }
   }
 
-  mutating func apply(_ id: UInt64, refunded: Bool, at url: URL) throws {
+  mutating func apply(_ entries: [Entry], at url: URL) throws {
     var next = self
-    if refunded {
-      next.revoked.insert(id)
-      next.paid.remove(id)
-    } else if !next.revoked.contains(id) {
-      next.paid.insert(id)
+    for entry in entries where entry.item != .pro {
+      if entry.refunded {
+        next.revoked.insert(entry.id)
+        next.paid.remove(entry.id)
+        next.tiers?.removeValue(forKey: entry.id)
+      } else if !next.revoked.contains(entry.id) {
+        next.paid.insert(entry.id)
+        if next.tiers == nil { next.tiers = [:] }
+        next.tiers?[entry.id] = entry.item
+      }
     }
     guard self != next else { return }
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -40,7 +67,12 @@ struct TipLedger: Codable, Equatable {
 @MainActor final class Purchases: ObservableObject {
   static let shared = Purchases()
   @Published private(set) var pro = false
-  @Published private(set) var tips: Int?
+  @Published private(set) var ledger: TipLedger?
+  var tips: Int? { ledger?.count }
+  @Published private(set) var checkingTips = false
+  var waitingForTips: Bool { checkingTips && tips == 0 }
+  private var historyTask: Task<Bool, Never>?
+  private var historyGeneration = 0
   @Published private(set) var products: [ShopItem: Product] = [:]
   @Published private(set) var busy = false
   @Published private(set) var loading = false
@@ -52,7 +84,7 @@ struct TipLedger: Codable, Equatable {
 
   init(file: URL = URL.applicationSupportDirectory.appending(path: "Purchases/tips.json")) {
     self.file = file
-    tips = try? TipLedger.read(file).count
+    ledger = try? TipLedger.read(file)
   }
 
   deinit { listener?.cancel() }
@@ -70,6 +102,46 @@ struct TipLedger: Codable, Equatable {
     for await result in StoreKit.Transaction.unfinished {
       _ = await deliver(result)
     }
+    _ = await refreshTips()
+  }
+
+  // Never finish transactions from history. Only the live/unfinished channel delivers.
+  @discardableResult func refreshTips(force: Bool = false) async -> Bool {
+    if !force, let historyTask { return await historyTask.value }
+    checkingTips = true
+    historyGeneration += 1
+    let generation = historyGeneration
+    let task = Task {
+      var entries: [TipLedger.Entry] = []
+      var verified = true
+      for await result in StoreKit.Transaction.all {
+        switch result {
+        case .verified(let transaction):
+          if let entry = TipLedger.Entry(transaction) { entries.append(entry) }
+        case .unverified(let transaction, _):
+          if TipLedger.Entry(transaction) != nil { verified = false }
+        }
+      }
+      do {
+        // Merge after suspension so purchases and refunds received mid-scan survive.
+        try record(entries)
+        return verified
+      } catch { return false }
+    }
+    historyTask = task
+    defer {
+      if generation == historyGeneration {
+        historyTask = nil
+        checkingTips = false
+      }
+    }
+    return await task.value
+  }
+
+  private func record(_ entries: [TipLedger.Entry]) throws {
+    var next = try TipLedger.read(file)
+    try next.apply(entries, at: file)
+    if next != ledger { ledger = next }
   }
 
   func refresh() async {
@@ -107,9 +179,8 @@ struct TipLedger: Codable, Equatable {
       pro = !refunded
     } else {
       do {
-        var ledger = try TipLedger.read(file)
-        try ledger.apply(transaction.id, refunded: refunded, at: file)
-        tips = ledger.count
+        guard let entry = TipLedger.Entry(transaction) else { return false }
+        try record([entry])
       } catch {
         message = "Tip not saved. Reopen the app to retry without paying again."
         return false
@@ -141,15 +212,21 @@ struct TipLedger: Codable, Equatable {
     } catch { message = "Purchase failed. Try again." }
   }
 
-  func restore() async {
+  func restore(tipHistory: Bool = false) async {
     guard !busy else { return }
     busy = true
     message = nil
     defer { busy = false }
     do {
       try await AppStore.sync()
-      await refresh()
-      if !pro { message = "No Pro purchase found." }
+      if tipHistory {
+        // A scan started before sync may have an older snapshot.
+        await refresh()
+        message = await refreshTips(force: true) ? "Tip history checked." : "Restore failed. Try again."
+      } else {
+        await refresh()
+        message = pro ? "Pro restored." : "No Pro purchase found."
+      }
     } catch { message = "Restore failed. Try again." }
   }
 

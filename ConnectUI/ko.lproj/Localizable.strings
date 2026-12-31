@@ -274,13 +274,10 @@
 /* StoreKit */
 "Tips" = "후원";
 "Tips are optional and unlock no features. You can tip more than once." = "후원은 선택 사항으로 여러 번 할 수 있으며 추가 기능은 없습니다.";
-"Tips on this device" = "이 기기의 후원 횟수";
 "Tip count unavailable." = "후원 횟수를 불러올 수 없습니다.";
-"This count stays on this device and may reset if you delete the app." = "횟수는 이 기기에만 저장되며 앱을 삭제하면 초기화될 수 있습니다.";
 "Save and switch between multiple App Store Connect accounts." = "여러 App Store Connect 계정을 저장하고 전환하세요.";
 "All other features are free with one account." = "계정 하나로 나머지 모든 기능을 무료로 이용할 수 있습니다.";
 "Pro unlocked" = "Pro 활성화됨";
-"One-time purchase" = "일회성 구매";
 "Restore purchases" = "구매 복원";
 "Store unavailable." = "상품을 불러올 수 없습니다.";
 "Purchase could not be verified." = "구매를 확인할 수 없습니다.";
@@ -290,3 +287,26 @@
 "Purchase failed. Try again." = "구매에 실패했습니다. 다시 시도하세요.";
 "No Pro purchase found." = "Pro 구매 내역이 없습니다.";
 "Restore failed. Try again." = "복원에 실패했습니다. 다시 시도하세요.";
+"Total tips" = "총 후원 횟수";
+"Small tip" = "작은 후원";
+"Medium tip" = "일반 후원";
+"Large tip" = "큰 후원";
+"Unclassified" = "미분류";
+"Includes saved tips and verified App Store history. Refunds are excluded." = "저장된 후원과 App Store에서 확인한 내역을 합산하며 환불 건은 제외합니다.";
+"Restore tip history" = "후원 내역 복원";
+"Tip history checked." = "후원 내역을 확인했습니다.";
+"Pro restored." = "Pro 구매를 복원했습니다.";
+"Privacy Policy" = "개인정보 처리방침";
+"Terms of Use" = "이용약관";
+"One-time purchase. No automatic renewal." = "일회성 구매이며 자동으로 갱신되지 않습니다.";
+"Each tip is a one-time payment. No automatic renewal." = "후원은 매번 한 번만 결제되며 자동 갱신되지 않습니다.";
+"Checking tip history…" = "후원 내역 확인 중…";
+
+"Switch accounts with ease" = "손쉬운 계정 전환";
+"Switch without importing your key again." = "전환할 때 키를 다시 가져올 필요가 없습니다.";
+"Reports and reviews are cached separately for each account." = "보고서와 리뷰는 계정별로 따로 캐시됩니다.";
+"Support ConnectUI" = "ConnectUI 응원하기";
+"Unlock multiple accounts" = "다중 계정 잠금 해제";
+"Personal" = "개인 개발자";
+"Studio" = "스튜디오";
+"Account switch preview" = "계정 전환 예시";

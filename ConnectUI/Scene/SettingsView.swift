@@ -132,7 +132,7 @@ struct SettingsView: View {
       }.sheet(isPresented: $showPro) { ShopView(isTip: false) }
       Divider()
       Button { showTips = true } label: {
-        row("Tips", "heart", detail: shop.tips.map { Text(verbatim: $0.formatted()) })
+        row("Tips", "heart", detail: shop.waitingForTips ? Text("Checking tip history…") : shop.tips.map { Text(verbatim: $0.formatted()) })
       }.sheet(isPresented: $showTips) { ShopView(isTip: true) }
       Divider()
       ManualButton(chapter: .manual, expanded: true)
@@ -172,6 +172,8 @@ struct SettingsView: View {
       Link(destination: URL(string: "?action=write-review", relativeTo: storeURL)!.absoluteURL) {
         row("Review on App Store", "star", accessory: "arrow.up.right")
       }
+      Divider()
+      LegalLinks()
       Divider()
       ShareLink(item: storeURL) {
         row("Share App to friends", "square.and.arrow.up", accessory: nil)

@@ -274,13 +274,10 @@
 /* StoreKit */
 "Tips" = "チップ";
 "Tips are optional and unlock no features. You can tip more than once." = "チップは任意です。何度でも贈れますが、機能は追加されません。";
-"Tips on this device" = "この端末でのチップ回数";
 "Tip count unavailable." = "回数を読み込めません。";
-"This count stays on this device and may reset if you delete the app." = "回数はこの端末に保存され、アプリの削除でリセットされる場合があります。";
 "Save and switch between multiple App Store Connect accounts." = "複数の App Store Connect アカウントを保存して切り替えられます。";
 "All other features are free with one account." = "1つのアカウントで他の全機能を無料で使えます。";
 "Pro unlocked" = "Pro 購入済み";
-"One-time purchase" = "買い切り";
 "Restore purchases" = "購入を復元";
 "Store unavailable." = "商品を取得できません。";
 "Purchase could not be verified." = "購入を確認できません。";
@@ -290,3 +287,26 @@
 "Purchase failed. Try again." = "購入できませんでした。再試行してください。";
 "No Pro purchase found." = "Pro の購入履歴がありません。";
 "Restore failed. Try again." = "復元できませんでした。再試行してください。";
+"Total tips" = "チップの合計回数";
+"Small tip" = "少額のチップ";
+"Medium tip" = "通常のチップ";
+"Large tip" = "多めのチップ";
+"Unclassified" = "未分類";
+"Includes saved tips and verified App Store history. Refunds are excluded." = "端末と App Store の確認済み履歴を集計します。返金分は除きます。";
+"Restore tip history" = "チップ履歴を復元";
+"Tip history checked." = "チップ履歴を確認しました。";
+"Pro restored." = "Pro を復元しました。";
+"Privacy Policy" = "プライバシーポリシー";
+"Terms of Use" = "利用規約";
+"One-time purchase. No automatic renewal." = "買い切りで、自動更新はありません。";
+"Each tip is a one-time payment. No automatic renewal." = "チップは毎回単発の支払いです。自動更新はありません。";
+"Checking tip history…" = "チップ履歴を確認中…";
+
+"Switch accounts with ease" = "アカウントを簡単に切り替え";
+"Switch without importing your key again." = "切り替え時にキーを再読み込みする必要はありません。";
+"Reports and reviews are cached separately for each account." = "レポートとレビューはアカウントごとにキャッシュされます。";
+"Support ConnectUI" = "ConnectUI を応援";
+"Unlock multiple accounts" = "複数アカウントを有効にする";
+"Personal" = "個人開発者";
+"Studio" = "スタジオ";
+"Account switch preview" = "アカウント切り替えの例";
