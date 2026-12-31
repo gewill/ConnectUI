@@ -399,9 +399,14 @@ struct NativeWorkspace: View {
         .foregroundStyle(page == item ? workspaceTint : Color.secondary)
         .background {
           if page == item {
-            RoundedRectangle(cornerRadius: WorkspaceRadius.control)
+            let highlight = RoundedRectangle(cornerRadius: WorkspaceRadius.control)
               .fill(workspaceTint.opacity(0.12))
-              .matchedGeometryEffect(id: "page", in: navigationSelection)
+            // A nil animation alone still lets the matched highlight slide.
+            if reduceMotion {
+              highlight.transition(.identity)
+            } else {
+              highlight.matchedGeometryEffect(id: "page", in: navigationSelection)
+            }
           }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: page)
