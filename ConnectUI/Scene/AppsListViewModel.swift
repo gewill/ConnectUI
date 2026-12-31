@@ -1,3 +1,4 @@
+import Combine
 import ConnectivityCore
 import AppStoreConnect_Swift_SDK
 import RealmSwift
@@ -213,27 +214,47 @@ final class CatalogFreshness {
     versionDetails = versions
   }
 
-  // Permission changes can reach the app before the first usable network route.
-  // A failed directory read is recoverable even when Realm still has rows.
   private let reconnect = ReadRecovery<String>()
+  private var waitingForAvailability: UUID?
 
   func updateRecovery(available: Bool, sales: ReportViewModel) {
-    if let id = recoveryID {
-      reconnect.enqueue(accountID, ticket: id, eligible: { [weak self] in
-        self?.sessionID == store.sessionID && self?.recoveryID == id
-      }) { [weak self, weak sales] in
-        guard let self, let provider, let sales else { return true }
-        await self.recoverDirectory(id, using: .live(provider), prioritizeSummary: sales.prioritizeSummary)
-        return self.recoveryID != id
-      }
-    } else {
-      reconnect.cancel(accountID)
+    guard available else {
+      waitingForAvailability = recoveryID
+      reconnect.setAvailable(false)
+      return
     }
-    reconnect.setAvailable(available)
+    guard let id = recoveryID else {
+      waitingForAvailability = nil
+      reconnect.cancel(accountID)
+      return
+    }
+    reconnect.enqueue(accountID, ticket: id, eligible: { [weak self] in
+      self?.sessionID == store.sessionID && self?.recoveryID == id
+    }) { [weak self, weak sales] in
+      guard let self, let provider, let sales else { return true }
+      // A cancelled SDK request may still be unwinding after a quick path flap.
+      // Wait for it to release the loader instead of dropping this wake-up.
+      if self.isLoading {
+        for await busy in self.$isLoading.values where !busy { break }
+      }
+      guard !Task.isCancelled, self.sessionID == store.sessionID, self.recoveryID == id else { return true }
+      let resumed = self.waitingForAvailability == id
+      self.waitingForAvailability = nil
+      await self.recoverDirectory(id, using: .live(provider), delays: Self.recoveryDelays(resumed: resumed),
+                                  prioritizeSummary: sales.prioritizeSummary)
+      return self.recoveryID != id
+    }
+    reconnect.setAvailable(true)
+  }
+
+  // A foreground/path transition already supplied a readiness signal. If the
+  // path never went down (DNS, permissions), retain the initial backoff.
+  static func recoveryDelays(resumed: Bool) -> [UInt64] {
+    [resumed ? 0 : 500_000_000, 1_500_000_000, 4_000_000_000]
   }
 
   func recoverDirectory(_ id: UUID, using catalog: AppCatalog,
-                        delays: [UInt64] = [500_000_000, 1_500_000_000, 4_000_000_000],
+                        delays: [UInt64],
                         prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
     let policy = ReadRetryPolicy(delaysNanoseconds: delays)
     let exhausted = await recovery.recover(ticket: id, policy: policy, eligible: {

@@ -303,12 +303,16 @@ private struct DirectoryRecovery: View {
   @ObservedObject private var network = SalesEnvironment.shared
   let sales: ReportViewModel
 
+  private struct Input: Equatable {
+    let available: Bool
+    let ticket: UUID?
+  }
+
   var body: some View {
-    let available = phase == .active && network.online
+    let input = Input(available: phase == .active && network.online, ticket: catalog.recoveryID)
     Color.clear
-      .onAppear { catalog.updateRecovery(available: available, sales: sales) }
-      .onChange(of: available) { catalog.updateRecovery(available: $0, sales: sales) }
-      .onChange(of: catalog.recoveryID) { _ in catalog.updateRecovery(available: available, sales: sales) }
+      .onAppear { catalog.updateRecovery(available: input.available, sales: sales) }
+      .onChange(of: input) { catalog.updateRecovery(available: $0.available, sales: sales) }
       .onDisappear { catalog.updateRecovery(available: false, sales: sales) }
   }
 }

@@ -67,6 +67,10 @@ struct CatalogChecks {
 
   @MainActor
   static func checkDirectoryRecovery() async throws {
+    let resumed = AppsListViewModel.recoveryDelays(resumed: true)
+    let transient = AppsListViewModel.recoveryDelays(resumed: false)
+    precondition(resumed == [0, 1_500_000_000, 4_000_000_000])
+    precondition(transient == [500_000_000, 1_500_000_000, 4_000_000_000])
     let realm = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString, objectTypes: [AppModel.self]))
     let vm = AppsListViewModel(realm: realm, accountID: "permission", freshness: CatalogFreshness())
     let app = CatalogApp(type: .apps, id: "100", attributes: .init(name: "Demo"))
@@ -93,7 +97,7 @@ struct CatalogChecks {
     guard let warm = vm.recoveryID else { preconditionFailure("Missing cached directory retry") }
     precondition(vm.appModels.count == 1 && vm.loadError != nil)
     error = nil
-    await vm.recoverDirectory(warm, using: source, delays: [0])
+    await vm.recoverDirectory(warm, using: source, delays: resumed)
     precondition(calls == 7 && vm.recoveryID == nil && vm.appModels.count == 1 && vm.loadError == nil)
 
     let empty = AppsListViewModel(realm: realm, accountID: "other", freshness: CatalogFreshness())
