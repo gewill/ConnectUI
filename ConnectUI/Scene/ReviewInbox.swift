@@ -276,7 +276,19 @@ struct InboxView: View {
   @State private var appID = ""
   @State private var filter = ReviewFilter()
   @State private var detail: InboxItem?
+  @Environment(\.dynamicTypeSize) private var type
+  @State private var pendingApp: String?
+  @FocusState private var searching: Bool
+  @Environment(\.workspaceShort) private var short
   @EnvironmentObject private var path: PathManager
+
+  private var compactSearch: Bool {
+    #if os(iOS)
+    short && searching
+    #else
+    false
+    #endif
+  }
 
   private var matches: [InboxItem] {
     let candidates = appID.isEmpty ? inbox.items : inbox.items.filter { $0.appID == appID }
@@ -288,33 +300,32 @@ struct InboxView: View {
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 14) {
-        #if os(macOS)
         if !showsPageTitle { Text("Customer Reviews").font(.title.bold()) }
-        #endif
-        HStack {
-          Picker("Apps", selection: $appID) {
-            Text("All apps").tag("")
-            ForEach(catalog.appModels, id: \.appId) { app in
-              Text(verbatim: app.name).tag(app.appId)
-            }
-          }.labelsHidden().pickerStyle(.menu)
-          Spacer()
-          Button { Task { await inbox.load(catalog.inboxApps, force: true) } } label: {
-            Label("Refresh all", systemImage: "arrow.clockwise").fixedSize(horizontal: false, vertical: true)
-          }.disabled(inbox.loading || catalog.appModels.isEmpty)
+        if !compactSearch {
+          HStack {
+            Picker("Apps", selection: $appID) {
+              Text("All apps").tag("")
+              ForEach(catalog.appModels, id: \.appId) { app in
+                Text(verbatim: app.name).tag(app.appId)
+              }
+            }.labelsHidden().pickerStyle(.menu)
+            Spacer()
+            Button { Task { await inbox.load(catalog.inboxApps, force: true) } } label: {
+              Label("Refresh all", systemImage: "arrow.clockwise")
+                .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).contentShape(Rectangle())
+            }.disabled(inbox.loading || catalog.appModels.isEmpty)
+          }
+          ReviewUpdateTime(inbox: inbox, appID: appID)
         }
-        ReviewUpdateTime(inbox: inbox, appID: appID)
         if active {
-          TextField("Search loaded reviews", text: $filter.search).textFieldStyle(.roundedBorder)
+          WorkspaceSearch(title: "Search loaded reviews", text: $filter.search, focus: $searching)
         }
-        Picker("Reply status", selection: $filter.replies) {
-          Text("All").tag(ReviewFilter.Replies.all)
-          Text("Replied").tag(ReviewFilter.Replies.published)
-          Text("Unreplied").tag(ReviewFilter.Replies.unanswered)
-        }.pickerStyle(.segmented).labelsHidden()
-        Text("Up to 200 latest reviews per app. Open an app for full history.")
-          .font(.caption).foregroundStyle(.secondary)
-        if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
+        if !compactSearch {
+          ReplyPicker(selection: $filter.replies)
+          Text("Up to 200 latest reviews per app. Open an app for full history.")
+            .font(.caption).foregroundStyle(.secondary)
+          if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
+        }
         if inbox.loading { ProgressView() }
         if let error = inbox.failure {
           RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps, reviewing: true) } }
@@ -324,26 +335,40 @@ struct InboxView: View {
           Text("No matching reviews").foregroundStyle(.secondary)
         }
         ForEach(matches) { item in
-          Button { detail = item } label: {
+          Button { searching = false; detail = item } label: {
             InboxRow(item: item, image: catalog.appIcons[item.appID]).proCard()
-          }.buttonStyle(.plain)
+          }.buttonStyle(WorkspacePress())
         }
       }.padding(16).frame(maxWidth: 820).frame(maxWidth: .infinity)
     }
     .onChange(of: inbox.items.isEmpty) { if $0 { detail = nil } }
-    .sheet(item: $detail) { item in
+    .scrollDismissesKeyboard(.interactively)
+    .onChange(of: active) { if !$0 { searching = false } }
+    .sheet(item: $detail, onDismiss: {
+      guard let id = pendingApp else { return }
+      pendingApp = nil
+      if active { path.path.append(PathManager.Target.app(id)) }
+    }) { item in
       VStack {
         HStack {
           Text(verbatim: item.name).font(.headline)
           Spacer()
-          Button("Done") { detail = nil }
+          Button { detail = nil } label: {
+            Text("Done").fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+          }
         }
         ScrollView { ReviewCard(review: item.review).padding(.vertical) }
-        Button("App details") {
+        Button {
+          pendingApp = item.appID
           detail = nil
-          path.path.append(PathManager.Target.app(item.appID))
+        } label: {
+          Text("App details").frame(maxWidth: .infinity, minHeight: 32)
         }.buttonStyle(.borderedProminent)
       }.padding(22)
+      #if os(iOS)
+      .presentationDetents(type >= .xxLarge ? [.large] : [.medium, .large])
+      .presentationDragIndicator(.visible)
+      #endif
       #if os(macOS)
       .workspaceScale()
       .frame(width: 460, height: 420)

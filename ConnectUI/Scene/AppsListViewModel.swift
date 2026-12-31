@@ -154,6 +154,7 @@ final class CatalogFreshness {
 
 @MainActor final class AppsListViewModel: ObservableObject {
   @Published var searchText = ""
+  @Published var selectedAppID: String?
   @Published private(set) var appIcons: [String: PlatformImage] = [:]
   @Published private(set) var versionDetails: [String: PlatformVersions] = [:]
   @Published private(set) var isLoading = false

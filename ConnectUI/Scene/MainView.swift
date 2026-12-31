@@ -12,7 +12,7 @@ struct MainView: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.scenePhase) private var phase
   let realm: Realm
-  @EnvironmentObject var pathManager: PathManager
+  @StateObject private var pathManager = PathManager()
   @EnvironmentObject var store: Store
 
   @AppStorage(WorkspaceAccent.preferenceKey) private var accent = WorkspaceAccent.indigo
@@ -30,6 +30,7 @@ struct MainView: View {
           destinationView(for: target).workspaceScale()
         }
     }
+    .environmentObject(pathManager)
     .task(id: phase) {
       if phase == .active { await Purchases.shared.start() }
     }
@@ -103,7 +104,6 @@ private struct WorkspaceScaleModifier: ViewModifier {
   if let realm = RealmProvider.preview {
     MainView(realm: realm)
       .environmentObject(Store.shared)
-      .environmentObject(PathManager())
   }
 }
 #endif

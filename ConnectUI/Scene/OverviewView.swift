@@ -13,25 +13,27 @@ struct OverviewView: View {
   var body: some View {
     GeometryReader { geo in
       let wide = geo.size.width >= 640 && type < .xxLarge
+      let secondaryWidth = min(400, max(250, geo.size.width * 0.34))
       let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 14))
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
           #if os(iOS)
           NetworkHelp(catalog: catalog)
           #endif
-          if wide && !showsPageTitle {
+          if !showsPageTitle && wide {
             HStack {
               Text("Overview").font(.largeTitle.bold())
               Spacer()
               period.fixedSize()
             }
           } else {
+            if !showsPageTitle { Text("Overview").font(.title.bold()) }
             period
           }
           layout {
             Button { units = false; page = .sales } label: { SalesTrend(model: sales) }
-              .buttonStyle(.plain)
-            metrics(wide: wide).frame(width: wide ? geo.size.width * 0.34 : nil)
+              .buttonStyle(WorkspacePress())
+            metrics(wide: wide).frame(width: wide ? secondaryWidth : nil)
           }
           if !sales.coverage.affected.isEmpty && !sales.isLoadingPage {
             Button { page = .sales } label: {
@@ -40,7 +42,7 @@ struct OverviewView: View {
           }
           layout {
             OverviewApps(catalog: catalog, page: $page)
-            OverviewReviews(catalog: catalog, inbox: inbox, page: $page).frame(width: wide ? geo.size.width * 0.34 : nil)
+            OverviewReviews(catalog: catalog, inbox: inbox, page: $page).frame(width: wide ? secondaryWidth : nil)
           }
         }.padding(16).frame(maxWidth: 1240).frame(maxWidth: .infinity)
       }
@@ -54,9 +56,7 @@ struct OverviewView: View {
   }
 
   private var period: some View {
-    Picker("Range", selection: sales.rangeSelection) {
-      ForEach(ReportRange.allCases) { range in Text(range.rawValue.localizedStringKey).tag(range) }
-    }.labelsHidden().pickerStyle(.segmented)
+    ReportPeriod(selection: sales.rangeSelection)
   }
 
   private func metrics(wide: Bool) -> some View {
@@ -78,7 +78,7 @@ struct OverviewView: View {
       Button { page = .reviews } label: {
         RatingCard(catalog: catalog, inbox: inbox, wide: wide)
       }
-    }.buttonStyle(.plain)
+    }.buttonStyle(WorkspacePress())
   }
 }
 
@@ -115,9 +115,11 @@ private struct OverviewApps: View {
         Text("Apps").font(.title2.bold())
         if catalog.isLoading && !catalog.appModels.isEmpty { ProgressView().controlSize(.small) }
         Spacer()
-        Button("View all") { page = .apps }.buttonStyle(.plain).foregroundStyle(.tint)
+        Button { page = .apps } label: { Text("View all").frame(minHeight: 44) }.buttonStyle(WorkspacePress()).foregroundStyle(.tint)
       }
-      if let error = catalog.loadError, !catalog.showsNetworkHelp {
+      if catalog.needsAccount {
+        AccountPrompt()
+      } else if let error = catalog.loadError, !catalog.showsNetworkHelp {
         RetryNotice(message: error) {
           Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
         }
@@ -140,9 +142,9 @@ private struct OverviewApps: View {
               }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
           }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(WorkspacePress())
       }
     }.proCard()
   }
@@ -159,7 +161,7 @@ private struct OverviewReviews: View {
       HStack {
         Text("Latest reviews").font(.headline)
         Spacer()
-        Button("View all") { page = .reviews }.buttonStyle(.plain).foregroundStyle(.tint)
+        Button { page = .reviews } label: { Text("View all").frame(minHeight: 44) }.buttonStyle(WorkspacePress()).foregroundStyle(.tint)
       }
       ReviewUpdateTime(inbox: inbox)
       if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
@@ -170,7 +172,7 @@ private struct OverviewReviews: View {
         Divider()
         Button { path.path.append(PathManager.Target.reviews(item.appID)) } label: {
           InboxRow(item: item, image: catalog.appIcons[item.appID])
-        }.buttonStyle(.plain)
+        }.buttonStyle(WorkspacePress())
       }
     }.proCard()
   }

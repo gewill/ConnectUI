@@ -127,7 +127,7 @@ struct ShopView: View {
       Task { await shop.restore(tipHistory: isTip) }
     } label: {
       Text(isTip ? LocalizedStringKey("Restore tip history") : "Restore purchases")
-        .bold().frame(minHeight: 44)
+        .bold().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }.buttonStyle(.plain).foregroundStyle(tint)
   }
 
@@ -228,8 +228,15 @@ struct LegalLinks: View {
     let layout = horizontal ? AnyLayout(HStackLayout(spacing: 16))
                             : AnyLayout(VStackLayout(alignment: centered ? .center : .leading, spacing: 0))
     layout {
-      Link("Privacy Policy", destination: root.appendingPathComponent("privacy")).frame(minHeight: 44)
-      Link("Terms of Use", destination: root.appendingPathComponent("terms")).frame(minHeight: 44)
+      Link(destination: root.appendingPathComponent("privacy")) { linkLabel("Privacy Policy") }
+      Link(destination: root.appendingPathComponent("terms")) { linkLabel("Terms of Use") }
     }.font(horizontal || centered ? .footnote : .callout)
+  }
+
+  private func linkLabel(_ title: LocalizedStringKey) -> some View {
+    Text(title)
+      .frame(minWidth: 44, maxWidth: horizontal || centered ? nil : .infinity, minHeight: 44,
+             alignment: horizontal || centered ? .center : .leading)
+      .contentShape(Rectangle())
   }
 }

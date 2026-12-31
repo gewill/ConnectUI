@@ -18,7 +18,6 @@ struct ConnectUIApp: App {
   @ObservedObject private var language = AppLanguage.shared
   @State private var database = Result { try RealmProvider.open() }
   let store = Store.shared
-  @StateObject var pathManager = PathManager()
 #if os(macOS)
   @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 #endif
@@ -39,7 +38,6 @@ struct ConnectUIApp: App {
             .frame(minWidth: 650, minHeight: 460)
             #endif
             .environmentObject(store)
-            .environmentObject(pathManager)
             .environment(\.realmConfiguration, realm.configuration)
         case .failure:
           DatabaseFailureView { database = Result { try RealmProvider.open() } }

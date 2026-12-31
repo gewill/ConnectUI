@@ -51,12 +51,12 @@ struct CacheView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         if store.connectKeyModel.hasAccount {
-          Text(verbatim: accountLabel)
+          Text(verbatim: accountLabel).font(.subheadline).foregroundStyle(.secondary).privacySensitive()
         } else {
           Text("Connect your API key to see your apps")
         }
         if let message { Text(message).font(.callout) }
-        if store.clearing { ProgressView() }
+        if store.clearing { ProgressView().frame(maxWidth: .infinity) }
         ForEach(AccountCache.allCases) { kind in
           VStack(alignment: .leading, spacing: 10) {
             Text(kind.scope).font(.headline)

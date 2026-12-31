@@ -9,6 +9,8 @@ import SwiftUI
 
 struct SettingsView: View {
   @ObservedObject private var shop = Purchases.shared
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Namespace private var themeSelection
   @State private var showPro = false
   @State private var showTips = false
   @EnvironmentObject private var store: Store
@@ -24,7 +26,7 @@ struct SettingsView: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let wide = geometry.size.width >= 760 && type < .xxLarge
+      let wide = geometry.size.width >= (type >= .xxLarge ? 960 : 760)
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
           if wide {
@@ -34,10 +36,12 @@ struct SettingsView: View {
                 appearanceCard
                 MarbleIconPicker()
               }
+              .frame(maxWidth: .infinity, alignment: .topLeading)
               VStack(spacing: 16) {
                 general
                 about
               }
+              .frame(maxWidth: .infinity, alignment: .topLeading)
             }
           } else {
             general
@@ -100,11 +104,17 @@ struct SettingsView: View {
                 }
               }
               .padding(4)
-              .overlay { if selected { Circle().strokeBorder(tint, lineWidth: 2) } }
+              .overlay {
+                if selected {
+                  Circle().strokeBorder(tint, lineWidth: 2)
+                    .matchedGeometryEffect(id: "accent", in: themeSelection)
+                }
+              }
+              .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: accent)
               .frame(maxWidth: .infinity, minHeight: 44)
               .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(WorkspacePress())
           .accessibilityLabel(Text(option.title))
           .accessibilityAddTraits(selected ? .isSelected : [])
         }
@@ -148,7 +158,7 @@ struct SettingsView: View {
       NavigationLink(value: PathManager.Target.cacheView) {
         row("Caches", "internaldrive.fill")
       }
-    }.buttonStyle(.plain).proCard()
+    }.buttonStyle(WorkspacePress()).proCard()
   }
 
   private var about: some View {
@@ -182,16 +192,29 @@ struct SettingsView: View {
       NavigationLink(value: PathManager.Target.licenses) {
         row("Open Source", "chevron.left.forwardslash.chevron.right")
       }
-    }.buttonStyle(.plain).proCard()
+    }.buttonStyle(WorkspacePress()).proCard()
   }
 
   private func row(_ title: LocalizedStringKey, _ symbol: String,
-                   detail: Text? = nil, accessory: String? = "chevron.right") -> some View {
+                   detail: Text? = nil, accessory: String? = "chevron.forward") -> some View {
     HStack(spacing: 10) {
       Image(systemName: symbol).foregroundStyle(tint).frame(width: 24).accessibilityHidden(true)
-      Text(title).multilineTextAlignment(.leading)
-      Spacer(minLength: 0)
-      if let detail { detail.foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+      if let detail {
+        ViewThatFits(in: .horizontal) {
+          HStack {
+            Text(title).fixedSize()
+            Spacer(minLength: 6)
+            detail.foregroundStyle(.secondary).fixedSize()
+          }
+          VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+            detail.font(.subheadline).foregroundStyle(.secondary)
+          }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+        }
+      } else {
+        Text(title).multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
+      }
       if let accessory {
         Image(systemName: accessory).font(.caption.bold()).foregroundStyle(.tertiary).accessibilityHidden(true)
       }
@@ -349,7 +372,7 @@ private struct MarbleIconPicker: View {
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(WorkspacePress())
       .accessibilityAddTraits(selected ? .isSelected : [])
     }
   }

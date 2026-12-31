@@ -13,7 +13,7 @@ struct CustomerReviewsView: View {
         controls
         if let failure = feed.failure {
           RetryNotice(message: failure) { Task { await feed.load(next: feed.retryNext) } }
-            .disabled(feed.throttled)
+            .disabled(feed.loading || feed.throttled)
           if let timestamp = feed.refreshed, !feed.retryNext {
             Text("Refresh failed. Showing cached data from \(timestamp.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(locale))).")
               .font(.footnote).foregroundStyle(.secondary)
@@ -22,8 +22,9 @@ struct CustomerReviewsView: View {
         if !feed.entries.isEmpty {
           ReviewResults(entries: filter.apply(to: feed.entries), loaded: feed.entries.count)
           if feed.hasMore && !feed.loading && feed.failure == nil {
-            Button("Load more reviews") { Task { await feed.load(next: true) } }
-              .frame(maxWidth: .infinity)
+            Button { Task { await feed.load(next: true) } } label: {
+              Text("Load more reviews").frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            }
           }
         } else if feed.loaded && feed.failure == nil && !feed.loading {
           Label("No customer reviews yet.", systemImage: "text.bubble")
@@ -31,7 +32,7 @@ struct CustomerReviewsView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 40)
         }
-        if feed.loading {
+        if feed.loading && feed.retryNext {
           ProgressView().frame(maxWidth: .infinity)
         }
       }
@@ -54,12 +55,8 @@ struct CustomerReviewsView: View {
 
   private var controls: some View {
     VStack(alignment: .leading, spacing: compactSearch ? 4 : 10) {
-      HStack(spacing: 10) {
-        TextField("Search loaded reviews", text: $filter.search)
-          .textFieldStyle(.roundedBorder)
-          .focused(searchFocus)
-          .submitLabel(.done)
-          .onSubmit { searchFocus.wrappedValue = false }
+      HStack(spacing: 2) {
+        WorkspaceSearch(title: "Search loaded reviews", text: $filter.search, focus: searchFocus)
         Menu {
           Picker("Sort by", selection: $filter.order) {
             Text("Newest first").tag(ReviewFilter.Order.newest)
@@ -89,24 +86,17 @@ struct CustomerReviewsView: View {
           Button("Reset filters") { filter = ReviewFilter() }
         } label: {
           Label("Filter and sort", systemImage: "line.3.horizontal.decrease.circle")
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .fixedSize()
-        Button { Task { await feed.load() } } label: {
-          Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
+        WorkspaceRefresh(loading: feed.loading && !feed.retryNext) { Task { await feed.load() } }
+          .disabled(feed.loading || feed.throttled)
+      }
+      if !compactSearch { ReplyPicker(selection: $filter.replies) }
+      if !compactSearch && filter != ReviewFilter() {
+        Button { filter = ReviewFilter() } label: {
+          Text("Reset filters").font(.callout).frame(minHeight: 44).contentShape(Rectangle())
         }
-        .disabled(feed.loading || feed.throttled)
-      }
-      Picker("Reply status", selection: $filter.replies) {
-        Text("All").tag(ReviewFilter.Replies.all)
-        Text("Replied").tag(ReviewFilter.Replies.published)
-        Text("Unreplied").tag(ReviewFilter.Replies.unanswered)
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      if filter != ReviewFilter() {
-        Button("Reset filters") { filter = ReviewFilter() }
-          .font(.callout)
       }
     }
   }
@@ -191,5 +181,16 @@ struct ReviewCard: View {
       }
     }
     .textSelection(.enabled)
+  }
+}
+
+struct ReplyPicker: View {
+  @Binding var selection: ReviewFilter.Replies
+  var body: some View {
+    WorkspacePicker("Reply status", selection: $selection) {
+      Text("All").tag(ReviewFilter.Replies.all)
+      Text("Replied").tag(ReviewFilter.Replies.published)
+      Text("Unreplied").tag(ReviewFilter.Replies.unanswered)
+    }
   }
 }

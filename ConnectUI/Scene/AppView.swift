@@ -8,24 +8,21 @@ struct AppView: View {
   @State private var section: Section = .versions
   @State private var reviewFilter = ReviewFilter()
   @FocusState private var searchingReviews: Bool
-  #if os(iOS)
-  @Environment(\.verticalSizeClass) private var verticalSize
-  #endif
-  private var collapseHeader: Bool {
-    #if os(iOS)
-    section == .reviews && verticalSize == .compact && searchingReviews
-    #else
-    false
-    #endif
-  }
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private let embedded: Bool
+  private let active: Bool
 
-  init(appId: String, cachedApp: AppModel? = nil, embedded: Bool = false, showReviews: Bool = false) {
+  init(appId: String, cachedApp: AppModel? = nil, embedded: Bool = false, active: Bool = true, showReviews: Bool = false) {
     _section = State(initialValue: showReviews ? .reviews : .versions)
     self.embedded = embedded
+    self.active = active
     _viewModel = StateObject(wrappedValue: AppViewModel(appId: appId, cachedApp: cachedApp))
     _reviews = StateObject(wrappedValue: Store.shared.reviewInbox().detail(for: appId))
   }
+
+  #if os(iOS)
+  @Environment(\.verticalSizeClass) private var verticalSize
+  #endif
 
   private var name: String {
     viewModel.app?.attributes?.name ?? viewModel.cachedName ?? viewModel.appId
@@ -33,9 +30,15 @@ struct AppView: View {
 
   var body: some View {
     GeometryReader { proxy in
+      #if os(iOS)
+      let collapseHeader = section == .reviews && searchingReviews && proxy.size.height < 390
+      #else
+      let collapseHeader = false
+      #endif
+      let showIdentity = proxy.size.height > 460 && proxy.size.width >= 340
       VStack(spacing: 0) {
-        VStack(alignment: .leading, spacing: proxy.size.height > 420 ? 18 : 8) {
-          if proxy.size.height > 420 {
+        VStack(alignment: .leading, spacing: showIdentity ? 18 : 8) {
+          if showIdentity {
             HStack(spacing: 14) {
               AppArtwork(name: name, image: viewModel.appIcon, size: embedded ? 64 : 54)
               VStack(alignment: .leading, spacing: 4) {
@@ -58,29 +61,34 @@ struct AppView: View {
           }
         }
         .frame(maxWidth: 720, alignment: .leading)
-        .padding(16)
+        .padding(.horizontal, 16).padding(.vertical, showIdentity ? 16 : 6)
         .frame(height: collapseHeader ? 0 : nil, alignment: .top)
         .clipped()
         .accessibilityHidden(collapseHeader)
         .allowsHitTesting(!collapseHeader)
         Divider()
-        switch section {
-        case .versions:
-          ScrollView {
-            versionContent(showIdentifiers: proxy.size.height <= 420)
-              .frame(maxWidth: 720)
-              .padding(16)
-              .frame(maxWidth: .infinity)
+        ZStack {
+          switch section {
+          case .versions:
+            ScrollView {
+              versionContent(showIdentifiers: !showIdentity)
+                .frame(maxWidth: 720)
+                .padding(16)
+                .frame(maxWidth: .infinity)
+            }
+          case .reviews:
+            CustomerReviewsView(feed: reviews, filter: $reviewFilter, searchFocus: $searchingReviews, compactSearch: collapseHeader)
           }
-        case .reviews:
-          CustomerReviewsView(feed: reviews, filter: $reviewFilter, searchFocus: $searchingReviews, compactSearch: collapseHeader)
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: section)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    .onChange(of: active) { if !$0 { searchingReviews = false } }
     .navigationTitle(embedded ? Text("") : Text("App details"))
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar(!embedded && searchingReviews && verticalSize == .compact ? .hidden : .automatic, for: .navigationBar)
     #endif
     .task {
       // Avoid starting a request for every intermediate search match.
@@ -103,21 +111,13 @@ struct AppView: View {
   private func versionContent(showIdentifiers: Bool) -> some View {
     VStack(alignment: .leading, spacing: 14) {
       if showIdentifiers { identifiers }
-      if let error = viewModel.loadError {
+      if let error = viewModel.loadError, !embedded || Store.shared.connectKeyModel.hasAccount {
         RetryNotice(message: error, retry: viewModel.loadApps)
       }
       HStack {
         Text("Version Information").font(.headline)
         Spacer()
-        if viewModel.isLoading {
-          ProgressView().controlSize(.small)
-        } else {
-          Button(action: viewModel.loadApps) {
-            Label("Refresh", systemImage: "arrow.clockwise").labelStyle(.iconOnly)
-              .frame(minWidth: 32, minHeight: 32)
-          }
-          .buttonStyle(.plain)
-        }
+        WorkspaceRefresh(loading: viewModel.isLoading, action: viewModel.loadApps)
       }
       let platforms = PlatformType.allCases.filter { viewModel.versionsByPlatform[$0] != nil }
       if !platforms.isEmpty {

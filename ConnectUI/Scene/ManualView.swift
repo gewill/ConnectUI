@@ -15,11 +15,11 @@ struct ManualButton: View {
         HStack {
           Label("User manual", systemImage: "book")
           Spacer()
-          Image(systemName: "chevron.right").foregroundStyle(.secondary)
+          Image(systemName: "chevron.forward").foregroundStyle(.secondary)
         }.frame(minHeight: 44).contentShape(Rectangle())
       } else {
         Label("User manual", systemImage: "questionmark.circle")
-          .labelStyle(.iconOnly).frame(width: 44, height: 44)
+          .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(Rectangle())
       }
     }
     .sheet(isPresented: $presented) { ManualView(chapter: chapter) }
@@ -51,6 +51,8 @@ private struct Guide: Decodable {
 private struct ManualView: View {
   @Environment(\.dismiss) private var dismiss
   @ObservedObject private var appLanguage = AppLanguage.shared
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.workspaceTint) private var tint
   @AppStorage("manual.language") private var override = ""
   @State var chapter: ManualChapter
 
@@ -79,7 +81,7 @@ private struct ManualView: View {
                     Text(row.value).bold()
                   }
                   .padding(10)
-                  .background(Color.accentColor.opacity(row.highlight ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 10))
+                  .background(tint.opacity(row.highlight ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 10))
                 }
                 Text(guide.caption).font(.caption).foregroundStyle(.secondary)
               }.proCard()
@@ -94,18 +96,21 @@ private struct ManualView: View {
               ForEach(guide.pages) { item in
                 if item.id != chapter {
                   Button { chapter = item.id } label: {
-                    HStack { Text(item.title); Spacer(); Image(systemName: "chevron.right") }
+                    HStack { Text(item.title); Spacer(); Image(systemName: "chevron.forward") }
                       .frame(minHeight: 44).contentShape(Rectangle())
                   }
                 }
               }
             }.frame(maxWidth: 700, alignment: .leading).padding()
               .frame(maxWidth: .infinity)
-          }.id(page.id.rawValue + guide.name)
+          }
+          .id(page.id.rawValue + guide.name)
+          .transition(.opacity)
         } else {
           Link("User manual", destination: URL(string: "https://connectui.gewill.org/en/manual")!)
         }
       }
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: chapter)
       .workspaceScale()
       .navigationTitle(guide?.title ?? "ConnectUI")
       #if os(iOS)

@@ -70,7 +70,8 @@ struct AccountsView: View {
                   Divider()
                   Button("Remove account", role: .destructive) { removing = key }
                 } label: {
-                  Label("Manage", systemImage: "ellipsis.circle").frame(minHeight: 44)
+                  Label("Manage", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .fixedSize(horizontal: true, vertical: false)
               }
@@ -171,7 +172,6 @@ struct ConnectKeyView: View {
           Button("Retry") { store.retryRestore() }
         }
       } else if !AccountAccess.canEdit(original: original, selected: store.book.selected, pro: shop.pro) {
-        Button("Cancel") { dismiss() }
         Text("All other features are free with one account.")
       } else {
         Section {
@@ -191,7 +191,9 @@ struct ConnectKeyView: View {
               Text("Leave blank to reuse the saved key for the same Issuer ID and Key ID.")
                 .font(.caption).foregroundStyle(.secondary)
             }
-            Button("Import .p8") { importing = true }
+            Button { importing = true } label: {
+              Label("Import .p8", systemImage: "doc.badge.plus").frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(.borderless)
             if importFailed { Text("Cannot read the private key file.").foregroundStyle(.red) }
           }
         }
@@ -227,7 +229,6 @@ struct ConnectKeyView: View {
             }
           }
           .disabled(model.state != .verified || store.clearing)
-          Button("Cancel", role: .cancel) { dismiss() }
         }
         Section("Help") {
           Text("Generate-Key")
@@ -235,8 +236,17 @@ struct ConnectKeyView: View {
         }
       }
     }
+    .scrollDismissesKeyboard(.interactively)
     .navigationTitle("Connect API Key")
-    .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) {
+        Button("Cancel", role: .cancel) { dismiss() }
+      }
+      ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) }
+    }
     .onAppear { model.begin(saved, session: store.sessionID) }
     .onChange(of: phase) { value in
       if value == .active, model.report?.apps == .offline, model.state == .rejected,

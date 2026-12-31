@@ -13,9 +13,10 @@ struct AppsListView: View {
   @ObservedObject var viewModel: AppsListViewModel
 
   @EnvironmentObject var pathManager: PathManager
-  @State private var selection: String?
   var active = true
   @FocusState private var searching: Bool
+  @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.workspaceShort) private var short
 
   private var allowsSplit: Bool {
     #if os(iOS)
@@ -27,17 +28,18 @@ struct AppsListView: View {
 
   var body: some View {
     GeometryReader { geometry in
-      let split = allowsSplit && geometry.size.width >= 640
+      let split = allowsSplit && geometry.size.width >= (type >= .xxLarge ? 820 : 680) && !viewModel.appModels.isEmpty
+      let column = min(404, max(type >= .xxLarge ? 316 : 276, geometry.size.width * 0.36))
       HStack(spacing: 0) {
         catalog(split: split)
-          .frame(width: split ? min(380, max(274, geometry.size.width * 0.35)) : nil)
+          .frame(width: split ? column : nil)
         if split {
           Divider()
           if let app = selectedApp {
-            AppView(appId: app.appId, cachedApp: app, embedded: true)
+            AppView(appId: app.appId, cachedApp: app, embedded: true, active: active)
               // A filtered first match is already shown as selected. Remember
               // that same ID when the search expands or is cleared.
-              .onAppear { selection = app.appId }
+              .onAppear { viewModel.selectedAppID = app.appId }
               .id(app.appId)
           } else if viewModel.showsNetworkHelp {
             #if os(iOS)
@@ -56,11 +58,10 @@ struct AppsListView: View {
         }
       }
     }
-
   }
 
   private var selectedApp: AppModel? {
-    if let selection,
+    if let selection = viewModel.selectedAppID,
        let app = viewModel.filteredApps.first(where: { $0.appId == selection }) {
       return app
     }
@@ -68,50 +69,24 @@ struct AppsListView: View {
   }
 
   private func catalog(split: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Text("Apps").font(.title2.bold())
-        Text(viewModel.filteredApps.count, format: .number)
-          .font(.subheadline.weight(.medium))
-          .foregroundStyle(.secondary)
-          .monospacedDigit()
-        Spacer()
-        if viewModel.isLoading {
-          ProgressView().controlSize(.small)
-        } else if active {
-          Button { Task { await refresh() } } label: {
-            Label("Refresh", systemImage: "arrow.clockwise")
-              .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
+    VStack(alignment: .leading, spacing: short ? 6 : 12) {
+      // Keep the same field mounted when the software keyboard shortens the window.
+      let inline = short && !split
+      let header = inline ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+      header {
+        if !(short && searching) {
+          HStack(spacing: 8) {
+            Text("Apps").font(short ? .headline : .title2.bold())
+            Text(viewModel.filteredApps.count, format: .number)
+              .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).monospacedDigit()
+            if !inline { Spacer() }
+            if active {
+              WorkspaceRefresh(loading: viewModel.isLoading) { Task { await refresh() } }
+            }
           }
-          .buttonStyle(.plain)
         }
+        search
       }
-      .padding(.horizontal, 16)
-      HStack(spacing: 8) {
-        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-        if active {
-          TextField("Search apps", text: $viewModel.searchText)
-            .textFieldStyle(.plain)
-            .focused($searching)
-            #if os(iOS)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            #endif
-        } else {
-          Spacer()
-        }
-        if active && !viewModel.searchText.isEmpty {
-          Button { viewModel.searchText = "" } label: {
-            Label("Clear search", systemImage: "xmark.circle.fill")
-              .labelStyle(.iconOnly).foregroundStyle(.secondary)
-          }
-          .buttonStyle(.plain)
-        }
-      }
-      .onChange(of: active) { if !$0 { searching = false } }
-      .padding(10)
-      .frame(minHeight: 44)
-      .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
       .padding(.horizontal, 16)
       #if os(iOS)
       if !split && viewModel.showsNetworkHelp {
@@ -119,12 +94,14 @@ struct AppsListView: View {
           .scrollDismissesKeyboard(.immediately)
       }
       #endif
-      if let error = viewModel.loadError, !viewModel.showsNetworkHelp {
+      if viewModel.needsAccount {
+        ScrollView { AccountPrompt() }
+      } else if let error = viewModel.loadError, !viewModel.showsNetworkHelp {
         RetryNotice(message: error) { Task { await viewModel.loadApps(using: provider.map(AppCatalog.live)) } }
       }
       if viewModel.filteredApps.isEmpty {
         if viewModel.showsNetworkHelp || (split && !viewModel.searchText.isEmpty) || (viewModel.appModels.isEmpty && viewModel.loadError != nil) {
-          if split || !viewModel.showsNetworkHelp { Spacer() }
+          if split || (!viewModel.showsNetworkHelp && !viewModel.needsAccount) { Spacer() }
         } else {
           emptyStateView.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -144,6 +121,9 @@ struct AppsListView: View {
           }
           .scrollDismissesKeyboard(.immediately)
           .refreshable { await refresh() }
+          .onChange(of: split) { showingDetail in
+            if showingDetail, let selectedID { proxy.scrollTo(selectedID, anchor: .center) }
+          }
           .onChange(of: viewModel.searchText) { query in
             if query.isEmpty, let selectedID {
               proxy.scrollTo(selectedID, anchor: .center)
@@ -152,10 +132,19 @@ struct AppsListView: View {
         }
       }
     }
-    .padding(.top, 12)
+    .padding(.top, short ? 4 : 12)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .onChange(of: active) { if !$0 { searching = false } }
     .accessibilityHidden(!active)
     .background(.primary.opacity(0.032))
+  }
+
+  @ViewBuilder private var search: some View {
+    if active {
+      WorkspaceSearch(title: "Search apps", text: $viewModel.searchText, focus: $searching)
+    } else {
+      Color.clear.frame(height: 44)
+    }
   }
 
   private func refresh() async {
@@ -198,9 +187,8 @@ struct AppsListView: View {
   private func appCard(for app: AppModel, split: Bool, selected: Bool) -> some View {
     Button {
       searching = false
-      if split {
-        selection = app.appId
-      } else {
+      viewModel.selectedAppID = app.appId
+      if !split {
         pathManager.path.append(PathManager.Target.app(app.appId))
       }
     } label: {
@@ -218,13 +206,15 @@ struct AppsListView: View {
               .truncationMode(.middle)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          if !split {
-            Image(systemName: "chevron.right")
+          if selected {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
+          } else if !split {
+            Image(systemName: "chevron.forward")
               .font(.caption.weight(.semibold))
               .foregroundStyle(.tertiary)
           }
         }
-        if let versions = viewModel.versionDetails[app.appId], !versions.isEmpty {
+        if !(short && searching), let versions = viewModel.versionDetails[app.appId], !versions.isEmpty {
           Divider()
           ForEach(PlatformType.allCases, id: \.self) { platform in
             if let info = versions[platform] {
@@ -246,7 +236,7 @@ struct AppsListView: View {
       }
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(WorkspacePress())
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }
@@ -325,6 +315,28 @@ struct NetworkHelp: View {
 }
 #endif
 
+extension AppsListViewModel {
+  var needsAccount: Bool {
+    loadError != nil && appModels.isEmpty && !Store.shared.connectKeyModel.hasAccount
+  }
+}
+
+struct AccountPrompt: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text("Connect your API key to see your apps").font(.callout)
+      NavigationLink(value: PathManager.Target.connectKeyView) {
+        Label("Accounts", systemImage: "person.crop.circle.badge.plus")
+          .frame(minHeight: 32)
+      }.buttonStyle(.borderedProminent)
+    }
+    .padding(12)
+    .frame(maxWidth: 720, alignment: .leading)
+    .background(.background, in: RoundedRectangle(cornerRadius: 14))
+    .padding(.horizontal, 12)
+  }
+}
+
 struct RetryNotice: View {
   let message: LocalizedStringKey
   let retry: () -> Void
@@ -333,10 +345,12 @@ struct RetryNotice: View {
     HStack {
       Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
       Spacer()
-      Button("Retry", action: retry).fixedSize()
+      Button(action: retry) {
+        Text("Retry").fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+      }
     }
-    .padding()
-    .background(.regularMaterial)
+    .padding(.horizontal, 14).padding(.vertical, 6)
+    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
   }
 }
 

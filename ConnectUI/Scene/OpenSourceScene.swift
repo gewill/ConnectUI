@@ -1,50 +1,31 @@
 import SwiftUI
 
 struct OpenSourceScene: View {
-  @Environment(\.openURL) var openURL
-  @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
-
-  // MARK: - life cycle
-
   var body: some View {
-    VStack(spacing: Constant.padding) {
-      list
-    }
-    .toolbar {
-      ToolbarItem(placement: .principal) {
-        Text("Open Source").font(.title)
-      }
-    }
-  }
-
-  var list: some View {
     ScrollView {
-      VStack {
-        VStack(alignment: .leading) {
-          ForEach(allOpenSourceModels, id: \.name) { model in
-            NavigationLink(value: PathManager.Target.openSource(model)) {
-              HStack(alignment: .center, spacing: Constant.padding) {
-                Text(model.name)
-                Spacer()
-                Image(systemName: "chevron.right")
+      LazyVStack(spacing: 0) {
+        ForEach(allOpenSourceModels, id: \.name) { model in
+          NavigationLink(value: PathManager.Target.openSource(model)) {
+            HStack(spacing: 12) {
+              Image(systemName: "shippingbox").foregroundStyle(.tint).accessibilityHidden(true)
+              VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: model.name).font(.headline)
+                Text(verbatim: [model.type, model.version].filter { !$0.isEmpty }.joined(separator: " · "))
+                  .font(.subheadline).foregroundStyle(.secondary)
               }
-              .contentShape(Rectangle())
+              Spacer(minLength: 0)
+              Image(systemName: "chevron.forward").font(.caption.bold())
+                .foregroundStyle(.tertiary).accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .padding()
-            .background(.ultraThinMaterial)
-            .cornerRadius(Constant.cornerRadius)
-            .shadow(radius: 3)
-          }
+            .padding(.vertical, 8).frame(minHeight: 52).contentShape(Rectangle())
+          }.buttonStyle(WorkspacePress())
+          if model.name != allOpenSourceModels.last?.name { Divider() }
         }
-      }
-      .padding()
+      }.proCard().padding(16).frame(maxWidth: 720).frame(maxWidth: .infinity)
     }
-  }
-}
-
-struct OpenSourceScene_Previews: PreviewProvider {
-  static var previews: some View {
-    OpenSourceScene()
+    .navigationTitle("Open Source")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
   }
 }

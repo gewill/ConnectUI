@@ -37,52 +37,25 @@ struct ReportView: View {
 
   var menuView: some View {
     VStack(spacing: 12) {
-      #if os(macOS)
       if !showsPageTitle {
         Text("Sales reports").font(.title.bold()).frame(maxWidth: .infinity, alignment: .leading)
       }
-      #endif
-      Picker("Range", selection: viewModel.rangeSelection) {
-        ForEach(ReportRange.allCases) { name in
-          Text(name.rawValue.localizedStringKey).tag(name)
-        }
-      }
-      .labelsHidden()
-      .pickerStyle(.segmented)
+      ReportPeriod(selection: viewModel.rangeSelection)
 
       if viewModel.coverage.days.count >= 28 {
         Toggle("Daily detail", isOn: $viewModel.dailyDetail)
           .onChange(of: viewModel.dailyDetail) { _ in viewModel.loadApps() }
       }
 
-      HStack(alignment: .center, spacing: 0.0) {
+      HStack(spacing: 4) {
+        dateStep(forward: false)
+        Spacer(minLength: 0)
         DatePicker("Select date", selection: $viewModel.selectedDate, displayedComponents: .date)
-          .onChange(of: viewModel.selectedDate) { _ in
-            viewModel.loadApps()
-          }
-
-        Button {
-          if viewModel.reportRange == .thisMonth {
-            viewModel.selectedDate = viewModel.selectedDate.previousMonth
-          } else {
-            viewModel.selectedDate = viewModel.selectedDate.yesterday
-          }
-        } label: {
-          Image.chevronLeft
-            .font(.headline)
-        }
-        .frame(width: 44, height: 44)
-        Button {
-          if viewModel.reportRange == .thisMonth {
-            viewModel.selectedDate = viewModel.selectedDate.nextMonth
-          } else {
-            viewModel.selectedDate = viewModel.selectedDate.tomorrow
-          }
-        } label: {
-          Image.chevronRight
-            .font(.headline)
-        }
-        .frame(width: 44, height: 44)
+          .labelsHidden()
+          .datePickerStyle(.compact)
+          .onChange(of: viewModel.selectedDate) { _ in viewModel.loadApps() }
+        Spacer(minLength: 0)
+        dateStep(forward: true)
       }
       #if os(macOS)
         Button {
@@ -107,26 +80,33 @@ struct ReportView: View {
     }
   }
 
-  var loadingView: some View {
-    VStack {
-      if viewModel.isLoadingPage {
-        HStack(spacing: 8.0) {
-          ProgressView().progressViewStyle(.circular)
-          Text("Loading sales reports")
-          Button {
-            viewModel.cancelTask()
-          } label: {
-            Label("Stop", systemImage: "stop.circle")
-          }
-          .disabled(!viewModel.isLoadingPage)
-        }
-        .padding(8)
-        .background(.ultraThinMaterial)
-        .cornerRadius(Constant.cornerRadius)
-        .shadow(radius: 3)
-        .padding(8)
-      }
+  private func dateStep(forward: Bool) -> some View {
+    let monthly = viewModel.reportRange == .thisMonth
+    let date = viewModel.selectedDate
+    let target = monthly ? (forward ? date.nextMonth : date.previousMonth)
+                         : (forward ? date.tomorrow : date.yesterday)
+    return Button { viewModel.selectedDate = target } label: {
+      Image(systemName: forward ? "chevron.forward" : "chevron.backward")
+        .font(.headline).foregroundStyle(.tint)
+        .frame(width: 44, height: 44)
+        .background(.quaternary, in: Circle())
+        .contentShape(Rectangle())
     }
+    .buttonStyle(WorkspacePress())
+    .accessibilityLabel(Text(target, style: .date))
+  }
+
+  var loadingView: some View {
+    HStack(spacing: 12) {
+      ProgressView().controlSize(.small)
+      Text("Loading sales reports").font(.callout)
+      Spacer(minLength: 0)
+      Button { viewModel.cancelTask() } label: {
+        Label("Stop", systemImage: "stop.circle").frame(minHeight: 44)
+      }.fixedSize()
+    }
+    .padding(.horizontal, 12)
+    .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
   }
 
   var reportList: some View {
@@ -233,6 +213,17 @@ private extension ReportFailure {
     case .storage: return "Could not save the report."
     case .request(let code): return "App Store Connect returned HTTP \(String(code))."
     case .other: return "Could not load the report."
+    }
+  }
+}
+
+struct ReportPeriod: View {
+  @Binding var selection: ReportRange
+  var body: some View {
+    WorkspacePicker("Range", selection: $selection) {
+      ForEach(ReportRange.allCases) { range in
+        Text(range.rawValue.localizedStringKey).tag(range)
+      }
     }
   }
 }

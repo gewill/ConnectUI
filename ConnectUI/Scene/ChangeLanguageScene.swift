@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ChangeLanguageScene: View {
   @ObservedObject private var language = AppLanguage.shared
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var changed = false
 
   var body: some View {
@@ -28,14 +29,16 @@ struct ChangeLanguageScene: View {
       .buttonStyle(.plain)
       .accessibilityAddTraits(option == language.selection ? .isSelected : [])
     }
-    .toolbar {
-      ToolbarItem(placement: .principal) { Text("Language").font(.headline) }
-    }
+    .navigationTitle("Language")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
     // Present only after the root has propagated the selected locale.
     .onChange(of: language.selection) { _ in changed = true }
     .safeAreaInset(edge: .bottom) {
-      if changed { restartNotice }
+      if changed { restartNotice.transition(.opacity) }
     }
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: changed)
   }
 
   private var restartNotice: some View {
