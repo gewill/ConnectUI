@@ -9,6 +9,7 @@ struct CatalogBatch {
   static let limit = 50
   var apps: [CatalogApp] = []
   var versions: [String: PlatformVersions] = [:]
+  var truncated: [String: [AppStoreVersion]] = [:]
 
   mutating func append(_ page: AppsResponse) {
     apps.append(contentsOf: page.data)
@@ -18,9 +19,13 @@ struct CatalogBatch {
     }
     for app in page.data {
       guard let relationship = app.relationships?.appStoreVersions,
-            let paging = relationship.meta?.paging, let ids = relationship.data?.map(\.id),
-            Self.complete(ids, paging: paging, included: included) else { continue }
-      versions[app.id] = ids.compactMap { included[$0] }.getVersionsByPlatform()
+            let paging = relationship.meta?.paging, let ids = relationship.data?.map(\.id) else { continue }
+      if Self.complete(ids, paging: paging, included: included) {
+        versions[app.id] = ids.compactMap { included[$0] }.getVersionsByPlatform()
+      } else if ids.count == Self.limit, let total = paging.total, total >= ids.count,
+                Self.validRows(ids, included: included) {
+        truncated[app.id] = ids.compactMap { included[$0] }
+      }
     }
   }
 
@@ -28,7 +33,12 @@ struct CatalogBatch {
                        included: [String: AppStoreVersion]) -> Bool {
     // ASC can report total == limit even when the relationship is truncated.
     guard ids.count < min(limit, paging.limit), paging.nextCursor == nil,
-          paging.total == ids.count, Set(ids).count == ids.count else { return false }
+          paging.total == ids.count else { return false }
+    return validRows(ids, included: included)
+  }
+
+  private static func validRows(_ ids: [String], included: [String: AppStoreVersion]) -> Bool {
+    guard Set(ids).count == ids.count else { return false }
     return ids.allSatisfy { id in
       guard let attributes = included[id]?.attributes else { return false }
       return attributes.platform != nil && attributes.versionString?.isEmpty == false &&
@@ -77,7 +87,7 @@ final class CatalogFreshness {
   private struct Record: Codable {
     let accountID: String
     let membership: Set<String>
-    let directoryDate: Date
+    let directoryDate: Date?
     let versionDates: [String: Date]
   }
   private let disk: OverviewCache?
@@ -110,7 +120,7 @@ final class CatalogFreshness {
     guard !restored, let disk else { return }
     let token = revision
     guard let record = await disk.read(.catalog, as: Record.self), token == revision,
-          record.accountID == account, record.directoryDate <= now else { return }
+          record.accountID == account, record.directoryDate.map({ $0 <= now }) ?? true else { return }
     restored = true
     accountID = account
     membership = record.membership
@@ -130,7 +140,7 @@ final class CatalogFreshness {
 
   func save() async {
     restored = true
-    guard let accountID, let directoryDate else { return }
+    guard let accountID else { return }
     await disk?.write(Record(accountID: accountID, membership: membership,
                              directoryDate: directoryDate, versionDates: versionDates), to: .catalog)
   }
@@ -265,17 +275,22 @@ final class CatalogFreshness {
 
     var revision = freshness.revision
     var fetchingDirectory = false
+    var previousDates: [String: Date] = [:]
     do {
-      if !bypass { await freshness.restore(for: accountID, at: instant) }
+      await freshness.restore(for: accountID, at: instant)
       try Task.checkCancellation()
       guard sessionID == store.sessionID, revision == freshness.revision else { return }
       let ids = Set(appModels.map(\.appId))
       var fetched: [CatalogApp] = []
       var refreshed = false
+      var truncated: [String: [AppStoreVersion]] = [:]
       var bundled: [String: PlatformVersions] = [:]
       if !ids.isEmpty && !bypass { loadIcons() }
       if bypass || freshness.accountID != accountID || freshness.membership != ids ||
           !freshness.valid(freshness.directoryDate, at: instant) {
+        // A forced read still bypasses all versions. Preserve only the dates
+        // of this account in case the directory request itself fails offline.
+        if bypass && freshness.accountID == accountID { previousDates = freshness.versionDates }
         if bypass || freshness.accountID != accountID { freshness.reset() }
         revision = freshness.revision
         freshness.directoryDate = nil
@@ -285,6 +300,7 @@ final class CatalogFreshness {
             let result = try await batch(nil)
             fetched = result.apps
             bundled = result.versions
+            truncated = result.truncated
           } catch {
             guard ReportFailure.classify(error) == .request(400) else { throw error }
             fetched = try await catalog.apps()
@@ -310,8 +326,14 @@ final class CatalogFreshness {
       waitingForSummary = false
       let checkDate = now()
       let pending = Array(appModels).compactMap { app -> String? in
-        guard self.freshness.valid(self.freshness.versionDates[app.appId], at: checkDate),
-              app.cachedVersions != nil else { return app.appId }
+        let id = app.appId
+        // Complete rows always supersede a snapshot. A capped relationship
+        // can invalidate it but must never replace it or extend its lifetime.
+        guard bundled[id] == nil, self.freshness.valid(self.freshness.versionDates[id], at: checkDate),
+              let cached = app.cachedVersions else { return id }
+        if refreshed {
+          guard let page = truncated[id], page.agrees(with: cached) else { return id }
+        }
         return nil
       }
       for id in pending { freshness.versionDates[id] = nil }
@@ -347,6 +369,12 @@ final class CatalogFreshness {
     } catch {
       if !Task.isCancelled, sessionID == store.sessionID, revision == freshness.revision {
         if fetchingDirectory, APIAccess.classify(error) == .offline {
+          if !previousDates.isEmpty {
+            freshness.versionDates = previousDates
+            // A nil directory date forces a new batch even after relaunch.
+            await freshness.save()
+            guard !Task.isCancelled, sessionID == store.sessionID, revision == freshness.revision else { return }
+          }
           if recoveryID == nil { recoveryID = UUID() }
           loadError = "Waiting for a network connection…"
           return
@@ -455,7 +483,7 @@ final class CatalogFreshness {
     // A restored catalog can already be fresh while loadApps is still running.
     let instant = now()
     let versions = versionDetails.filter { id, _ in
-      !force && freshness.accountID == accountID && freshness.valid(freshness.directoryDate, at: instant)
+      !force && freshness.accountID == accountID && freshness.membership.contains(id)
         && freshness.valid(freshness.versionDates[id], at: instant)
     }
     let source = BuildIconSource.current(account: accountID, versions: versions)

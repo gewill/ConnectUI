@@ -34,6 +34,26 @@ extension APIProvider {
 }
 
 extension Array where Element == AppStoreVersion {
+  // Absence from a truncated page is inconclusive. A changed known row or
+  // a new candidate takes precedence over an otherwise valid cache hit.
+  func agrees(with snapshot: PlatformVersions) -> Bool {
+    let ids = Set(map(\.id))
+    let visible = getVersionsByPlatform()
+    for platform in PlatformType.allCases {
+      let old = snapshot[platform], current = visible[platform]
+      if let id = old?.liveID, ids.contains(id), current?.liveID != id { return false }
+      if let id = old?.upcomingID, ids.contains(id), current?.upcomingID != id { return false }
+      guard let current else { continue }
+      guard let old else { return false }
+      if let live = current.liveVersion,
+         current.liveID != old.liveID || live != old.liveVersion { return false }
+      if let next = current.upcomingVersion,
+         current.upcomingID != old.upcomingID || next != old.upcomingVersion ||
+         current.stateKey != old.stateKey { return false }
+    }
+    return true
+  }
+
   func getVersionsByPlatform() -> PlatformVersions {
     var result: PlatformVersions = [:]
     let groups = Dictionary(grouping: self) { $0.attributes?.platform }

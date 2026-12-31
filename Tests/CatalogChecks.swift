@@ -115,12 +115,65 @@ struct CatalogChecks {
   }
 
   @MainActor
+  static func checkVersionReuse() async throws {
+    let rows = (1...50).map { version(String($0), .readyForSale) }
+    let snapshot = rows.getVersionsByPlatform()
+    precondition(rows.agrees(with: snapshot))
+    precondition(![version("51", .inReview)].agrees(with: snapshot))
+    precondition(![version("50", .removedFromSale)].agrees(with: snapshot))
+    precondition(![version("51", .rejected)].agrees(with: [version("51", .inReview)].getVersionsByPlatform()))
+    let realm = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString, objectTypes: [AppModel.self]))
+    let account = UUID().uuidString
+    let app = CatalogApp(type: .apps, id: "42", attributes: .init(name: "Demo"))
+    let origin = Date()
+    var clock = origin
+    let cache = CatalogFreshness()
+    let vm = AppsListViewModel(realm: realm, accountID: account, freshness: cache, now: { clock })
+    var reads = 0
+    var offline = false
+    var page = rows
+    let source = AppCatalog(apps: { [app] }, versions: { _ in
+      reads += 1
+      return snapshot
+    }, batch: { _ in
+      if offline { throw URLError(.notConnectedToInternet) }
+      return CatalogBatch(apps: [app], truncated: ["42": page])
+    })
+    await vm.loadApps(using: source)
+    precondition(reads == 1)
+    offline = true
+    await vm.loadApps(using: source, force: true)
+    guard let ticket = vm.recoveryID else { preconditionFailure("Missing reconnect") }
+    offline = false
+    clock = origin.addingTimeInterval(599)
+    await vm.recoverDirectory(ticket, using: source, delays: [0])
+    precondition(reads == 1 && cache.versionDates["42"] == origin && vm.recoveryID == nil)
+    clock = origin.addingTimeInterval(600)
+    await vm.loadApps(using: source)
+    precondition(reads == 2)
+    cache.directoryDate = nil
+    page = [version("51", .inReview)]
+    await vm.loadApps(using: source)
+    precondition(reads == 3)
+    page = rows
+    await vm.loadApps(using: source, force: true)
+    precondition(reads == 4)
+    try realm.write { vm.appModels.first?.versionSnapshot = Data([0]) }
+    await vm.loadApps(using: source)
+    precondition(reads == 5 && vm.appModels.first?.cachedVersions == snapshot)
+    cache.reset()
+    await vm.loadApps(using: source)
+    precondition(reads == 6)
+  }
+
+  @MainActor
   static func main() async throws {
     try checkMigration()
     // Keep the cache scenarios independent of preferences left by other test executables.
     UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
                                             forName: UserDefaults.argumentDomain)
     try await checkDirectoryRecovery()
+    try await checkVersionReuse()
     let input = [
       version("1.9", .readyForSale), version("1.10", .readyForSale),
       version("1.11", .prepareForSubmission), version("2.0", .replacedWithNewVersion),
