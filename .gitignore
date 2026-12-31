@@ -3,3 +3,10 @@
 ConnectUI.xcodeproj/project.xcworkspace/xcuserdata/
 ConnectUI.xcodeproj/xcuserdata/
 **/.DS_Store
+
+# Local signing material, transaction state and generated StoreKit test host
+*.p8
+*.p12
+*.storekitreceipt
+tips.json
+Tests/StoreKit/ConnectShop.xcodeproj/

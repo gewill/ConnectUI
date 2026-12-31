@@ -26,3 +26,11 @@ swift ./updateCurrency.swift
 ```shell
 tribute export ./ConnectUI/licenses.json
 ```
+
+## 内购开发
+
+ConnectUI 使用 StoreKit 2。单账户可使用所有业务功能，Pro 一次性购买解锁多账户。打赏为可重复购买的消耗型商品，本机累计次数与 Pro 权益独立。参见[隔离测试说明](Tests/StoreKit/README.md)。
+
+## 许可证
+
+ConnectUI 源码采用 [MIT 许可证](LICENSE)，版权归 2023–2026 Ge Will 所有。修改和再分发时请保留版权与许可声明。第三方依赖和素材沿用各自的许可，详见[依赖许可](ConnectUI/licenses.json)与[其他来源](ConnectUI/ManualEntryLicenses.json)。

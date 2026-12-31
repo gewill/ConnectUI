@@ -8,6 +8,9 @@
 import SwiftUI
 
 struct SettingsView: View {
+  @ObservedObject private var shop = Purchases.shared
+  @State private var showPro = false
+  @State private var showTips = false
   @EnvironmentObject private var store: Store
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.workspaceTint) private var tint
@@ -124,6 +127,14 @@ struct SettingsView: View {
   private var general: some View {
     VStack(alignment: .leading, spacing: 4) {
       Text("General").font(.title2.bold()).padding(.bottom, 6)
+      Button { showPro = true } label: {
+        row("ConnectUI Pro", "person.2.badge.gearshape", detail: shop.pro ? Text("Pro unlocked") : nil)
+      }.sheet(isPresented: $showPro) { ShopView(isTip: false) }
+      Divider()
+      Button { showTips = true } label: {
+        row("Tips", "heart", detail: shop.tips.map { Text(verbatim: $0.formatted()) })
+      }.sheet(isPresented: $showTips) { ShopView(isTip: true) }
+      Divider()
       ManualButton(chapter: .manual, expanded: true)
       Divider()
       NavigationLink(value: PathManager.Target.connectKeyView) {

@@ -270,3 +270,23 @@
 "Keep a local copy here and remove the synced credentials from your other devices." = "Conserva una copia local y elimina las credenciales sincronizadas de otros dispositivos.";
 "Remove credentials from all synced devices? Cached data will remain." = "¿Eliminar las credenciales de todos los dispositivos sincronizados? Se conservará la caché.";
 "Keep this account local before changing its IDs." = "Antes de cambiar los ID, conserva la cuenta solo aquí.";
+
+/* StoreKit */
+"Tips" = "Propinas";
+"Tips are optional and unlock no features. You can tip more than once." = "Las propinas son opcionales y no desbloquean funciones. Puedes dar varias.";
+"Tips on this device" = "Propinas en este dispositivo";
+"Tip count unavailable." = "Recuento no disponible.";
+"This count stays on this device and may reset if you delete the app." = "El recuento es local y puede perderse al borrar la app.";
+"Save and switch between multiple App Store Connect accounts." = "Guarda y alterna entre varias cuentas de App Store Connect.";
+"All other features are free with one account." = "Con una cuenta, el resto de funciones es gratis.";
+"Pro unlocked" = "Pro activado";
+"One-time purchase" = "Compra única";
+"Restore purchases" = "Restaurar compras";
+"Store unavailable." = "Tienda no disponible.";
+"Purchase could not be verified." = "No se pudo verificar la compra.";
+"Tip not saved. Reopen the app to retry without paying again." = "No se guardó la propina. Vuelve a abrir la app sin pagar de nuevo.";
+"Thank you for your support!" = "¡Gracias por tu apoyo!";
+"Awaiting approval" = "Pendiente de aprobación";
+"Purchase failed. Try again." = "Error de compra. Inténtalo de nuevo.";
+"No Pro purchase found." = "No se encontró ninguna compra de Pro.";
+"Restore failed. Try again." = "No se pudo restaurar. Inténtalo de nuevo.";

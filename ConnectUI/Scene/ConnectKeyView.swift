@@ -7,6 +7,8 @@ struct AccountsView: View {
     let original: String?
   }
   @EnvironmentObject private var store: Store
+  @ObservedObject private var shop = Purchases.shared
+  @State private var showPro = false
   @State private var editor: Editor?
   @State private var changing: ConnectKeyModel?
   @State private var removing: ConnectKeyModel?
@@ -46,12 +48,21 @@ struct AccountsView: View {
               Text(verbatim: key.issuerID).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
               HStack {
                 if key.id != store.book.selected {
-                  Button("Switch account") { change { try $0.select(key.id) } }
+                  Button {
+                    if shop.pro { change { try $0.select(key.id) } }
+                    else { showPro = true }
+                  } label: {
+                    Label("Switch account", systemImage: shop.pro ? "arrow.left.arrow.right" : "lock.fill")
+                  }
                     .buttonStyle(.borderedProminent)
                 }
                 Spacer()
                 Menu {
-                  Button("Edit account") { editor = Editor(original: key.id) }
+                  Button { openEditor(key.id) } label: {
+                    if key.id != store.book.selected && !shop.pro {
+                      Label("Edit account", systemImage: "lock.fill")
+                    } else { Text("Edit account") }
+                  }
                   Button("Rename") { name = key.nickname ?? ""; renaming = key }
                   Button { changing = key } label: {
                     Text(LocalizedStringKey(key.cloudID == nil ? "Sync with iCloud" : "Keep only on this device"))
@@ -65,8 +76,8 @@ struct AccountsView: View {
               }
             }.privacySensitive().proCard()
           }
-          Button { editor = Editor(original: nil) } label: {
-            Label("Add account", systemImage: "plus.circle").frame(minHeight: 44)
+          Button { openEditor(nil) } label: {
+            Label("Add account", systemImage: !shop.pro && store.book.selected != nil ? "lock.fill" : "plus.circle").frame(minHeight: 44)
           }
           Text("New accounts stay local until you enable sync. Cached data stays on each device.").font(.callout).foregroundStyle(.secondary)
         }
@@ -76,6 +87,7 @@ struct AccountsView: View {
     .navigationTitle("Accounts")
     .task { await store.refreshAccounts() }
     .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
+    .sheet(isPresented: $showPro) { ShopView(isTip: false) }
     .sheet(item: $editor) { item in
       NavigationStack { ConnectKeyView(original: item.original).workspaceScale() }
         #if os(macOS)
@@ -122,6 +134,12 @@ struct AccountsView: View {
     }
   }
 
+  private func openEditor(_ original: String?) {
+    if AccountAccess.canEdit(original: original, selected: store.book.selected, pro: shop.pro) {
+      editor = Editor(original: original)
+    } else { showPro = true }
+  }
+
   private func showing<T>(_ id: Binding<T?>) -> Binding<Bool> {
     Binding(get: { id.wrappedValue != nil }, set: { if !$0 { id.wrappedValue = nil } })
   }
@@ -137,6 +155,7 @@ struct ConnectKeyView: View {
     store.book.keys.first { $0.id == original } ?? ConnectKeyModel()
   }
   @EnvironmentObject private var store: Store
+  @ObservedObject private var shop = Purchases.shared
   @Environment(\.dismiss) private var dismiss
   @StateObject private var model = ConnectKeyViewModel()
   @Environment(\.scenePhase) private var phase
@@ -151,6 +170,9 @@ struct ConnectKeyView: View {
           Text("Keychain unavailable. Unlock your device and retry.")
           Button("Retry") { store.retryRestore() }
         }
+      } else if !AccountAccess.canEdit(original: original, selected: store.book.selected, pro: shop.pro) {
+        Button("Cancel") { dismiss() }
+        Text("All other features are free with one account.")
       } else {
         Section {
           field("Account name", Binding(get: { model.draft.nickname ?? "" }, set: { model.draft.nickname = $0 }))

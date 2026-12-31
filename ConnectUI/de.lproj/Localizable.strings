@@ -270,3 +270,23 @@
 "Keep a local copy here and remove the synced credentials from your other devices." = "Lokale Kopie behalten und synchronisierte Zugangsdaten von anderen Geräten entfernen.";
 "Remove credentials from all synced devices? Cached data will remain." = "Zugangsdaten von allen synchronisierten Geräten entfernen? Der Cache bleibt erhalten.";
 "Keep this account local before changing its IDs." = "Vor dem Ändern der IDs den Account nur hier behalten.";
+
+/* StoreKit */
+"Tips" = "Trinkgeld";
+"Tips are optional and unlock no features. You can tip more than once." = "Trinkgeld ist freiwillig, mehrfach möglich und schaltet keine Funktionen frei.";
+"Tips on this device" = "Trinkgelder auf diesem Gerät";
+"Tip count unavailable." = "Anzahl nicht verfügbar.";
+"This count stays on this device and may reset if you delete the app." = "Die Anzahl wird lokal gespeichert und kann beim Löschen der App verloren gehen.";
+"Save and switch between multiple App Store Connect accounts." = "Mehrere App Store Connect-Accounts speichern und zwischen ihnen wechseln.";
+"All other features are free with one account." = "Mit einem Account sind alle anderen Funktionen kostenlos.";
+"Pro unlocked" = "Pro aktiviert";
+"One-time purchase" = "Einmalkauf";
+"Restore purchases" = "Käufe wiederherstellen";
+"Store unavailable." = "Store nicht verfügbar.";
+"Purchase could not be verified." = "Kauf nicht verifizierbar.";
+"Tip not saved. Reopen the app to retry without paying again." = "Trinkgeld nicht gespeichert. App erneut öffnen, ohne nochmals zu zahlen.";
+"Thank you for your support!" = "Danke für deine Unterstützung!";
+"Awaiting approval" = "Genehmigung ausstehend";
+"Purchase failed. Try again." = "Kauf fehlgeschlagen. Bitte erneut versuchen.";
+"No Pro purchase found." = "Kein Pro-Kauf gefunden.";
+"Restore failed. Try again." = "Wiederherstellung fehlgeschlagen. Bitte erneut versuchen.";

@@ -270,3 +270,23 @@
 "Keep a local copy here and remove the synced credentials from your other devices." = "Conservez une copie ici et supprimez les identifiants synchronisés des autres appareils.";
 "Remove credentials from all synced devices? Cached data will remain." = "Supprimer les identifiants sur tous les appareils synchronisés ? Le cache sera conservé.";
 "Keep this account local before changing its IDs." = "Conservez ce compte uniquement ici avant de modifier ses identifiants.";
+
+/* StoreKit */
+"Tips" = "Pourboires";
+"Tips are optional and unlock no features. You can tip more than once." = "Les pourboires sont facultatifs et renouvelables, sans fonction supplémentaire.";
+"Tips on this device" = "Pourboires sur cet appareil";
+"Tip count unavailable." = "Compteur indisponible.";
+"This count stays on this device and may reset if you delete the app." = "Le compteur est local et peut être remis à zéro si vous supprimez l’app.";
+"Save and switch between multiple App Store Connect accounts." = "Enregistrez plusieurs comptes App Store Connect et passez de l’un à l’autre.";
+"All other features are free with one account." = "Avec un seul compte, toutes les autres fonctions sont gratuites.";
+"Pro unlocked" = "Pro activé";
+"One-time purchase" = "Achat unique";
+"Restore purchases" = "Restaurer les achats";
+"Store unavailable." = "Boutique indisponible.";
+"Purchase could not be verified." = "Impossible de vérifier l’achat.";
+"Tip not saved. Reopen the app to retry without paying again." = "Pourboire non enregistré. Rouvrez l’app sans payer à nouveau.";
+"Thank you for your support!" = "Merci pour votre soutien !";
+"Awaiting approval" = "En attente d’approbation";
+"Purchase failed. Try again." = "Échec de l’achat. Réessayez.";
+"No Pro purchase found." = "Aucun achat Pro trouvé.";
+"Restore failed. Try again." = "Échec de la restauration. Réessayez.";

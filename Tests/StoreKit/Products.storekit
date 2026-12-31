@@ -1,0 +1,75 @@
+{
+  "identifier": "ConnectUI-Tests",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6854551422",
+      "localizations": [
+        {
+          "description": "Local test",
+          "displayName": "ConnectUI Pro",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "org.gewill.ConnectUI.pro.lifetime",
+      "referenceName": "ConnectUI Pro",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6854551857",
+      "localizations": [
+        {
+          "description": "Local test",
+          "displayName": "Large Tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "org.gewill.ConnectUI.tip.large",
+      "referenceName": "Large Tip",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6854551804",
+      "localizations": [
+        {
+          "description": "Local test",
+          "displayName": "Medium Tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "org.gewill.ConnectUI.tip.medium",
+      "referenceName": "Medium Tip",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6854551604",
+      "localizations": [
+        {
+          "description": "Local test",
+          "displayName": "Small Tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "org.gewill.ConnectUI.tip.small",
+      "referenceName": "Small Tip",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

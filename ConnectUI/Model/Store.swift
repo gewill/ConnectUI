@@ -35,6 +35,10 @@ class Store: ObservableObject {
     guard !clearing, !vaultUnavailable else { throw CredentialVault.Failure.unavailable }
     var next = book
     try change(&next)
+    // Check again at commit, before any Keychain write. Sync and migration
+    // preserve all records, even while StoreKit is resolving ownership.
+    try AccountAccess.validate(pro: Purchases.shared.pro, selected: book.selected, previousCount: book.keys.count,
+                               nextSelection: next.selected, nextIDs: next.keys.map(\.id))
     for old in book.keys {
       guard let token = old.cloudID else { continue }
       let replacement = next.keys.first { $0.id == old.id }

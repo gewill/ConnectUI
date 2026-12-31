@@ -43,12 +43,14 @@
 		5FC54AF6A9D34CD8B640F401 /* BuildIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FC54AF6A9D34CD8B640F402 /* BuildIcons.swift */; };
 		BE880EC229A21EDF00B9B511 /* ConnectKeyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EC129A21EDF00B9B511 /* ConnectKeyModel.swift */; };
 		EEAC04A1C000000000000002 /* AccountSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAC04A1C000000000000001 /* AccountSync.swift */; };
+		EEDC05B1C000000000000002 /* Purchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEDC05B1C000000000000001 /* Purchases.swift */; };
 		BE880EC429A27C5C00B9B511 /* currency.json in Resources */ = {isa = PBXBuildFile; fileRef = BE880EC329A27C5B00B9B511 /* currency.json */; };
 		BE880EC729A27CA400B9B511 /* CurrencyModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE880EC629A27CA400B9B511 /* CurrencyModel.swift */; };
 		BE8E6EF92A7DE947008860F6 /* SwiftyUserDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6EF82A7DE947008860F6 /* SwiftyUserDefaults.swift */; };
 		BE8E6EFB2A7DEA44008860F6 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6EFA2A7DEA44008860F6 /* SettingsView.swift */; };
 		CC8E6EFB2A7DEA44008860F6 /* ManualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8E6EFA2A7DEA44008860F6 /* ManualView.swift */; };
 		BE8E6EFD2A7DEB43008860F6 /* ConnectKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */; };
+		CF9F7AFD2A7DEB43008860F6 /* ShopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9F7AFC2A7DEB43008860F6 /* ShopView.swift */; };
 		BE8E6F012A7E098B008860F6 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F002A7E098B008860F6 /* Store.swift */; };
 		F31CCB012A7E098B008860F6 /* OverviewCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31CCB002A7E098B008860F6 /* OverviewCache.swift */; };
 		BE8E6F042A7E0CFC008860F6 /* ConnectAPIProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F032A7E0CFC008860F6 /* ConnectAPIProvider.swift */; };
@@ -130,12 +132,14 @@
 		5FC54AF6A9D34CD8B640F402 /* BuildIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildIcons.swift; sourceTree = "<group>"; };
 		BE880EC129A21EDF00B9B511 /* ConnectKeyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectKeyModel.swift; sourceTree = "<group>"; };
 		EEAC04A1C000000000000001 /* AccountSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSync.swift; sourceTree = "<group>"; };
+		EEDC05B1C000000000000001 /* Purchases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Purchases.swift; sourceTree = "<group>"; };
 		BE880EC329A27C5B00B9B511 /* currency.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = currency.json; sourceTree = "<group>"; };
 		BE880EC629A27CA400B9B511 /* CurrencyModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyModel.swift; sourceTree = "<group>"; };
 		BE8E6EF82A7DE947008860F6 /* SwiftyUserDefaults.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SwiftyUserDefaults.swift; sourceTree = "<group>"; };
 		BE8E6EFA2A7DEA44008860F6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		CC8E6EFA2A7DEA44008860F6 /* ManualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualView.swift; sourceTree = "<group>"; };
 		BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectKeyView.swift; sourceTree = "<group>"; };
+		CF9F7AFC2A7DEB43008860F6 /* ShopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopView.swift; sourceTree = "<group>"; };
 		BE8E6F002A7E098B008860F6 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		F31CCB002A7E098B008860F6 /* OverviewCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewCache.swift; sourceTree = "<group>"; };
 		BE8E6F032A7E0CFC008860F6 /* ConnectAPIProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectAPIProvider.swift; sourceTree = "<group>"; };
@@ -262,6 +266,7 @@
 				BE8E6EFA2A7DEA44008860F6 /* SettingsView.swift */,
 				CC8E6EFA2A7DEA44008860F6 /* ManualView.swift */,
 				BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */,
+				CF9F7AFC2A7DEB43008860F6 /* ShopView.swift */,
 				BE8E6F0A2A7E3721008860F6 /* ConnectKeyViewModel.swift */,
 				BE0D0B002A7FF10500F8EA91 /* ChangeLanguageScene.swift */,
 				BED1A7DE2A83386D0042E333 /* CacheView.swift */,
@@ -292,6 +297,7 @@
 				BE880EC629A27CA400B9B511 /* CurrencyModel.swift */,
 				BE880EC129A21EDF00B9B511 /* ConnectKeyModel.swift */,
 				EEAC04A1C000000000000001 /* AccountSync.swift */,
+				EEDC05B1C000000000000001 /* Purchases.swift */,
 				BE0D0B0B2A80009700F8EA91 /* RealmProvider.swift */,
 				BE0D0B092A80007A00F8EA91 /* BaseModel.swift */,
 				BE880EC329A27C5B00B9B511 /* currency.json */,
@@ -440,6 +446,7 @@
 				BE8E6EFB2A7DEA44008860F6 /* SettingsView.swift in Sources */,
 				CC8E6EFB2A7DEA44008860F6 /* ManualView.swift in Sources */,
 				BE8E6EFD2A7DEB43008860F6 /* ConnectKeyView.swift in Sources */,
+				CF9F7AFD2A7DEB43008860F6 /* ShopView.swift in Sources */,
 				BE8E6EF92A7DE947008860F6 /* SwiftyUserDefaults.swift in Sources */,
 				BE8E6F012A7E098B008860F6 /* Store.swift in Sources */,
 				F31CCB012A7E098B008860F6 /* OverviewCache.swift in Sources */,
@@ -462,6 +469,7 @@
 				BEF1A2B32D12345900ABCDEF /* VersionInfoRow.swift in Sources */,
 				BE880EC229A21EDF00B9B511 /* ConnectKeyModel.swift in Sources */,
 				EEAC04A1C000000000000002 /* AccountSync.swift in Sources */,
+				EEDC05B1C000000000000002 /* Purchases.swift in Sources */,
 				BEB4CCE22A8359FF003D73A3 /* PathManager.swift in Sources */,
 				BE6393F3299CCFFD009FCB70 /* AppsListViewModel.swift in Sources */,
 				BE6393F9299CD809009FCB70 /* AppViewModel.swift in Sources */,

@@ -1,0 +1,38 @@
+name: ConnectShop
+options:
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "5.0"
+targets:
+  ShopHost:
+    type: application
+    platform: iOS
+    sources: [Host.swift]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.gewill.ConnectUI.ShopHost
+  ShopTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - ShopTests.swift
+      - ../../ConnectUI/Model/Purchases.swift
+      - path: Products.storekit
+        buildPhase: resources
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: org.gewill.ConnectUI.ShopTests
+    dependencies:
+      - target: ShopHost
+      - sdk: StoreKitTest.framework
+schemes:
+  ShopTests:
+    build:
+      targets:
+        ShopHost: all
+        ShopTests: [test]
+    test:
+      targets:
+        - name: ShopTests
+          parallelizable: false

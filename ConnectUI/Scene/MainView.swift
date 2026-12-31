@@ -31,6 +31,9 @@ struct MainView: View {
         }
     }
     .task(id: phase) {
+      if phase == .active { await Purchases.shared.start() }
+    }
+    .task(id: phase) {
       guard phase == .active else { return }
       // Keychain changes may arrive well after the foreground notification.
       while !Task.isCancelled {
