@@ -11,6 +11,7 @@ struct SettingsView: View {
   @ObservedObject private var shop = Purchases.shared
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Namespace private var themeSelection
+  @AppStorage(DashboardSnapshot.hideKey) private var hideWidgets = false
   @State private var showPro = false
   @State private var showTips = false
   @EnvironmentObject private var store: Store
@@ -144,6 +145,8 @@ struct SettingsView: View {
       Button { showTips = true } label: {
         row("Tips", "heart", detail: shop.waitingForTips ? Text("Checking tip history…") : shop.tips.map { Text(verbatim: $0.formatted()) })
       }.sheet(isPresented: $showTips) { ShopView(isTip: true) }
+      Divider()
+      Toggle("Hide widget data", isOn: $hideWidgets)
       Divider()
       ManualButton(chapter: .manual, expanded: true)
       Divider()

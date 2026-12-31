@@ -31,6 +31,19 @@ struct MainView: View {
         }
     }
     .environmentObject(pathManager)
+    #if os(macOS)
+    // Prefer an existing workspace for widget URLs instead of stacking a new window on every click.
+    .handlesExternalEvents(preferring: ["widget"], allowing: ["*"])
+    #endif
+    .onOpenURL { url in
+      guard let route = DashboardWriter.resolve(url) else { return }
+      pathManager.path = NavigationPath()
+      pathManager.widgetRequest = .init(route: route)
+    }
+    .onChange(of: store.sessionID) { _ in
+      pathManager.requestedReview = nil
+      pathManager.widgetRequest = nil
+    }
     .task(id: phase) {
       if phase == .active { await Purchases.shared.start() }
     }

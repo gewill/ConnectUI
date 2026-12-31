@@ -9,6 +9,12 @@ import SwiftUI
 
 class PathManager: ObservableObject {
   @Published var path = NavigationPath()
+  struct WidgetRequest: Equatable {
+    let id = UUID()
+    let route: DashboardSnapshot.Route
+  }
+  @Published var widgetRequest: WidgetRequest?
+  @Published var requestedReview: String?
 
   enum Target: Hashable {
     case settingsView, connectKeyView, languageView, cacheView
