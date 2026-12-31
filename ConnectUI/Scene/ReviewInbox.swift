@@ -74,6 +74,19 @@ struct InboxItem: Identifiable {
     return feed
   }
 
+  func mergeAlerts(_ entries: [ReviewEntry], id: String, apps: [(String, String)]) async {
+    let token = generation
+    if !restored, let disk {
+      let stored = await disk.read(.inbox, as: [String: Snapshot].self) ?? [:]
+      guard generation == token, !Task.isCancelled else { return }
+      cache.merge(stored) { current, saved in current.refreshed >= saved.refreshed ? current : saved }
+      restored = true
+    }
+    cache[id] = Snapshot(entries: entries, refreshed: now(), complete: entries.count < 50)
+    publish(apps)
+    await disk?.write(cache, to: .inbox)
+  }
+
   func invalidate() {
     for feed in details.values { feed.reset() }
     generation = UUID()

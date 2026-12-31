@@ -15,6 +15,10 @@
 		BE0D0B0A2A80007A00F8EA91 /* BaseModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0D0B092A80007A00F8EA91 /* BaseModel.swift */; };
 		BE0D0B0C2A80009700F8EA91 /* RealmProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0D0B0B2A80009700F8EA91 /* RealmProvider.swift */; };
 		BE0D0B0F2A8000C700F8EA91 /* FileKit in Frameworks */ = {isa = PBXBuildFile; productRef = BE0D0B0E2A8000C700F8EA91 /* FileKit */; };
+		ACDE01000000000000000000 = {isa = PBXBuildFile; fileRef = ACDE02000000000000000000; };
+		ACDE01000000000000000001 = {isa = PBXBuildFile; fileRef = ACDE02000000000000000001; };
+		ACDE01000000000000000002 = {isa = PBXBuildFile; fileRef = ACDE02000000000000000002; };
+		ACDE01000000000000000003 = {isa = PBXBuildFile; fileRef = ACDE02000000000000000003; };
 		BE0EE8A22A837CFF00021034 /* Network.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0EE8A12A837CFF00021034 /* Network.swift */; };
 		BE6393E1299CCEBD009FCB70 /* ConnectUIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6393E0299CCEBD009FCB70 /* ConnectUIApp.swift */; };
 		BE6393E3299CCEBD009FCB70 /* AppsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6393E2299CCEBD009FCB70 /* AppsListView.swift */; };
@@ -115,11 +119,16 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        ACDE03000000000000000002 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ConnectUI/Alerts/org.gewill.ConnectUI.refresh.plist; sourceTree = SOURCE_ROOT; };
 		098136622F782330001CD60F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		BE0D0B002A7FF10500F8EA91 /* ChangeLanguageScene.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChangeLanguageScene.swift; sourceTree = "<group>"; };
 		BE0D0B022A7FF72700F8EA91 /* BundleExtensions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BundleExtensions.swift; sourceTree = "<group>"; };
 		BE0D0B092A80007A00F8EA91 /* BaseModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BaseModel.swift; sourceTree = "<group>"; };
 		BE0D0B0B2A80009700F8EA91 /* RealmProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RealmProvider.swift; sourceTree = "<group>"; };
+		ACDE02000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectUI/Alerts/AlertPolicy.swift; sourceTree = SOURCE_ROOT; };
+		ACDE02000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectUI/Alerts/AlertCenter.swift; sourceTree = SOURCE_ROOT; };
+		ACDE02000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectUI/Alerts/AlertRefresh.swift; sourceTree = SOURCE_ROOT; };
+		ACDE02000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectUI/Alerts/AlertSettings.swift; sourceTree = SOURCE_ROOT; };
 		BE0EE8A12A837CFF00021034 /* Network.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Network.swift; sourceTree = "<group>"; };
 		BE6393DD299CCEBD009FCB70 /* ConnectUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ConnectUI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BE6393E0299CCEBD009FCB70 /* ConnectUIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectUIApp.swift; sourceTree = "<group>"; };
@@ -337,6 +346,11 @@
 			isa = PBXGroup;
 			children = (
 				BE8E6F032A7E0CFC008860F6 /* ConnectAPIProvider.swift */,
+				ACDE02000000000000000000,
+				ACDE02000000000000000001,
+				ACDE02000000000000000002,
+				ACDE02000000000000000003,
+				ACDE03000000000000000002,
 				BE0EE8A12A837CFF00021034 /* Network.swift */,
 			);
 			path = Network;
@@ -371,6 +385,7 @@
 				BE6393D9299CCEBD009FCB70 /* Sources */,
 				BE6393DA299CCEBD009FCB70 /* Frameworks */,
 				BE6393DB299CCEBD009FCB70 /* Resources */,
+				ACDE03000000000000000003,
 				C0DEAA000000000000000017,
 				0934BC672D9D052E00D31BB3 /* Embed Frameworks */,
 			);
@@ -468,6 +483,20 @@
 		C0DEAA000000000000000015 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C0DEAA00000000000000000E, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+        ACDE03000000000000000003 = {
+            isa = PBXShellScriptBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            name = "Embed Mac refresh agent";
+            inputPaths = ("$(SRCROOT)/ConnectUI/Alerts/org.gewill.ConnectUI.refresh.plist", );
+            outputPaths = ("$(ALERT_AGENT_PATH)", );
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "set -eu\nif [ \"$PLATFORM_NAME\" = macosx ]; then\n  /bin/mkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\n  /bin/cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nelse\n  /usr/bin/touch \"$SCRIPT_OUTPUT_FILE_0\"\nfi\n";
+        };
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		BE6393D9299CCEBD009FCB70 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -475,6 +504,10 @@
 			files = (
 				C0DEAA00000000000000000A,
 				C0DEAA00000000000000000B,
+				ACDE01000000000000000000,
+				ACDE01000000000000000001,
+				ACDE01000000000000000002,
+				ACDE01000000000000000003,
 				BE0EE8A22A837CFF00021034 /* Network.swift in Sources */,
 				BE8E6EFB2A7DEA44008860F6 /* SettingsView.swift in Sources */,
 				CC8E6EFB2A7DEA44008860F6 /* ManualView.swift in Sources */,
@@ -682,6 +715,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ConnectUI/Info.plist;
+                ALERT_AGENT_PATH = "$(DERIVED_FILE_DIR)/no-mac-agent";
+                "ALERT_AGENT_PATH[sdk=macosx*]" = "$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchAgents/org.gewill.ConnectUI.refresh.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -725,6 +760,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ConnectUI/Info.plist;
+                ALERT_AGENT_PATH = "$(DERIVED_FILE_DIR)/no-mac-agent";
+                "ALERT_AGENT_PATH[sdk=macosx*]" = "$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchAgents/org.gewill.ConnectUI.refresh.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;

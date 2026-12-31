@@ -43,6 +43,10 @@ import WidgetKit
     queue.async { commit(value) }
   }
 
+  static func flush() async {
+    await withCheckedContinuation { done in queue.async { done.resume() } }
+  }
+
   private nonisolated static func commit(_ value: DashboardSnapshot?) {
     guard let file = DashboardFile.shared else { return }
     if let value, value == file.read() { return }
@@ -79,7 +83,7 @@ import WidgetKit
       .sink { [weak self] in self?.refresh() }
   }
 
-  func refresh() {
+  func refresh(preservingUnloaded: Bool = false) {
     guard session == store.sessionID, !store.clearing,
           store.connectKeyModel.hasAccount, catalog.accountID == store.connectKeyModel.id else { return }
     let defaults = UserDefaults.standard
@@ -89,10 +93,12 @@ import WidgetKit
     value.hidden = defaults.bool(forKey: DashboardSnapshot.hideKey)
     if !value.hidden {
       if let total = sales.totalSaleModel, sales.coverage.days == sales.selectedDays, let date = sales.coverage.available.values.max() {
+        let prior = sales.previous.reduce(0.0) { $0 + $1.total.revenue }
+        let change = sales.comparable ? DashboardSnapshot.Sales.comparison(amount: total.revenue, prior: prior) : nil
         value.sales = .init(amount: total.revenue, units: total.units, range: total.showDateRange,
                             partial: !sales.coverage.affected.isEmpty,
                             points: DashboardSnapshot.Sales.trend(sales.trend.map { ($0.total.revenue, $0.span) }),
-                            updated: date)
+                            updated: date, change: change, refunds: total.refunds)
       }
       if !catalog.appModels.isEmpty || catalog.lastUpdated != nil { value.appCount = catalog.appModels.count }
       var versions: [DashboardSnapshot.Version] = []
@@ -112,6 +118,12 @@ import WidgetKit
         .init(app: $0.appID, id: $0.review.id, name: $0.name, title: String($0.review.title.prefix(90)),
               stars: $0.review.rating, date: $0.review.date)
       }
+    }
+    // A background launch has no window and may only have loaded one source.
+    if preservingUnloaded, !value.hidden, let old = DashboardFile.shared?.read(),
+       old.scope == value.scope, !old.hidden {
+      if inbox.updateRange() == nil { value.reviewDate = old.reviewDate; value.reviews = old.reviews }
+      if value.versionDate == nil { value.versionDate = old.versionDate }
     }
     DashboardWriter.publish(value, session: session)
   }

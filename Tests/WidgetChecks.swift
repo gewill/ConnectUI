@@ -3,6 +3,10 @@ import Foundation
 
 @main enum WidgetChecks {
   static func main() throws {
+    let comparison = DashboardSnapshot.Sales.comparison
+    precondition(comparison(125, 100) == 0.25 && comparison(-50, 100) == -1.5)
+    precondition(comparison(0, 0) == nil && comparison(10, -1) == nil)
+    precondition(comparison(.infinity, 1) == nil)
     let trend = DashboardSnapshot.Sales.trend
     precondition(trend([]).isEmpty && trend([(10, 2), (-1, 1)]) == [5, 5, -1])
     let quarter = trend([(30, 30), (60, 30), (90, 30)])
@@ -17,6 +21,14 @@ import Foundation
     a.versions = [.init(app: "20", name: "Private", platform: "Mac", number: "2", state: "rejected")]
     a.reviews = [.init(app: "20", id: "9", name: "Private", title: "Private", stars: 4, date: date)]
     a.sales = .init(amount: -42, units: 2, range: "yesterday", partial: true, points: [1, -43], updated: date)
+    try file.write(a)
+    precondition(file.read() == a)
+    // Older snapshots lack both keys.
+    let legacy = try JSONEncoder().encode(a)
+    let decoded = try JSONDecoder().decode(DashboardSnapshot.self, from: legacy)
+    precondition(decoded.sales != nil && decoded.sales?.change == nil && decoded.sales?.refunds == nil)
+    a.sales?.refunds = 3
+    a.sales?.change = -1.42
     try file.write(a)
     precondition(file.read() == a)
     let route = a.url(.reviews, row: "9")

@@ -19,9 +19,15 @@ import Foundation
 // var provider: APIProvider = .init(configuration: configuration)
 let store = Store.shared
 
-var provider: APIProvider? = try? .init(
-  configuration: APIConfiguration(
-    issuerID: store.connectKeyModel.issuerID,
-    privateKeyID: store.connectKeyModel.privateKeyID,
-    privateKey: store.connectKeyModel.truePrivateKey
-  ))
+var provider: APIProvider? = makeProvider(store.connectKeyModel)
+
+func makeProvider(_ key: ConnectKeyModel) -> APIProvider? {
+  #if DEBUG
+  let executor: RequestExecutor = ReportProbe.enabled ? ReportProbe() : DefaultRequestExecutor()
+  #else
+  let executor = DefaultRequestExecutor()
+  #endif
+  return try? APIProvider(configuration: APIConfiguration(
+    issuerID: key.issuerID, privateKeyID: key.privateKeyID, privateKey: key.truePrivateKey
+  ), requestExecutor: executor)
+}

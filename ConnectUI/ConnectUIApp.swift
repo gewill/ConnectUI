@@ -25,7 +25,22 @@ struct ConnectUIApp: App {
   // MARK: - life cycle
 
   init() {
+    #if os(macOS)
+    if CommandLine.arguments.contains("--check-notifications") {
+      // launchd starts the signed host without a window. A running host has its own scheduler.
+      guard NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier!)
+        .allSatisfy({ $0.processIdentifier == ProcessInfo.processInfo.processIdentifier }) else { exit(0) }
+      NSApplication.shared.setActivationPolicy(.prohibited)
+      Task { @MainActor in
+        let ok = await AlertCenter.shared.runAgent()
+        exit(ok ? 0 : 1)
+      }
+      RunLoop.main.run()
+      exit(1)
+    }
+    #endif
     DashboardWriter.restore()
+    AlertCenter.shared.start()
     print("📦: \(Path.userDocuments)")
   }
 

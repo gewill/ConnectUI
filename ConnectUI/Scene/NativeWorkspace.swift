@@ -210,6 +210,9 @@ struct NativeWorkspace: View {
   private var inbox: ReviewInbox { models.inbox }
   @Binding var appearance: Int
   @State private var units = false
+  @State private var salesResetID = UUID()
+  @State private var chartExpanded = false
+  @State private var chartDismissing = false
   @State private var searchFocused = false
   @Namespace private var navigationSelection
   @State private var page = WorkspacePage.overview
@@ -302,24 +305,7 @@ struct NativeWorkspace: View {
     .onChange(of: phaseForWidgets) { phase in
       if phase == .background { models.dashboard.refresh() }
     }
-    .task(id: path.widgetRequest) {
-      guard let request = path.widgetRequest else { return }
-      path.requestedReview = nil
-      switch request.route {
-      case .overview: page = .overview
-      case .sales: page = .sales; units = false
-      case .apps: page = .apps
-      case .app(let id):
-        page = .apps
-        catalog.selectedAppID = id
-        path.path.append(PathManager.Target.app(id))
-      case .reviews: page = .reviews
-      case let .review(app, id):
-        path.requestedReview = app + "/" + id
-        page = .reviews
-      }
-      path.widgetRequest = nil
-    }
+    .task(id: path.widgetRequest) { openWidget() }
     .onChange(of: page) { selected in
       path.page = selected
       Haptic.selection()
@@ -343,6 +329,9 @@ struct NativeWorkspace: View {
     }
     .background(DirectoryRecovery(catalog: catalog, sales: sales))
     .background(InboxLoader(catalog: catalog, sales: sales, inbox: inbox, page: page))
+    .onReceive(NotificationCenter.default.publisher(for: .alertSales)) { note in
+      if note.object as? String == store.connectKeyModel.id { sales.restoreAlertCache() }
+    }
     .onReceive(NotificationCenter.default.publisher(for: Store.clearingSales)) { note in
       guard note.object as? String == catalog.accountID else { return }
       sales.clearMemory()
@@ -352,6 +341,45 @@ struct NativeWorkspace: View {
       catalog.resetIcons()
     }
     .onDisappear { sales.stopPrefetch(); sales.cancelTask() }
+  }
+
+  private func openWidget() {
+    guard let request = path.widgetRequest, !chartDismissing else { return }
+    if chartExpanded {
+      // Keep the latest request until the presenter can show another sheet.
+      chartDismissing = true
+      chartExpanded = false
+      return
+    }
+    path.requestedReview = nil
+    switch request.route {
+    case .overview: page = .overview
+    case .sales:
+      // Reset the retained filter, ranking and cursor, keeping the loaded period.
+      if let event = request.alert {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        if let date = formatter.date(from: event.date) {
+          sales.selectedDate = date
+          sales.reportRange = event.kind == .weekly ? .day7 : .day1
+          sales.loadApps()
+        }
+      }
+      salesResetID = request.id
+      units = false
+      page = .sales
+    case .apps: page = .apps
+    case .app(let id):
+      page = .apps
+      catalog.selectedAppID = id
+      path.path.append(PathManager.Target.app(id))
+    case .reviews: page = .reviews
+    case let .review(app, id):
+      path.requestedReview = app + "/" + id
+      page = .reviews
+    }
+    path.widgetRequest = nil
   }
 
   private func refreshPage() {
@@ -465,7 +493,12 @@ struct NativeWorkspace: View {
     switch target {
     case .overview: OverviewView(catalog: catalog, sales: sales, inbox: inbox, page: $page, units: $units)
     case .apps: AppsListView(viewModel: catalog, active: page == .apps)
-    case .sales: ReportView(viewModel: sales, catalog: catalog, units: $units)
+    case .sales:
+      ReportView(viewModel: sales, catalog: catalog, units: $units, expanded: $chartExpanded) {
+        chartDismissing = false
+        openWidget()
+      }
+      .id(salesResetID)
     case .reviews: InboxView(catalog: catalog, inbox: inbox, active: page == .reviews)
     }
   }
@@ -533,6 +566,7 @@ private struct DirectoryRecovery: View {
   var body: some View {
     let input = Input(available: phase == .active && network.online, ticket: catalog.recoveryID)
     Color.clear
+      .task(id: input.available) { await sales.maintainRates(online: input.available) }
       .onAppear { catalog.updateRecovery(available: input.available, sales: sales) }
       .onChange(of: input) { catalog.updateRecovery(available: $0.available, sales: sales) }
       .onDisappear { catalog.updateRecovery(available: false, sales: sales) }

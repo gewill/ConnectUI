@@ -86,7 +86,7 @@ extension DashboardSnapshot {
     data.language = LocaleConstants.systemLanguage.rawValue
     data.appCount = 3
     data.sales = .init(amount: 128.64, units: 286, range: "12/01 – 12/07", partial: false,
-                       points: [8, 18, 14, 23, 17, 21, 27], updated: Date())
+                       points: [8, 18, 14, 23, 17, 21, 27], updated: Date(), change: 0.126, refunds: 2)
     data.versions = [.init(app: "1", name: "ConnectUI", platform: "iOS", number: "2.0", state: "in_review")]
     data.reviews = [.init(app: "1", id: "1", name: "ConnectUI", title: "★★★★★", stars: 5, date: Date())]
     return data
@@ -124,7 +124,7 @@ struct DashboardView: View {
   }
 
   private var card: some View {
-    VStack(alignment: .leading, spacing: large ? 12 : 6) {
+    VStack(alignment: .leading, spacing: large ? 12 : small ? 3 : 5) {
       HStack(spacing: 6) {
         Image(systemName: section.icon).widgetAccentable()
         Text(LocalizedStringKey(small ? section.shortTitle : section.title))
@@ -154,7 +154,7 @@ struct DashboardView: View {
         Text(verbatim: sale.amount.formatted(.currency(code: "USD").locale(locale)))
           .font(.system(large ? .largeTitle : .title2, design: .rounded, weight: .bold))
           .lineLimit(1).minimumScaleFactor(0.65)
-        if sale.partial { Text("Partial total").font(.caption.bold()).foregroundStyle(.orange) }
+        indicators(sale)
         if section == .sales || large {
           if !sale.partial && sale.points.count > 1 {
             bars(sale.points)
@@ -180,8 +180,18 @@ struct DashboardView: View {
       ForEach(Array(data.versions.prefix(large ? 5 : small ? 1 : 2).enumerated()), id: \.offset) { _, row in
         let label = VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: row.name).font(.subheadline.bold()).lineLimit(1)
-          Text(verbatim: "\(row.platform) \(row.number)  ") + Text(LocalizedStringKey(row.state))
-        }.font(.caption).foregroundStyle(row.priority == 0 ? Color.red : .primary).lineLimit(small ? 3 : 1)
+          HStack(spacing: 4) {
+            Text(verbatim: "\(row.platform) \(row.number)").foregroundStyle(.secondary)
+            if !small { Spacer(minLength: 0) }
+            Text(LocalizedStringKey(row.state)).bold()
+              .fixedSize(horizontal: false, vertical: true)
+              .foregroundStyle(row.priority == 0 ? Color.red : ink)
+              .padding(.horizontal, 5).padding(.vertical, 1)
+              .background((row.priority == 0 ? Color.red : ink).opacity(0.12), in: Capsule())
+          }
+        }.font(.caption).lineLimit(small ? 3 : 1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(Rectangle())
         if small { label } else { Link(destination: data.url(.status, row: row.app)) { label } }
       }
       Spacer(minLength: 0)
@@ -201,10 +211,43 @@ struct DashboardView: View {
     VStack(alignment: .leading, spacing: 3) {
       Text(verbatim: row.name).font(.subheadline.bold()).lineLimit(1)
       HStack {
-        Text(verbatim: String(repeating: "★", count: min(5, max(0, row.stars)))).foregroundStyle(.orange)
+        HStack(spacing: 2) {
+          ForEach(1...5, id: \.self) { star in
+            Image(systemName: star <= row.stars ? "star.fill" : "star")
+          }
+        }.foregroundStyle(.orange).accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text("\(row.stars) of 5 stars"))
         if !small { Text(row.date, style: .date).foregroundStyle(.secondary) }
       }.font(.caption)
       Text(verbatim: row.title).font(.caption).lineLimit(small ? 1 : 2)
+    }
+  }
+
+  @ViewBuilder private func indicators(_ sale: DashboardSnapshot.Sales) -> some View {
+    let refunds = sale.refunds ?? 0
+    if sale.partial || sale.change != nil || refunds > 0 {
+      HStack(spacing: 5) {
+        if sale.partial {
+          Text("Partial total").foregroundStyle(.orange)
+        } else if let change = sale.change {
+          let flat = abs(change) < 0.0005
+          let percent = (flat ? 0.0 : change).formatted(.percent.precision(.fractionLength(1))
+            .sign(strategy: flat ? .never : .always()).locale(locale))
+          Text(verbatim: percent).monospacedDigit()
+            .foregroundStyle(flat ? Color.secondary : change > 0 ? .green : .red)
+            .accessibilityLabel(Text("vs. previous period") + Text(verbatim: " " + percent))
+          if !small { Text("vs. previous period").foregroundStyle(.secondary) }
+        }
+        if refunds > 0 {
+          HStack(spacing: 2) {
+            Image(systemName: "arrow.uturn.backward.circle.fill")
+            if !small { Text("Refunds") }
+            Text(verbatim: String(refunds))
+          }.foregroundStyle(.orange).fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Refunds") + Text(verbatim: " " + String(refunds)))
+        }
+      }.font(.caption2.bold()).lineLimit(1)
     }
   }
 

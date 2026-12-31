@@ -18,18 +18,19 @@ struct ReportView: View {
   let catalog: AppsListViewModel
   @Binding var units: Bool
   @State private var filter: SalesFilter?
-  @State private var expanded = false
+  @Binding var expanded: Bool
+  let onChartDismiss: () -> Void
 
   var body: some View {
     GeometryReader { proxy in
       page(wide: proxy.size.width >= 700 && type < .xxLarge)
     }
     #if os(iOS)
-    .fullScreenCover(isPresented: $expanded) {
+    .fullScreenCover(isPresented: $expanded, onDismiss: onChartDismiss) {
       SalesDetail(model: viewModel, units: $units, filter: filter, catalog: catalog)
     }
     #else
-    .sheet(isPresented: $expanded) {
+    .sheet(isPresented: $expanded, onDismiss: onChartDismiss) {
       SalesDetail(model: viewModel, units: $units, filter: filter, catalog: catalog)
         .workspaceScale()
         // Sheets on the Mac fall back to the system locale.

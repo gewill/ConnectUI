@@ -410,7 +410,76 @@ struct ReportChecks {
     print("Prefetch reuse, exact gaps, account switch, foreground handoff and 429 cooldown passed")
   }
 
+  private actor Feed {
+    var calls = 0
+    var data = Data()
+    func set(_ data: Data) { self.data = data }
+    func load() async throws -> Data {
+      calls += 1
+      try await Task.sleep(for: .milliseconds(15))
+      if data.isEmpty { throw URLError(.notConnectedToInternet) }
+      return data
+    }
+  }
+
+  static func checkExchangeRates() async throws {
+    let id = UUID().uuidString
+    defer { UserDefaults.standard.removePersistentDomain(forName: id) }
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: id, objectTypes: [CurrencyModel.self]))
+    let config = db.configuration
+    let feed = Feed()
+    func client() -> ExchangeRates { ExchangeRates(suite: id) { try await feed.load() } }
+    let rates = client()
+    let now = Date(timeIntervalSince1970: 1798743600)
+    let next = now.addingTimeInterval(21600)
+    func payload(_ value: Double, date: String = "Thu, 31 Dec 2026 18:57:19 GMT") throws -> Data {
+      var rows = [String: [String: Any]]()
+      for code in ["EUR", "GBP", "CNY", "JPY"] + (0..<100).map({ String(format: "X%02d", $0) }) {
+        rows[code.lowercased()] = ["code": code, "rate": value, "date": date]
+      }
+      return try JSONSerialization.data(withJSONObject: rows)
+    }
+    func check(_ expected: Bool, _ time: Date, calls: Int, online: Bool = true) async {
+      let result = await rates.update(config, online: online, now: time)
+      let count = await feed.calls
+      precondition(result == expected && count == calls)
+      db.refresh()
+    }
+    // Existing database with no reliable success marker.
+    let old = CurrencyModel()
+    old.code = "EUR"
+    old.rate = 3
+    try db.write { db.add(old) }
+    await check(false, now, calls: 0, online: false)
+    await check(false, now, calls: 1)
+    await feed.set(try payload(2))
+    async let first = rates.update(config, online: true, now: now)
+    async let second = rates.update(config, online: true, now: now)
+    let results = await [first, second]
+    precondition(results == [true, true])
+    await check(true, now, calls: 2)
+    let restored = await client().update(config, online: true, now: now)
+    let afterRestart = await feed.calls
+    precondition(restored && afterRestart == 2 && old.rate == 2)
+    await check(false, next, calls: 2, online: false)
+    await feed.set(Data("{}".utf8))
+    await check(false, next, calls: 3)
+    await feed.set(try payload(0))
+    await check(false, next, calls: 4)
+    await feed.set(try payload(1, date: "Wed, 30 Dec 2026 18:57:19 GMT"))
+    await check(false, next, calls: 5)
+    precondition(old.rate == 2)
+    await feed.set(try payload(1))
+    await check(true, next, calls: 6)
+    precondition(old.rate == 1)
+    try db.write { old.rate = 10 }
+    await check(true, next, calls: 7)
+    precondition(old.rate == 1)
+    print("FX offline, retry, coalescing, restart, expiry, invalid responses, rollback and drift passed")
+  }
+
   static func main() async throws {
+    try await checkExchangeRates()
     checkPrefetchPolicy()
     checkEntryOrder()
     try await checkPrefetch()

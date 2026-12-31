@@ -22,6 +22,15 @@ struct DashboardSnapshot: Codable, Equatable {
     let partial: Bool
     let points: [Double]
     let updated: Date
+    // Optional for snapshots written before comparison and refund support.
+    var change: Double?
+    var refunds: Int?
+
+    static func comparison(amount: Double, prior: Double) -> Double? {
+      guard prior > 0 else { return nil }
+      let delta = (amount - prior) / prior
+      return delta.isFinite ? delta : nil
+    }
 
     // Keep the entire selected interval. A monthly report contributes its
     // daily average to each covered day, without overweighting short periods.

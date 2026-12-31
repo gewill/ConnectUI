@@ -18,12 +18,13 @@ class PathManager: ObservableObject {
   struct WidgetRequest: Equatable {
     let id = UUID()
     let route: DashboardSnapshot.Route
+    var alert: AlertEvent? = nil
   }
   @Published var widgetRequest: WidgetRequest?
   @Published var requestedReview: String?
 
   enum Target: Hashable {
-    case settingsView, connectKeyView, languageView, cacheView
+    case alerts, settingsView, connectKeyView, languageView, cacheView
     case licenses, openSource(OpenSourceModel), app(String), reviews(String)
   }
 

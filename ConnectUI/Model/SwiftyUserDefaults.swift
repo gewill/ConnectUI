@@ -10,6 +10,5 @@ enum UserDefaultsKeys: String {
   case connectKeyModel
   case reportRange
   case requestDataIgnoreCaches
-  case lastCheckRatesDate
   case selectedDate
 }

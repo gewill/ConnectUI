@@ -161,6 +161,11 @@ struct SettingsView: View {
         SettingsRow("Language", "globe", detail: Text(language.selection.title))
       }
       Divider()
+      NavigationLink(value: PathManager.Target.alerts) {
+        SettingsRow("Notifications", "bell.badge")
+      }
+      .disabled(!store.connectKeyModel.hasAccount)
+      Divider()
       NavigationLink(value: PathManager.Target.cacheView) {
         SettingsRow("Caches", "internaldrive.fill")
       }

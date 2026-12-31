@@ -4,7 +4,6 @@ import Gzip
 import RealmSwift
 import SwiftCSV
 import SwiftUI
-import SwiftyJSON
 
 // A period owns a disjoint set of calendar days. Aggregate keys never match
 // legacy yyyy-MM-dd rows, even when a week and month start on the same day.
@@ -318,7 +317,6 @@ extension Array where Element == SalesEntry {
   @AppStorage(UserDefaultsKeys.selectedDate.rawValue) var selectedDate: Date = Date.now.addingTimeInterval(Date.oneDayInSeconds * -2)
   @AppStorage(UserDefaultsKeys.reportRange.rawValue) var reportRange: ReportRange = .day7
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) var requestDataIgnoreCaches: Bool = false
-  @AppStorage(UserDefaultsKeys.lastCheckRatesDate.rawValue) var lastCheckRatesDate: TimeInterval = Date().yesterday.unixTimestamp
 
   // Either picker can change the range. Load once at the point of intent,
   // even when the other picker is still mounted.
@@ -420,6 +418,7 @@ extension Array where Element == SalesEntry {
   private var knownKeys: Set<String> = []
   private var cacheValid = false
   private var databaseToken: NotificationToken?
+  private let refreshRates: Bool
   private let currencyModels: Results<CurrencyModel>
   private let source: () -> SalesSource?
   private var accountID: String?
@@ -430,7 +429,7 @@ extension Array where Element == SalesEntry {
     self.realm = realm
     self.source = source
     currencyModels = realm.objects(CurrencyModel.self)
-    if refreshRates { getRates() }
+    self.refreshRates = refreshRates
     databaseToken = realm.observe { [weak self] _, _ in self?.cacheValid = false }
     token = currencyModels.observe { [weak self] change in
       guard let self, case .update = change, let accountID else { return }
@@ -883,6 +882,41 @@ extension Array where Element == SalesEntry {
   }
 
   // Never replace a cached day with an empty or malformed response.
+  // A background notification check never starts a report download for the widget.
+  func restoreSelectedPeriod(account: String) {
+    accountID = account
+    loadedDailyDetail = dailyDetail
+    restore(selectedDays, account: account, replan: true)
+  }
+
+  func restoreAlertCache() {
+    guard let accountID, !isLoadingPage, !coverage.days.isEmpty else { return }
+    realm.refresh()
+    cacheValid = false
+    restore(coverage.days, account: accountID, failures: coverage.failures, replan: true)
+  }
+
+  nonisolated static func cacheAlertReport(_ bytes: Data, key: String, account: String,
+                                          configuration: Realm.Configuration) async throws {
+    let rows = try parseReport(bytes)
+    let date = key.hasPrefix("W:") ? String(key.dropFirst(2)) : key
+    let parts = date.split(separator: "-")
+    guard parts.count == 3 else { throw ReportFailure.invalidReport }
+    let format = DateFormatter()
+    format.locale = Locale(identifier: "en_US_POSIX")
+    format.timeZone = TimeZone(secondsFromGMT: 0)
+    format.dateFormat = "yyyy-MM-dd"
+    guard let last = format.date(from: date) else { throw ReportFailure.invalidReport }
+    format.dateFormat = "MM/dd/yyyy"
+    let end = format.string(from: last)
+    let start = format.string(from: last.addingTimeInterval(key.hasPrefix("W:") ? -6 * 86400 : 0))
+    guard rows.allSatisfy({ $0.endDate == end && $0.beginDate == start }) else {
+      throw ReportFailure.invalidReport
+    }
+    try Task.checkCancellation()
+    _ = try await Writer.shared.replace([key: rows], account: account, configuration: configuration)
+  }
+
   private nonisolated static func parseReport(_ data: Data) throws -> [SalesRow] {
     guard let raw = try? data.gunzipped(), let text = String(data: raw, encoding: .utf8),
           let csv = try? CSV<Named>(string: text, delimiter: .tab, loadColumns: false), !csv.rows.isEmpty
@@ -900,7 +934,8 @@ extension Array where Element == SalesEntry {
     var result: [String: Day] = [:]
     for period in plan where knownKeys.contains(period.key) {
       let key = period.key
-      if cacheValid, let hit = reusable[key] {
+      if cacheValid, let hit = reusable[key],
+         hit.day.conversions.allSatisfy({ rateForPass($0.key) == $0.value }) {
         result[key] = hit.day
         continue
       }
@@ -1048,46 +1083,16 @@ extension Array where Element == SalesEntry {
     return currency?.rate ?? 1
   }
   
-  func getRates() {
-    if currencyModels.isEmpty || Date().yesterday.unixTimestamp >= lastCheckRatesDate {
-      Task {
-        do {
-          let currencies = try await Network().loadCurrencies()
-          self.updateCurrencies(currencies: currencies)
-          lastCheckRatesDate = Date().unixTimestamp
-        } catch {
-          print("Request failed with error: \(error)")
-          self.loadRatesJSON()
-        }
-      }
-    }
-  }
-  
-  func updateCurrencies(currencies: [CurrencyModel]) {
-    if currencies.isEmpty {
-      loadRatesJSON()
-    } else {
-      saveCurrencies(currencies: currencies)
-    }
-  }
-  
-  func loadRatesJSON() {
-    guard currencyModels.count == 0 else { return }
-
-    if let url = Bundle.main.url(forResource: "currency", withExtension: "json"),
-       let data = try? Data(contentsOf: url)
-    {
-      let dic = JSON(data).dictionaryValue
-      let result = dic.values.map { json in
-        CurrencyModel(json: json)
-      }
-      saveCurrencies(currencies: result)
-    }
-  }
-
-  func saveCurrencies(currencies: [CurrencyModel]) {
-    realm.writeAsync {
-      self.realm.add(currencies, update: .all)
+  func maintainRates(online: Bool) async {
+    guard refreshRates else { return }
+    var retry = 60
+    while !Task.isCancelled {
+      let success = await ExchangeRates.shared.update(realm.configuration, online: online)
+      guard online, !Task.isCancelled else { return }
+      let next = TimeInterval(ExchangeRates.slot(Date()) + 1) * 21600
+      let wait = success ? max(1, next - Date().timeIntervalSince1970) : Double(retry)
+      retry = success ? 60 : min(retry * 2, 1800)
+      do { try await Task.sleep(for: .seconds(wait)) } catch { return }
     }
   }
 }

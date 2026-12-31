@@ -37,6 +37,9 @@ struct MainView: View {
     // Prefer an existing workspace for widget URLs instead of stacking a new window on every click.
     .handlesExternalEvents(preferring: ["widget"], allowing: ["*"])
     #endif
+    .onReceive(AlertCenter.shared.$route) { _ in
+      Task { @MainActor in AlertCenter.shared.open(in: pathManager) }
+    }
     .onOpenURL { url in
       guard let route = DashboardWriter.resolve(url) else { return }
       pathManager.path = []
@@ -45,6 +48,9 @@ struct MainView: View {
     .onChange(of: store.sessionID) { _ in
       pathManager.requestedReview = nil
       pathManager.widgetRequest = nil
+    }
+    .task(id: phase) {
+      if phase == .active { await AlertCenter.shared.foreground() }
     }
     .task(id: phase) {
       if phase == .active { await Purchases.shared.start() }
@@ -69,6 +75,8 @@ struct MainView: View {
   @ViewBuilder
   func destinationView(for target: PathManager.Target) -> some View {
     switch target {
+    case .alerts:
+      AlertSettings(realm: realm).id(store.sessionID)
     case .settingsView:
       SettingsView()
     case .connectKeyView:

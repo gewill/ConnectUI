@@ -107,8 +107,10 @@ class Store: ObservableObject {
   }
 
   @MainActor private func activate(_ next: AccountBook) {
+    let old = book
     book = next
     updateAPIProvider()
+    AlertCenter.shared.accountChanged(from: old, to: next)
   }
 
   static let shared = Store()
@@ -181,11 +183,34 @@ class Store: ObservableObject {
     buildIcons = disk.map { BuildIconCache(disk: $0) }
     catalogFreshness = CatalogFreshness(disk: disk)
     sessionInbox = nil
-    provider = try? APIProvider(
-      configuration: APIConfiguration(
-        issuerID: connectKeyModel.issuerID,
-        privateKeyID: connectKeyModel.privateKeyID,
-        privateKey: connectKeyModel.truePrivateKey
-      ))
+    provider = makeProvider(connectKeyModel)
   }
 }
+
+#if DEBUG
+// Opt-in, process-local QA. Never log a URL, query, header, account ID or response.
+final class ReportProbe: RequestExecutor {
+  private static let mode = ProcessInfo.processInfo.environment["CONNECTUI_REPORT_PROBE"]
+  static let enabled = mode == "offline" || mode == "count"
+  private let base = DefaultRequestExecutor()
+
+  static func allow(_ kind: String) -> Bool {
+    guard enabled else { return true }
+    let offline = mode == "offline"
+    NSLog("ReportProbe %@ %@", kind, offline ? "blocked" : "sent")
+    return !offline
+  }
+
+  func execute(_ request: URLRequest, completion: @escaping (Result<Response<Data>, Error>) -> Void) {
+    guard Self.allow(request.url?.lastPathComponent == "salesReports" ? "sales" : "asc") else {
+      return completion(.failure(URLError(.notConnectedToInternet)))
+    }
+    base.execute(request, completion: completion)
+  }
+
+  func download(_ request: URLRequest, completion: @escaping (Result<Response<URL>, Error>) -> Void) {
+    guard Self.allow("download") else { return completion(.failure(URLError(.notConnectedToInternet))) }
+    base.download(request, completion: completion)
+  }
+}
+#endif
