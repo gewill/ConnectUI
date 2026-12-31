@@ -936,20 +936,23 @@ extension Array where Element == SalesEntry {
       accumulate(row, into: &day.products[sku]!, conversions: &day.conversions, lookup: rate)
       if !row.countryCode.isEmpty { day.detailed = true }
       if !row.parentSKU.isEmpty, row.productType == .iap { day.parents[sku] = row.parentSKU }
-      func count(_ key: String, in values: inout [String: SaleReportModel]) {
-        var value = values[key] ?? SaleReportModel(id: key, title: key, productType: .total, showDateRange: date,
-                                                   update: 0, units: 0, revenue: 0)
-        accumulate(row, into: &value, conversions: &day.conversions, lookup: rate)
-        values[key] = value
-      }
-      count(row.countryCode, in: &day.countries)
-      count(row.device, in: &day.devices)
+      let country = row.countryCode, device = row.device
+      var place = day.countries[country] ?? blank(country, date: date)
+      accumulate(row, into: &place, conversions: &day.conversions, lookup: rate)
+      day.countries[country] = place
+      var hardware = day.devices[device] ?? blank(device, date: date)
+      accumulate(row, into: &hardware, conversions: &day.conversions, lookup: rate)
+      day.devices[device] = hardware
     }
     if !day.detailed {
       day.countries = [:]
       day.devices = [:]
     }
     return day
+  }
+
+  private nonisolated static func blank(_ key: String, date: String) -> SaleReportModel {
+    SaleReportModel(id: key, title: key, productType: .total, showDateRange: date, update: 0, units: 0, revenue: 0)
   }
 
   private func publish(_ state: ReportCoverage) {
