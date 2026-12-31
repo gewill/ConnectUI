@@ -262,13 +262,8 @@ struct SalesPlot: View, Equatable {
     }
   }
 
-  // Follow only sideways drags so the page can still scroll vertically.
-  private func scrub(index: @escaping (CGFloat) -> Int?) -> some Gesture {
-    DragGesture(minimumDistance: 12)
-      .onChanged { value in
-        guard scrubs, abs(value.translation.width) > abs(value.translation.height) else { return }
-        if let day = index(value.location.x), day != cursor { select(day) }
-      }
+  private func scrub(_ x: CGFloat, index: (CGFloat) -> Int?) {
+    if let day = index(x), day != cursor { select(day) }
   }
 
   // Periods have different widths. Draw them together and leave missing
@@ -287,7 +282,7 @@ struct SalesPlot: View, Equatable {
       }
       .contentShape(Rectangle())
       .onTapGesture { location in tap(index(location.x)) }
-      .simultaneousGesture(scrub(index: index), including: scrubs ? .all : .subviews)
+      .onSidewaysDrag(enabled: scrubs) { scrub($0, index: index) }
       .onContinuousHover { scan($0, index: index) }
     }
   }
@@ -338,7 +333,7 @@ struct SalesPlot: View, Equatable {
         }
         Rectangle().fill(.clear).contentShape(Rectangle())
           .onTapGesture { location in tap(index(location.x)) }
-          .simultaneousGesture(scrub(index: index), including: scrubs ? .all : .subviews)
+          .onSidewaysDrag(enabled: scrubs) { scrub($0, index: index) }
           .onContinuousHover { scan($0, index: index) }
         if let days, let cursor, days.indices.contains(cursor) {
           let frame = geo[proxy.plotAreaFrame]
@@ -370,6 +365,65 @@ struct SalesPlot: View, Equatable {
     .background(.white.opacity(0.94), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
   }
 }
+
+private extension View {
+  // Follow only sideways drags so the page can still scroll vertically.
+  @ViewBuilder func onSidewaysDrag(enabled: Bool, action: @escaping (CGFloat) -> Void) -> some View {
+    #if os(iOS)
+    if #available(iOS 18, *) {
+      gesture(SidewaysPan(enabled: enabled, action: action))
+    } else {
+      sidewaysDrag(enabled: enabled, action: action)
+    }
+    #else
+    sidewaysDrag(enabled: enabled, action: action)
+    #endif
+  }
+
+  private func sidewaysDrag(enabled: Bool, action: @escaping (CGFloat) -> Void) -> some View {
+    simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { value in
+      guard abs(value.translation.width) > abs(value.translation.height) else { return }
+      action(value.location.x)
+    }, including: enabled ? .all : .subviews)
+  }
+}
+
+#if os(iOS)
+// From iOS 18 a SwiftUI drag keeps the enclosing scroll view from moving,
+// even as a simultaneous gesture. Refuse vertical pans before they begin.
+@available(iOS 18, *)
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
+  let enabled: Bool
+  let action: (CGFloat) -> Void
+
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+      guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+      let velocity = pan.velocity(in: pan.view)
+      return abs(velocity.x) > abs(velocity.y)
+    }
+  }
+
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    let pan = UIPanGestureRecognizer()
+    pan.maximumNumberOfTouches = 1
+    pan.delegate = context.coordinator
+    pan.isEnabled = enabled
+    return pan
+  }
+
+  func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    recognizer.isEnabled = enabled
+  }
+
+  func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    guard recognizer.state == .began || recognizer.state == .changed else { return }
+    action(context.converter.localLocation.x)
+  }
+}
+#endif
 
 // Report days are calendar dates without a time zone. Format them in UTC.
 enum SalesDay {
