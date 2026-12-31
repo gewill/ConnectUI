@@ -178,8 +178,48 @@ struct ReportChecks {
     precondition(app.children.map(\.key) == ["alpha", "addon"] && app.children[0].model.revenue == 4)
     precondition(vm.slice(SalesFilter(keys: app.keys, title: "")).total.revenue == 6)
     vm.reloadDetails()
-    precondition(vm.task == nil || calls == 2)
+    await vm.task?.value
+    precondition(calls == 2)
     print("Countries, devices, refunds, purchase grouping, older snapshots and explicit reload passed")
+  }
+
+  // A throttled reload must stop, keep the cached rows and stay retryable.
+  static func checkThrottledReload() async throws {
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
+                                                   objectTypes: [SaleModel.self, CurrencyModel.self]))
+    let plain = try fixture(units: 2)
+    let header = "Apple Identifier\tSKU\tTitle\tProduct Type Identifier\tUnits\tDeveloper Proceeds\tCurrency of Proceeds\tCountry Code\tDevice"
+    let detailed = try Data("\(header)\n1\tDemo\tExample\t1\t2\t2.50\tUSD\tUS\tiPhone\n".utf8).gzipped()
+    var calls = 0, throttled = false, data = plain
+    let vm = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: "throttled") { _ in
+        calls += 1
+        if throttled { throw ReportFailure.request(429) }
+        return data
+      }
+    }, refreshRates: false)
+    vm.dailyDetail = true
+    vm.reportRange = .day30
+    vm.requestDataIgnoreCaches = false
+    vm.loadApps()
+    await vm.task?.value
+    let before = vm.ranking.map(\.model)
+    precondition(calls == 30 && vm.undetailed.count == 30)
+    throttled = true
+    calls = 0
+    vm.reloadDetails()
+    await vm.task?.value
+    precondition(calls <= 4 && vm.coverage.failures.count == 30 && vm.coverage.missing.isEmpty)
+    precondition(vm.coverage.failures.values.allSatisfy { $0 == .request(429) })
+    precondition(vm.undetailed.count == 30 && vm.ranking.map(\.model) == before)
+    throttled = false
+    data = detailed
+    calls = 0
+    vm.reloadDetails()
+    await vm.task?.value
+    precondition(calls == 30 && vm.undetailed.isEmpty && vm.coverage.failures.isEmpty)
+    precondition(vm.ranking.map(\.model) == before && vm.entries(by: .country) { $0 }.map(\.id) == ["US"])
+    print("Throttled detail reload stopped early, kept the cache and completed on retry")
   }
 
   static func checkGroupedQueue() async throws {
@@ -367,6 +407,7 @@ struct ReportChecks {
     try await checkGroupedQueue()
     try await checkLocalAggregation()
     try await checkDetails()
+    try await checkThrottledReload()
     let config = Realm.Configuration(inMemoryIdentifier: UUID().uuidString,
                                      objectTypes: [SaleModel.self, CurrencyModel.self])
     let db = try await Realm(configuration: config)
