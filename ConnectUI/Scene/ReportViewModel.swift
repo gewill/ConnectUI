@@ -1138,15 +1138,24 @@ extension ReportViewModel {
 
   // Rank the products of the report covering one day of the window.
   func top(at index: Int?, units: Bool, limit: Int = 5) -> [SalesEntry] {
+    leaders(at: index, units: units, limit: limit).rows
+  }
+
+  // `rest` totals every product left out, including refunds, so that the
+  // rows and the rest always add up to the amount in the chart.
+  func leaders(at index: Int?, units: Bool, limit: Int = 5) -> (rows: [SalesEntry], rest: SaleReportModel?) {
     var values = entries
     if let index {
       guard coverage.days.indices.contains(index),
             let period = periods.first(where: { $0.days.contains(coverage.days[index]) }),
-            let day = summaries[period.key] else { return [] }
+            let day = summaries[period.key] else { return ([], nil) }
       values = day.products.map { SalesEntry(id: $0.key, model: $0.value) }
     }
-    return Array(values.sorted(by: units ? .units : .revenue, ascending: false, units: units)
-      .filter { $0.model.amount(units: units) > 0 }.prefix(limit))
+    let sorted = values.sorted(by: units ? .units : .revenue, ascending: false, units: units)
+    let rows = Array(sorted.filter { $0.model.amount(units: units) > 0 }.prefix(limit))
+    let shown = Set(rows.map(\.id))
+    let others = sorted.filter { !shown.contains($0.id) && $0.model.amount(units: units) != 0 }
+    return (rows, others.isEmpty ? nil : total(others.map(\.model), range: ""))
   }
 
   private func merged(_ grouped: [String: Day], periods: [SalesPeriod],

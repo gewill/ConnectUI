@@ -116,7 +116,7 @@ struct SalesDetail: View {
 
   private var products: some View {
     VStack(alignment: .leading, spacing: 10) {
-      let rows = model.top(at: cursor, units: units)
+      let (rows, rest) = model.leaders(at: cursor, units: units)
       let parents = model.parents
       HStack {
         Text("Top products").font(.headline)
@@ -127,7 +127,7 @@ struct SalesDetail: View {
             .font(.caption)
         }
       }
-      if rows.isEmpty { Text("—") }
+      if rows.isEmpty && rest == nil { Text("—") }
       ForEach(rows) { row in
         HStack(spacing: 10) {
           SalesArtwork(catalog: catalog, model: row.model, sku: row.key, parent: parents[row.key], size: 26)
@@ -136,6 +136,16 @@ struct SalesDetail: View {
           Text(verbatim: row.model.display(units: units, locale: locale))
             .font(.subheadline.weight(.semibold).monospacedDigit())
             // Shorten the title instead of breaking the amount.
+            .lineLimit(1).fixedSize()
+        }
+        .accessibilityElement(children: .combine)
+      }
+      if let rest {
+        HStack(spacing: 10) {
+          Text("Other products").font(.subheadline)
+          Spacer(minLength: 8)
+          Text(verbatim: rest.display(units: units, locale: locale))
+            .font(.subheadline.weight(.semibold).monospacedDigit())
             .lineLimit(1).fixedSize()
         }
         .accessibilityElement(children: .combine)

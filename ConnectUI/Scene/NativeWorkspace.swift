@@ -74,7 +74,13 @@ extension View {
 
   // Let the label supply the icon and size instead of a bezel and an arrow.
   func workspaceMenu() -> some View {
+    #if os(macOS)
+    // Borderless menus on the Mac ignore the label's frame, so only the symbol
+    // takes clicks. Button menus keep the full 44 point area.
+    menuStyle(.button).buttonStyle(WorkspacePress(.icon)).menuIndicator(.hidden)
+    #else
     menuStyle(.borderlessButton).menuIndicator(.hidden)
+    #endif
   }
 }
 
@@ -259,7 +265,9 @@ struct NativeWorkspace: View {
             }.padding(.horizontal, 16)
           }
           content
-            .environment(\.workspaceShowsPageTitle, !wide && page != .apps)
+            // Independent of the current page. A retained page would otherwise
+            // drop its own title while it fades in. Apps never reads this.
+            .environment(\.workspaceShowsPageTitle, !wide)
             .environment(\.workspaceShort, short)
             .onPreferenceChange(SearchFocusKey.self) { searchFocused = $0 }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -397,9 +405,14 @@ struct NativeWorkspace: View {
         .foregroundStyle(page == item ? workspaceTint : Color.secondary)
         .background {
           if page == item {
-            RoundedRectangle(cornerRadius: WorkspaceRadius.control)
+            let highlight = RoundedRectangle(cornerRadius: WorkspaceRadius.control)
               .fill(workspaceTint.opacity(0.12))
-              .matchedGeometryEffect(id: "page", in: navigationSelection)
+            // A nil animation alone still lets the matched highlight slide.
+            if reduceMotion {
+              highlight.transition(.identity)
+            } else {
+              highlight.matchedGeometryEffect(id: "page", in: navigationSelection)
+            }
           }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: page)

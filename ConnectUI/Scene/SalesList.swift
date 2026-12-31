@@ -15,12 +15,19 @@ extension SalesSort {
 extension SalesDimension {
   // Report values stay untranslated except for country names.
   func title(_ key: String, locale: Locale) -> String {
-    guard !key.isEmpty else { return String(localized: "Unknown") }
+    guard !key.isEmpty else { return Self.unknown(locale) }
     switch self {
     case .product: return key
     case .country: return locale.localizedString(forRegionCode: key) ?? key
     case .device: return key == "Desktop" ? "Mac" : key
     }
+  }
+
+  // Titles are plain strings, so look them up in the language chosen in the
+  // app. The main bundle keeps the launch language until a restart.
+  static func unknown(_ locale: Locale) -> String {
+    let bundle = Bundle.main.url(forResource: locale.identifier, withExtension: "lproj").flatMap(Bundle.init(url:)) ?? .main
+    return bundle.localizedString(forKey: "Unknown", value: nil, table: nil)
   }
 
   static func flag(_ code: String) -> String? {
@@ -102,10 +109,6 @@ struct SalesList: View {
     if let total = model.totalSaleModel {
       LazyVStack(alignment: .leading, spacing: 0) {
         header(total).padding(.bottom, 10)
-        WorkspacePicker("Metric", selection: $units) {
-          Text("Revenue").tag(false)
-          Text("Units").tag(true)
-        }.padding(.bottom, 8)
         WorkspacePicker("Group by", selection: $dimension) {
           Text("Product").tag(SalesDimension.product)
           Text("Country or region").tag(SalesDimension.country)
@@ -142,7 +145,10 @@ struct SalesList: View {
       .proCard()
       // The overview can choose the metric while this page stays mounted.
       .onChange(of: units) { value in
-        if sort == .revenue || sort == .units { sort = value ? .units : .revenue }
+        let metric = value ? SalesSort.units : .revenue
+        guard sort == .revenue || sort == .units, sort != metric else { return }
+        sort = metric
+        ascending = false
       }
       .onChange(of: dimension) { _ in filter = nil }
     }
