@@ -20,6 +20,13 @@ struct ReportChecks {
     precondition(PeriodScale.index(at: 70, width: 300, count: 30) == 7)
     precondition(PeriodScale.index(at: 300, width: 300, count: 30) == 29)
     precondition(PeriodScale.index(at: 0, width: 0, count: 30) == nil)
+    // The last day always has a label, and narrow charts keep dates apart.
+    precondition(SalesAxis.ticks(count: 7, width: 316, label: 54) == [0, 2, 4, 6])
+    precondition(SalesAxis.ticks(count: 7, width: 700, label: 54) == Array(0..<7))
+    precondition(SalesAxis.ticks(count: 30, width: 316, label: 54) == [5, 11, 17, 23, 29])
+    precondition(SalesAxis.ticks(count: 90, width: 316, label: 54).last == 89)
+    precondition(SalesAxis.ticks(count: 1, width: 316, label: 54) == [0] && SalesAxis.ticks(count: 0, width: 316, label: 54).isEmpty)
+    precondition(SalesAxis.ticks(count: 7, width: 0, label: 54) == [6])
     precondition(PeriodScale(count: 30, size: size, values: [0]).bar(index: 0, span: 30, value: 0).isEmpty)
     let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
                                                    objectTypes: [SaleModel.self, CurrencyModel.self]))

@@ -188,6 +188,9 @@ struct SalesPlot: View, Equatable {
   // Calendar days for the axis. Nil draws the compact chart without axes.
   var days: [String]?
   @State private var hovering = false
+  // Room for one date label and the gap beside it, such as "12月29日".
+  @ScaledMetric(relativeTo: .caption2) private var dateWidth: CGFloat = 54
+  @ScaledMetric(relativeTo: .caption2) private var dateHeight: CGFloat = 20
 
   static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.grouped == rhs.grouped && lhs.count == rhs.count && lhs.complete == rhs.complete &&
@@ -202,36 +205,48 @@ struct SalesPlot: View, Equatable {
 
   var body: some View {
     if let days {
-      plot
-        .chartXAxis {
-          AxisMarks(values: ticks) { value in
-            AxisGridLine().foregroundStyle(.white.opacity(0.12))
-            AxisValueLabel {
-              if let day = value.as(Double.self), days.indices.contains(Int(day)) {
-                Text(verbatim: SalesDay.label(days[Int(day)], locale: locale)).foregroundStyle(.white.opacity(0.8))
+      GeometryReader { proxy in
+        // The amount labels take about one date label from the plot.
+        let ticks = SalesAxis.ticks(count: count, width: proxy.size.width - dateWidth, label: dateWidth)
+        plot
+          .chartXAxis {
+            AxisMarks(values: ticks.map(Double.init)) { _ in
+              AxisGridLine().foregroundStyle(.white.opacity(0.12))
+            }
+          }
+          .chartYAxis {
+            AxisMarks { value in
+              AxisGridLine().foregroundStyle(.white.opacity(0.18))
+              AxisValueLabel {
+                if let number = value.as(Double.self) {
+                  Text(verbatim: axis(number)).foregroundStyle(.white.opacity(0.8))
+                }
               }
             }
           }
-        }
-        .chartYAxis {
-          AxisMarks { value in
-            AxisGridLine().foregroundStyle(.white.opacity(0.18))
-            AxisValueLabel {
-              if let number = value.as(Double.self) {
-                Text(verbatim: axis(number)).foregroundStyle(.white.opacity(0.8))
+          // Axis labels ignore their anchor on macOS 27, which shifts them off
+          // the day and drops the last one. Place the dates directly.
+          .chartOverlay { chart in
+            GeometryReader { geo in
+              let frame = geo[chart.plotAreaFrame]
+              ForEach(ticks.filter(days.indices.contains), id: \.self) { day in
+                if let x = chart.position(forX: Double(day)) {
+                  Text(verbatim: SalesDay.label(days[day], locale: locale))
+                    .font(.caption2).foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(1).fixedSize()
+                    .position(x: frame.minX + x, y: frame.maxY + dateHeight * 0.65)
+                }
               }
             }
+            .allowsHitTesting(false).accessibilityHidden(true)
           }
-        }
+          .padding(.bottom, dateHeight)
+      }
     } else if grouped {
       periodBars.accessibilityRepresentation { chart }
     } else {
       chart
     }
-  }
-
-  private var ticks: [Double] {
-    stride(from: 0, to: count, by: max(1, (count + 5) / 6)).map(Double.init)
   }
 
   private func axis(_ number: Double) -> String {
@@ -386,6 +401,20 @@ enum SalesDay {
     { point in
       point.total.showDateRange.components(separatedBy: " – ").map { label($0, locale: locale) }.joined(separator: " – ")
     }
+  }
+}
+
+// Count back from the last day so the newest date always has a label. Skip a
+// first label that would run well past the leading edge. A few points may
+// extend into the page margin.
+enum SalesAxis {
+  static func ticks(count: Int, width: CGFloat, label: CGFloat) -> [Int] {
+    guard count > 0 else { return [] }
+    let day = width / CGFloat(count)
+    guard day > 0, label > 0 else { return [count - 1] }
+    let step = max(1, Int((label / day).rounded(.up)))
+    let ticks = stride(from: count - 1, through: 0, by: -step).filter { (CGFloat($0) + 0.5) * day >= label * 0.36 }
+    return ticks.isEmpty ? [count - 1] : ticks.reversed()
   }
 }
 

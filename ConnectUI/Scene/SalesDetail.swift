@@ -24,7 +24,7 @@ struct SalesDetail: View {
           chart.frame(maxWidth: .infinity, maxHeight: .infinity)
           if filter == nil, model.totalSaleModel != nil {
             ScrollView { products }
-              .frame(maxWidth: side ? 230 : .infinity, maxHeight: side ? .infinity : min(260, proxy.size.height * 0.36))
+              .frame(maxWidth: side ? 260 : .infinity, maxHeight: side ? .infinity : min(260, proxy.size.height * 0.36))
           }
         }
       }
@@ -34,6 +34,7 @@ struct SalesDetail: View {
     .tint(.white)
     .background { Rectangle().fill(workspaceAccent.gradient).ignoresSafeArea() }
     .environment(\.colorScheme, .dark)
+    .environment(\.artworkOnAccent, true)
     .onChange(of: model.coverage.days) { _ in cursor = nil }
   }
 
@@ -63,7 +64,7 @@ struct SalesDetail: View {
   }
 
   private func controls(inline: Bool) -> some View {
-    let layout = inline ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
+    let layout = inline ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
     return layout {
       WorkspacePicker("Metric", selection: $units) {
         Text("Revenue").tag(false)
@@ -134,6 +135,8 @@ struct SalesDetail: View {
           Spacer(minLength: 8)
           Text(verbatim: row.model.display(units: units, locale: locale))
             .font(.subheadline.weight(.semibold).monospacedDigit())
+            // Shorten the title instead of breaking the amount.
+            .lineLimit(1).fixedSize()
         }
         .accessibilityElement(children: .combine)
       }

@@ -254,6 +254,7 @@ struct AppsListView: View {
 
 struct AppArtwork: View {
   @Environment(\.workspaceAccent) private var workspaceAccent
+  @Environment(\.artworkOnAccent) private var onAccent
   let name: String
   let image: PlatformImage?
   let size: CGFloat
@@ -267,12 +268,13 @@ struct AppArtwork: View {
         Image(uiImage: image).resizable().scaledToFill()
         #endif
       } else {
+        // The accent gradient disappears on an accent background, so invert it there.
         RoundedRectangle(cornerRadius: size * 0.22)
-          .fill(workspaceAccent.gradient)
+          .fill(onAccent ? AnyShapeStyle(.white.opacity(0.94)) : AnyShapeStyle(workspaceAccent.gradient))
           .overlay {
             Text(verbatim: String(name.prefix(1)).uppercased())
               .font(.system(size: size * 0.48, weight: .semibold, design: .rounded))
-              .foregroundStyle(.white)
+              .foregroundStyle(onAccent ? workspaceAccent.tint(in: .light) : .white)
           }
       }
     }

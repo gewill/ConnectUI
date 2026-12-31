@@ -12,6 +12,7 @@ struct ReportView: View {
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
   @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.locale) private var locale
   @ObservedObject var viewModel: ReportViewModel
   // Rows observe the catalog themselves, so icons never rebuild the page.
   let catalog: AppsListViewModel
@@ -31,6 +32,8 @@ struct ReportView: View {
     .sheet(isPresented: $expanded) {
       SalesDetail(model: viewModel, units: $units, filter: filter, catalog: catalog)
         .workspaceScale()
+        // Sheets on the Mac fall back to the system locale.
+        .environment(\.locale, locale)
         .frame(minWidth: 640, idealWidth: 900, minHeight: 480, idealHeight: 640)
     }
     #endif

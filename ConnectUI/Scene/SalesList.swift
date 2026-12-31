@@ -150,31 +150,39 @@ struct SalesList: View {
 
   private func line(_ row: SalesEntry, rank: Int?, whole: Double, nested: Bool, parents: [String: String]) -> some View {
     let target = SalesFilter(dimension: dimension, id: row.id, keys: row.keys, title: row.model.title)
-    let open = expanded.contains(row.id)
     return HStack(spacing: 0) {
       SalesRowView(entry: row, dimension: dimension, rank: rank, units: units, share: share(row.model, of: whole),
                    wide: wide, selected: filter?.id == row.id, parent: parents[row.key], catalog: catalog) {
         Haptic.selection()
         filter = filter?.id == row.id ? nil : target
       }
-      if nested {
+      .overlay(alignment: .leading) {
+        // Compact rows keep the arrow under the rank, so that amounts reach
+        // the trailing edge. The target extends into the card padding.
+        if !wide, !row.children.isEmpty {
+          disclosure(row, width: 44, drop: SalesRowView.drop).offset(x: (SalesRowView.marker - 44) / 2)
+        }
+      }
+      if wide, nested {
         Group {
-          if row.children.isEmpty {
-            Color.clear
-          } else {
-            Button {
-              if open { expanded.remove(row.id) } else { expanded.insert(row.id) }
-            } label: {
-              Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
-                .frame(width: SalesRowView.disclosure, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(WorkspacePress(.icon))
-            .accessibilityLabel(Text("IAP") + Text(verbatim: " · " + row.model.title))
-            .accessibilityValue(Text(verbatim: (row.children.count - 1).formatted(.number.locale(locale))))
-          }
+          if row.children.isEmpty { Color.clear } else { disclosure(row, width: SalesRowView.disclosure) }
         }.frame(width: SalesRowView.disclosure, height: 44)
       }
     }
+  }
+
+  private func disclosure(_ row: SalesEntry, width: CGFloat, drop: CGFloat = 0) -> some View {
+    let open = expanded.contains(row.id)
+    return Button {
+      if open { expanded.remove(row.id) } else { expanded.insert(row.id) }
+    } label: {
+      Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
+        .padding(.top, drop)
+        .frame(width: width, height: 44).contentShape(Rectangle())
+    }
+    .buttonStyle(WorkspacePress(.icon))
+    .accessibilityLabel(Text("IAP") + Text(verbatim: " · " + row.model.title))
+    .accessibilityValue(Text(verbatim: (row.children.count - 1).formatted(.number.locale(locale))))
   }
 
   private var missingDetails: some View {
@@ -313,6 +321,7 @@ struct SalesSymbol: View {
 private struct SalesRowView: View {
   static let spacing: CGFloat = 10, inset: CGFloat = 78
   static let amount: CGFloat = 104, count: CGFloat = 74, portion: CGFloat = 92, disclosure: CGFloat = 32
+  static let marker: CGFloat = 24, drop: CGFloat = 20
 
   let entry: SalesEntry
   let dimension: SalesDimension
@@ -328,15 +337,16 @@ private struct SalesRowView: View {
   @EnvironmentObject private var path: PathManager
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var type
+  // Fits "100.0%", so that the bars of all rows end at the same place.
+  @ScaledMetric(relativeTo: .caption) private var percentWidth: CGFloat = 42
   private var model: SaleReportModel { entry.model }
 
   var body: some View {
     Button(action: toggle) {
-      VStack(spacing: 6) {
+      Group {
         if wide { columns } else { compact }
-        if !wide, let share { bar(share) }
       }
-      .padding(.vertical, 9)
+      .padding(.vertical, wide ? 9 : 7)
       .frame(minHeight: 44)
       .contentShape(Rectangle())
       .background {
@@ -361,26 +371,34 @@ private struct SalesRowView: View {
 
   private var identity: some View {
     HStack(spacing: Self.spacing) {
-      Group {
-        // Mark the filter with a symbol as well as the tinted background.
-        if selected {
-          Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.tint)
-        } else if let rank {
-          Text(verbatim: rank.formatted(.number.locale(locale))).foregroundStyle(.secondary)
-        }
-      }
-      .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
-      .frame(width: 24)
+      marker
       artwork.frame(width: 34)
       VStack(alignment: .leading, spacing: 3) {
-        Text(verbatim: model.title).font(.subheadline.weight(.semibold))
-          .lineLimit(2).multilineTextAlignment(.leading)
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: 8) { details }.fixedSize()
-          VStack(alignment: .leading, spacing: 3) { details }
-        }
+        title
+        details
       }
     }
+  }
+
+  private var marker: some View {
+    // A stack keeps the width when it is empty, which indents the purchases.
+    ZStack {
+      // Mark the filter with a symbol as well as the tinted background.
+      if selected {
+        Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.tint)
+      } else if let rank {
+        Text(verbatim: rank.formatted(.number.locale(locale))).foregroundStyle(.secondary)
+      }
+    }
+    .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+    // Leave room for the arrow that the list draws below the rank.
+    .padding(.bottom, wide || entry.children.isEmpty ? 0 : Self.drop)
+    .frame(width: Self.marker)
+  }
+
+  private var title: some View {
+    Text(verbatim: model.title).font(.subheadline.weight(.semibold))
+      .lineLimit(2).multilineTextAlignment(.leading)
   }
 
   @ViewBuilder private var artwork: some View {
@@ -396,11 +414,27 @@ private struct SalesRowView: View {
     }
   }
 
-  @ViewBuilder private var details: some View {
+  // Wrap the numbers below the labels first, and stack everything only for
+  // large text.
+  private var details: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 8) { labels; numbers }.fixedSize()
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 8) { labels }.fixedSize()
+        HStack(spacing: 8) { numbers }.fixedSize()
+      }
+      VStack(alignment: .leading, spacing: 3) { labels; numbers }
+    }
+  }
+
+  @ViewBuilder private var labels: some View {
     if dimension == .product {
       Group {
         if entry.children.isEmpty {
           Text(model.productType == .iap ? "IAP" : "App")
+        } else if !wide {
+          // The number of purchases is shorter than their name.
+          Text("App") + Text(verbatim: " +" + (entry.children.count - 1).formatted(.number.locale(locale)))
         } else {
           Text("App") + Text(verbatim: " + ") + Text("IAP")
         }
@@ -415,6 +449,9 @@ private struct SalesRowView: View {
         Text("Refunds") + Text(verbatim: " " + refunds.formatted(.number.locale(locale)))
       }.font(.caption.monospacedDigit())
     }
+  }
+
+  @ViewBuilder private var numbers: some View {
     if !wide {
       Group {
         if units {
@@ -453,20 +490,30 @@ private struct SalesRowView: View {
 
   private var compact: some View {
     let stacked = type >= .xxLarge
-    let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-    return layout {
-      identity.frame(maxWidth: .infinity, alignment: .leading)
-      VStack(alignment: stacked ? .leading : .trailing, spacing: 3) {
-        Text(verbatim: model.display(units: units, locale: locale))
-          .font(.subheadline.weight(.semibold).monospacedDigit())
-        HStack(spacing: 6) {
-          if entry.change(units: units) != nil { change }
-          if let share {
+    let amount = Text(verbatim: model.display(units: units, locale: locale))
+      .font(.subheadline.weight(.semibold).monospacedDigit())
+    let line = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+    return HStack(spacing: Self.spacing) {
+      marker
+      artwork.frame(width: 34)
+      VStack(alignment: .leading, spacing: 3) {
+        line {
+          title.frame(maxWidth: .infinity, alignment: .leading)
+          amount.fixedSize()
+        }
+        line {
+          details.frame(maxWidth: .infinity, alignment: .leading)
+          if entry.change(units: units) != nil { change.fixedSize() }
+        }
+        if let share {
+          HStack(spacing: 8) {
+            bar(share)
             Text(verbatim: percent(share)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+              .lineLimit(1).frame(width: percentWidth, alignment: .trailing)
           }
         }
       }
-      .fixedSize()
     }
   }
 

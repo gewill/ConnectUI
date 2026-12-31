@@ -197,4 +197,6 @@ enum WorkspaceAccent: String, CaseIterable {
 extension EnvironmentValues {
   @Entry var workspaceAccent: WorkspaceAccent = .indigo
   @Entry var workspaceTint: Color = .indigo
+  // True where app artwork sits directly on the accent gradient.
+  @Entry var artworkOnAccent = false
 }
