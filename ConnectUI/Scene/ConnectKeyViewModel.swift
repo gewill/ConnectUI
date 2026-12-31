@@ -1,3 +1,4 @@
+import ConnectivityCore
 import AppStoreConnect_Swift_SDK
 import SwiftUI
 
@@ -15,12 +16,7 @@ enum APIAccess: Equatable {
       default: return .failed
       }
     case APIProvider.Error.requestExecutorError(let cause): return classify(cause)
-    case let url as URLError:
-      switch url.code {
-      case .notConnectedToInternet, .dataNotAllowed, .networkConnectionLost, .timedOut,
-           .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed: return .offline
-      default: return .failed
-      }
+    case let url as URLError: return url.isConnectivityFailure ? .offline : .failed
     default: return .failed
     }
   }
@@ -58,12 +54,10 @@ struct APIAccessReport: Equatable {
   }
 
   // Only retry the first read while the system establishes a network route.
-  static func initialProbe(delays: [UInt64] = [500_000_000, 1_500_000_000],
+  @MainActor static func initialProbe(delays: [UInt64] = [500_000_000, 1_500_000_000],
                            _ request: () async throws -> Void) async -> APIAccess {
     var result = await probe(request)
-    for delay in delays {
-      guard result == .offline, !Task.isCancelled else { break }
-      do { try await Task.sleep(nanoseconds: delay) } catch { break }
+    await ReadRetryPolicy(delaysNanoseconds: delays).retry(while: { result == .offline }) {
       result = await probe(request)
     }
     return result

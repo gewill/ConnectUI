@@ -1,3 +1,4 @@
+import ConnectivityCore
 import AppStoreConnect_Swift_SDK
 import RealmSwift
 import SwiftUI
@@ -150,6 +151,7 @@ final class CatalogFreshness {
   @Published private(set) var loadError: LocalizedStringKey?
 
   @Published private(set) var recoveryID: UUID?
+  private let recovery = RecoveryCoordinator()
   private let freshness: CatalogFreshness
   private let now: () -> Date
   private let realm: Realm
@@ -206,13 +208,13 @@ final class CatalogFreshness {
   func recoverDirectory(_ id: UUID, using catalog: AppCatalog,
                         delays: [UInt64] = [500_000_000, 1_500_000_000, 4_000_000_000],
                         prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
-    for delay in delays {
-      guard recoveryID == id, !Task.isCancelled else { return }
-      do { try await Task.sleep(nanoseconds: delay) } catch { return }
-      guard recoveryID == id, !isLoading, appModels.isEmpty, !Task.isCancelled else { return }
+    let policy = ReadRetryPolicy(delaysNanoseconds: delays)
+    let exhausted = await recovery.recover(ticket: id, policy: policy, eligible: {
+      recoveryID == id && !isLoading && appModels.isEmpty && sessionID == store.sessionID
+    }) {
       await loadApps(using: catalog, recovering: true, prioritizeSummary: prioritizeSummary)
     }
-    if recoveryID == id, !Task.isCancelled { loadError = "Network request failed." }
+    if exhausted { loadError = "Network request failed." }
   }
 
   func loadApps(using catalog: AppCatalog?, force: Bool = false, recovering: Bool = false,

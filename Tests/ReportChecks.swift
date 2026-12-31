@@ -1,3 +1,4 @@
+import ConnectivityCore
 // Use run-catalog-checks.sh <DerivedData> reports with a macOS Debug build.
 @testable import ConnectUI
 import Foundation
@@ -142,14 +143,15 @@ struct ReportChecks {
 
   static func checkPrefetchPolicy() {
     for flags in 0..<32 {
-      let allowed = SalesEnvironment.permitsPrefetch(
-        online: flags & 1 == 0, expensive: flags & 2 != 0, constrained: flags & 4 != 0,
-        cellular: flags & 8 != 0, lowPower: flags & 16 != 0)
+      let path = NetworkSnapshot(status: flags & 1 == 0 ? .available : .unavailable,
+                                 interfaces: flags & 8 != 0 ? [.cellular] : [.wifi],
+                                 isExpensive: flags & 2 != 0, isConstrained: flags & 4 != 0)
+      let allowed = SalesEnvironment.permitsPrefetch(path: path, lowPower: flags & 16 != 0)
       precondition(allowed == (flags == 0))
     }
     for level: Float in [-1, 0, 0.19, 0.20, 0.21, 1] {
-      let allowed = SalesEnvironment.permitsPrefetch(online: true, expensive: false, constrained: false,
-                                                     cellular: false, lowPower: false, unpluggedLevel: level)
+      let allowed = SalesEnvironment.permitsPrefetch(path: NetworkSnapshot(status: .available),
+                                                     lowPower: false, unpluggedLevel: level)
       precondition(allowed == (level < 0 || level > 0.2))
     }
     print("Network and power policy combinations and battery thresholds passed")

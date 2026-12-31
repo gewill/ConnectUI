@@ -1,6 +1,6 @@
 import RealmSwift
 import SwiftUI
-import Network
+import ConnectivityCore
 import Combine
 
 extension EnvironmentValues {
@@ -53,16 +53,17 @@ extension View {
   static let shared = SalesEnvironment()
   @Published private(set) var online = false
   @Published private(set) var allowsPrefetch = false
-  private let monitor = NWPathMonitor()
+  private var observation: PathObservation?
+  private var path = NetworkSnapshot(status: .unknown)
   private var power: AnyCancellable?
   #if os(iOS)
   private var battery: AnyCancellable?
   #endif
 
-  nonisolated static func permitsPrefetch(online: Bool, expensive: Bool, constrained: Bool,
-                                          cellular: Bool, lowPower: Bool, unpluggedLevel: Float? = nil) -> Bool {
+  nonisolated static func permitsPrefetch(path: NetworkSnapshot, lowPower: Bool,
+                                          unpluggedLevel: Float? = nil) -> Bool {
     if let level = unpluggedLevel, (0...0.2).contains(level) { return false }
-    return online && !expensive && !constrained && !cellular && !lowPower
+    return path.allowsPrefetch && !lowPower
   }
 
   private init() {
@@ -73,30 +74,27 @@ extension View {
       .receive(on: DispatchQueue.main)
       .sink { [weak self] _ in self?.update() }
     #endif
-    monitor.pathUpdateHandler = { [weak self] _ in
-      Task { @MainActor in self?.update() }
-    }
-    monitor.start(queue: DispatchQueue(label: "ConnectUI.sales.path", qos: .utility))
+    observation = PathObservation(onChange: { [weak self] snapshot in
+      DispatchQueue.main.async { [weak self] in
+        self?.path = snapshot
+        self?.update()
+      }
+    })
     power = NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
       .receive(on: DispatchQueue.main)
       .sink { [weak self] _ in self?.update() }
   }
 
   private func update() {
-    let path = monitor.currentPath
-    if online != (path.status == .satisfied) { online = path.status == .satisfied }
+    if online != path.isAvailable { online = path.isAvailable }
     var unpluggedLevel: Float?
     #if os(iOS)
     if UIDevice.current.batteryState == .unplugged { unpluggedLevel = UIDevice.current.batteryLevel }
     #endif
-    let allowed = Self.permitsPrefetch(online: path.status == .satisfied, expensive: path.isExpensive,
-                                       constrained: path.isConstrained, cellular: path.usesInterfaceType(.cellular),
-                                       lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+    let allowed = Self.permitsPrefetch(path: path, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                                        unpluggedLevel: unpluggedLevel)
     if allowed != allowsPrefetch { allowsPrefetch = allowed }
   }
-
-  deinit { monitor.cancel() }
 }
 
 // Own the models for the lifetime of the account. Only their consumers

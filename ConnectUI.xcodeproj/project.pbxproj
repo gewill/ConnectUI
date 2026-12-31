@@ -78,6 +78,7 @@
 		BEEF14242A7E96EC00D20EC7 /* SequenceExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEEF14232A7E96EC00D20EC7 /* SequenceExtensions.swift */; };
 		BEF1A2B32D12345900ABCDEF /* VersionInfoRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF1A2B02D12345600ABCDEF /* VersionInfoRow.swift */; };
 		BEF1A2B52D12345B00ABCDEF /* AppStoreVersionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF1A2B22D12345800ABCDEF /* AppStoreVersionExtension.swift */; };
+		CE7300000000000000000003 /* ConnectivityCore in Frameworks */ = {isa = PBXBuildFile; productRef = CE7300000000000000000002 /* ConnectivityCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -174,6 +175,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CE7300000000000000000003 /* ConnectivityCore in Frameworks */,
 				0934BC652D9D052800D31BB3 /* RealmSwift in Frameworks */,
 				BECD8A0C29A1544E00979CDB /* SwiftCSV in Frameworks */,
 				BE0D0B0F2A8000C700F8EA91 /* FileKit in Frameworks */,
@@ -350,6 +352,7 @@
 				BECD8A1629A1688300979CDB /* SwiftyJSON */,
 				BEEEFB052A7D0F6B00FFC46D /* SwiftyUserDefaults */,
 				BE0D0B0E2A8000C700F8EA91 /* FileKit */,
+				CE7300000000000000000002 /* ConnectivityCore */,
 				0934BC642D9D052800D31BB3 /* RealmSwift */,
 			);
 			productName = ConnectUI;
@@ -388,6 +391,7 @@
 			);
 			mainGroup = BE6393D4299CCEBD009FCB70;
 			packageReferences = (
+				CE7300000000000000000001 /* XCLocalSwiftPackageReference "../ConnectivityKit" */,
 				BE6393EF299CCF7A009FCB70 /* XCRemoteSwiftPackageReference "appstoreconnect-swift-sdk" */,
 				BEB6AFBE299E1CB6004E5F16 /* XCRemoteSwiftPackageReference "AlertToast" */,
 				BECD8A0A29A1544E00979CDB /* XCRemoteSwiftPackageReference "SwiftCSV" */,
@@ -727,6 +731,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		CE7300000000000000000001 /* XCLocalSwiftPackageReference "../ConnectivityKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../ConnectivityKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		0934BC632D9D052800D31BB3 /* XCRemoteSwiftPackageReference "realm-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -834,6 +845,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = BEEEFB042A7D0F6B00FFC46D /* XCRemoteSwiftPackageReference "SwiftyUserDefaults" */;
 			productName = SwiftyUserDefaults;
+		};
+		CE7300000000000000000002 /* ConnectivityCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CE7300000000000000000001 /* XCLocalSwiftPackageReference "../ConnectivityKit" */;
+			productName = ConnectivityCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
