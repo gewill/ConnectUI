@@ -74,7 +74,13 @@ extension View {
 
   // Let the label supply the icon and size instead of a bezel and an arrow.
   func workspaceMenu() -> some View {
+    #if os(macOS)
+    // Borderless menus on the Mac ignore the label's frame, so only the symbol
+    // takes clicks. Button menus keep the full 44 point area.
+    menuStyle(.button).buttonStyle(WorkspacePress(.icon)).menuIndicator(.hidden)
+    #else
     menuStyle(.borderlessButton).menuIndicator(.hidden)
+    #endif
   }
 }
 
