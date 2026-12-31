@@ -334,3 +334,10 @@
 "Country and device details are available for %lld of %lld days." = "Country and device details are available for %lld of %lld days.";
 "Reports cached by earlier versions do not include them." = "Reports cached by earlier versions do not include them.";
 "Download these reports again" = "Download these reports again";
+
+"Review status" = "Review status";
+"Sales and reviews at a glance" = "Sales and reviews at a glance";
+"Open ConnectUI" = "Open ConnectUI";
+"Widget data hidden" = "Widget data hidden";
+"Hide widget data" = "Hide widget data";
+"Reviews" = "Reviews";

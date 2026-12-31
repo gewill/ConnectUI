@@ -334,3 +334,10 @@
 "Country and device details are available for %lld of %lld days." = "国とデバイスの詳細があるのは%lld/%lld日です。";
 "Reports cached by earlier versions do not include them." = "以前のバージョンでキャッシュしたレポートには含まれていません。";
 "Download these reports again" = "これらのレポートを再ダウンロード";
+
+"Review status" = "審査状況";
+"Sales and reviews at a glance" = "売上とレビューの概要";
+"Open ConnectUI" = "ConnectUIを開く";
+"Widget data hidden" = "データは非表示です";
+"Hide widget data" = "ウィジェットのデータを非表示";
+"Reviews" = "レビュー";

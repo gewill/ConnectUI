@@ -154,10 +154,12 @@ extension View {
   let catalog: AppsListViewModel
   let sales: ReportViewModel
   let inbox = Store.shared.reviewInbox()
+  let dashboard: DashboardPublisher
 
   init(realm: Realm, accountID: String) {
     catalog = AppsListViewModel(realm: realm, accountID: accountID)
     sales = ReportViewModel(realm: realm)
+    dashboard = DashboardPublisher(catalog: catalog, sales: sales, inbox: inbox)
   }
 }
 
@@ -197,6 +199,9 @@ private struct WindowObserver: UIViewRepresentable {
 #endif
 
 struct NativeWorkspace: View {
+  @Environment(\.scenePhase) private var phaseForWidgets
+  @AppStorage(DashboardSnapshot.hideKey) private var hideWidgets = false
+  @AppStorage(WorkspaceAccent.preferenceKey) private var widgetAccent = WorkspaceAccent.indigo
   @State private var windowed = false
   @Environment(\.workspaceTint) private var workspaceTint
   @StateObject private var models: WorkspaceModels
@@ -292,6 +297,29 @@ struct NativeWorkspace: View {
       await catalog.loadApps(using: provider.map(AppCatalog.live), prioritizeSummary: sales.prioritizeSummary)
     }
     .onAppear { if path.page != page { path.page = page } }
+    .onChange(of: hideWidgets) { _ in models.dashboard.refresh() }
+    .onChange(of: widgetAccent) { _ in models.dashboard.refresh() }
+    .onChange(of: phaseForWidgets) { phase in
+      if phase == .background { models.dashboard.refresh() }
+    }
+    .task(id: path.widgetRequest) {
+      guard let request = path.widgetRequest else { return }
+      path.requestedReview = nil
+      switch request.route {
+      case .overview: page = .overview
+      case .sales: page = .sales; units = false
+      case .apps: page = .apps
+      case .app(let id):
+        page = .apps
+        catalog.selectedAppID = id
+        path.path.append(PathManager.Target.app(id))
+      case .reviews: page = .reviews
+      case let .review(app, id):
+        path.requestedReview = app + "/" + id
+        page = .reviews
+      }
+      path.widgetRequest = nil
+    }
     .onChange(of: page) { selected in
       path.page = selected
       Haptic.selection()

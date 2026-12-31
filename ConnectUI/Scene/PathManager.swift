@@ -15,6 +15,12 @@ class PathManager: ObservableObject {
   @Published var requestedPage: WorkspacePage?
   @Published private(set) var refreshRequest = 0
   @Published private(set) var searchRequest = 0
+  struct WidgetRequest: Equatable {
+    let id = UUID()
+    let route: DashboardSnapshot.Route
+  }
+  @Published var widgetRequest: WidgetRequest?
+  @Published var requestedReview: String?
 
   enum Target: Hashable {
     case settingsView, connectKeyView, languageView, cacheView

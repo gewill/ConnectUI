@@ -334,3 +334,10 @@
 "Country and device details are available for %lld of %lld days." = "%lld/%lld 天有國家和裝置明細。";
 "Reports cached by earlier versions do not include them." = "舊版本快取的報表不含這些明細。";
 "Download these reports again" = "重新下載這些報表";
+
+"Review status" = "審核狀態";
+"Sales and reviews at a glance" = "銷售與評論概覽";
+"Open ConnectUI" = "打開 ConnectUI";
+"Widget data hidden" = "小工具資料已隱藏";
+"Hide widget data" = "隱藏小工具資料";
+"Reviews" = "評論";

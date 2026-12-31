@@ -12,5 +12,9 @@
 	<array>
 		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.org.gewill.ConnectUI</string>
+	</array>
 </dict>
 </plist>

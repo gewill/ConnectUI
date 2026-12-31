@@ -82,7 +82,22 @@
 		BEF1A2B32D12345900ABCDEF /* VersionInfoRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF1A2B02D12345600ABCDEF /* VersionInfoRow.swift */; };
 		BEF1A2B52D12345B00ABCDEF /* AppStoreVersionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF1A2B22D12345800ABCDEF /* AppStoreVersionExtension.swift */; };
 		CE7300000000000000000003 /* ConnectivityCore in Frameworks */ = {isa = PBXBuildFile; productRef = CE7300000000000000000002 /* ConnectivityCore */; };
+		C0DEAA00000000000000000A = {isa = PBXBuildFile; fileRef = C0DEAA000000000000000002; };
+		C0DEAA00000000000000000B = {isa = PBXBuildFile; fileRef = C0DEAA000000000000000003; };
+		C0DEAA00000000000000000C = {isa = PBXBuildFile; fileRef = C0DEAA000000000000000002; };
+		C0DEAA00000000000000000D = {isa = PBXBuildFile; fileRef = C0DEAA000000000000000004; };
+		C0DEAA00000000000000000E = {isa = PBXBuildFile; fileRef = BED99F252A7FE34800D0ABF6; };
+		C0DEAA00000000000000000F = {isa = PBXBuildFile; fileRef = BE880EBB29A20E1700B9B511; };
+		C0DEAA000000000000000010 = {isa = PBXBuildFile; fileRef = C0DEAA000000000000000001; settings = { ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C0DEAA000000000000000018 = {isa = PBXContainerItemProxy; containerPortal = BE6393D5299CCEBD009FCB70; proxyType = 1; remoteGlobalIDString = C0DEAA00000000000000001E; remoteInfo = ConnectWidgets; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		C0DEAA000000000000000019 = {isa = PBXTargetDependency; target = C0DEAA00000000000000001E; targetProxy = C0DEAA000000000000000018; };
+/* End PBXTargetDependency section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		0934BC672D9D052E00D31BB3 /* Embed Frameworks */ = {
@@ -96,6 +111,7 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DEAA000000000000000017 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; files = (C0DEAA000000000000000010, ); runOnlyForDeploymentPostprocessing = 0; dstPath = ""; dstSubfolderSpec = 13; name = "Embed App Extensions"; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -175,6 +191,10 @@
 		BEEF14232A7E96EC00D20EC7 /* SequenceExtensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SequenceExtensions.swift; sourceTree = "<group>"; };
 		BEF1A2B02D12345600ABCDEF /* VersionInfoRow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VersionInfoRow.swift; sourceTree = "<group>"; };
 		BEF1A2B22D12345800ABCDEF /* AppStoreVersionExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppStoreVersionExtension.swift; sourceTree = "<group>"; };
+		C0DEAA000000000000000001 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ConnectWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DEAA000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
+		C0DEAA000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Publisher.swift; sourceTree = "<group>"; };
+		C0DEAA000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectWidgets.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -193,12 +213,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DEAA000000000000000016 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		BE6393D4299CCEBD009FCB70 = {
 			isa = PBXGroup;
 			children = (
+				C0DEAA000000000000000005,
 				BE6393DF299CCEBD009FCB70 /* ConnectUI */,
 				BE6393DE299CCEBD009FCB70 /* Products */,
 			);
@@ -209,6 +231,7 @@
 		BE6393DE299CCEBD009FCB70 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				C0DEAA000000000000000001,
 				BE6393DD299CCEBD009FCB70 /* ConnectUI.app */,
 			);
 			name = Products;
@@ -337,6 +360,7 @@
 			path = Extension;
 			sourceTree = "<group>";
 		};
+		C0DEAA000000000000000005 = {isa = PBXGroup; children = (C0DEAA000000000000000002, C0DEAA000000000000000003, C0DEAA000000000000000004, ); path = Widgets; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -347,11 +371,13 @@
 				BE6393D9299CCEBD009FCB70 /* Sources */,
 				BE6393DA299CCEBD009FCB70 /* Frameworks */,
 				BE6393DB299CCEBD009FCB70 /* Resources */,
+				C0DEAA000000000000000017,
 				0934BC672D9D052E00D31BB3 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C0DEAA000000000000000019,
 			);
 			name = ConnectUI;
 			packageProductDependencies = (
@@ -368,6 +394,7 @@
 			productReference = BE6393DD299CCEBD009FCB70 /* ConnectUI.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C0DEAA00000000000000001E = {isa = PBXNativeTarget; buildConfigurationList = C0DEAA00000000000000001F; buildPhases = (C0DEAA000000000000000014, C0DEAA000000000000000016, C0DEAA000000000000000015, ); buildRules = (); dependencies = (); name = ConnectWidgets; productName = ConnectWidgets; productReference = C0DEAA000000000000000001; productType = "com.apple.product-type.app-extension"; };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -413,6 +440,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				C0DEAA00000000000000001E,
 				BE6393DC299CCEBD009FCB70 /* ConnectUI */,
 			);
 		};
@@ -437,6 +465,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DEAA000000000000000015 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C0DEAA00000000000000000E, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -444,6 +473,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0DEAA00000000000000000A,
+				C0DEAA00000000000000000B,
 				BE0EE8A22A837CFF00021034 /* Network.swift in Sources */,
 				BE8E6EFB2A7DEA44008860F6 /* SettingsView.swift in Sources */,
 				CC8E6EFB2A7DEA44008860F6 /* ManualView.swift in Sources */,
@@ -502,6 +533,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0DEAA000000000000000014 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C0DEAA00000000000000000C, C0DEAA00000000000000000D, C0DEAA00000000000000000F, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -720,6 +752,48 @@
 			};
 			name = Release;
 		};
+		C0DEAA000000000000000020 = {isa = XCBuildConfiguration; buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "Widgets/Widgets-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Widgets/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RLK76T8Y89;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.gewill.ConnectUI.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug; };
+		C0DEAA000000000000000021 = {isa = XCBuildConfiguration; buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "Widgets/Widgets-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = Widgets/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RLK76T8Y89;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.gewill.ConnectUI.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -741,6 +815,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		C0DEAA00000000000000001F = {isa = XCConfigurationList; buildConfigurations = (C0DEAA000000000000000020, C0DEAA000000000000000021, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */

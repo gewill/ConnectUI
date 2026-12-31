@@ -25,6 +25,7 @@ struct ConnectUIApp: App {
   // MARK: - life cycle
 
   init() {
+    DashboardWriter.restore()
     print("📦: \(Path.userDocuments)")
   }
 

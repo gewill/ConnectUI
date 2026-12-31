@@ -334,3 +334,10 @@
 "Country and device details are available for %lld of %lld days." = "Détails par pays et appareil disponibles pour %lld jours sur %lld.";
 "Reports cached by earlier versions do not include them." = "Les rapports mis en cache par les versions antérieures ne les contiennent pas.";
 "Download these reports again" = "Télécharger à nouveau ces rapports";
+
+"Review status" = "État de validation";
+"Sales and reviews at a glance" = "Aperçu des ventes et avis";
+"Open ConnectUI" = "Ouvrir ConnectUI";
+"Widget data hidden" = "Données masquées";
+"Hide widget data" = "Masquer les données des widgets";
+"Reviews" = "Avis";

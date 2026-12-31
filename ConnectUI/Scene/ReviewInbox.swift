@@ -290,6 +290,14 @@ struct InboxView: View {
     #endif
   }
 
+  private func openRequestedReview(_ items: [InboxItem]? = nil) {
+    guard active, let id = path.requestedReview,
+          let item = (items ?? inbox.items).first(where: { $0.id == id }) else { return }
+    searching = false
+    detail = item
+    path.requestedReview = nil
+  }
+
   private var matches: [InboxItem] {
     let candidates = appID.isEmpty ? inbox.items : inbox.items.filter { $0.appID == appID }
     if filter == ReviewFilter() { return candidates }
@@ -349,6 +357,12 @@ struct InboxView: View {
         }
       }.padding(16).frame(maxWidth: 820).frame(maxWidth: .infinity)
     }
+    .onAppear { openRequestedReview() }
+    .onChange(of: path.requestedReview) { _ in openRequestedReview() }
+    .onChange(of: active) { visible in
+      if visible { openRequestedReview() } else { path.requestedReview = nil; detail = nil }
+    }
+    .onReceive(inbox.$items) { items in openRequestedReview(items) }
     .onChange(of: inbox.items.isEmpty) { if $0 { detail = nil } }
     .scrollDismissesKeyboard(.interactively)
     .onChange(of: active) { if !$0 { searching = false } }

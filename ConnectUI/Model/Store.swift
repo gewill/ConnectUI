@@ -139,6 +139,7 @@ class Store: ObservableObject {
   @MainActor func clear(_ kind: AccountCache, in realm: Realm, session: UUID) async throws {
     guard session == sessionID, !clearing, connectKeyModel.hasAccount else { throw CancellationError() }
     clearing = true
+    if kind != .icons { DashboardWriter.reset() }
     defer { clearing = false }
     let account = connectKeyModel.id
     switch kind {
@@ -175,6 +176,7 @@ class Store: ObservableObject {
     catalogFreshness.reset()
     publicIcons = .scoped(to: connectKeyModel.id)
     sessionID = UUID()
+    DashboardWriter.reset()
     disk = OverviewCache(connectKeyModel)
     buildIcons = disk.map { BuildIconCache(disk: $0) }
     catalogFreshness = CatalogFreshness(disk: disk)
