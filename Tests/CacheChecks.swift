@@ -2,6 +2,7 @@
 @testable import ConnectUI
 import AppStoreConnect_Swift_SDK
 import Foundation
+import Security
 import RealmSwift
 
 private actor IconServer {
@@ -136,6 +137,16 @@ struct CacheChecks {
     var stale = shared
     stale.nickname = "Edited while offline"
     let deletion = AccountSnapshot(records: [tokenA: stale], deleted: [tokenA])
+    let erased = [kSecAttrAccount as String: tokenA.uuidString,
+                  kSecValueData as String: AccountSync.redaction] as [String: Any]
+    let marker = [kSecAttrAccount as String: "deleted." + tokenA.uuidString] as [String: Any]
+    let oldRow = [kSecAttrAccount as String: tokenA.uuidString,
+                  kSecValueData as String: try JSONEncoder().encode(stale)] as [String: Any]
+    for rows in [[erased], [marker], [erased, marker], [oldRow, marker], [marker, oldRow]] {
+      let partial = try AccountSync.decode(rows)
+      let merged = try partial.merge(into: linked)
+      precondition(merged.book == local && !merged.conflict)
+    }
     let afterDelete = try deletion.merge(into: linked).book
     precondition(afterDelete == local)
     let retained = try deletion.merge(into: duplicate.book).book
@@ -212,6 +223,31 @@ struct CacheChecks {
   }
 
   static func main() async throws {
+    var attempts = 0
+    let restoredProbe = await APIAccessReport.initialProbe(delays: [0, 0]) {
+      attempts += 1
+      if attempts == 1 { throw URLError(.notConnectedToInternet) }
+    }
+    precondition(restoredProbe == .allowed && attempts == 2)
+    let deniedProbe = await APIAccessReport.initialProbe(delays: [0, 0]) {
+      attempts += 1
+      throw APIProvider.Error.requestFailure(403, nil, nil)
+    }
+    precondition(deniedProbe == .denied && attempts == 3)
+    let unavailableProbe = await APIAccessReport.initialProbe(delays: [0, 0]) {
+      attempts += 1
+      throw URLError(.notConnectedToInternet)
+    }
+    precondition(unavailableProbe == .offline && attempts == 6)
+    for code in [URLError.Code.cancelled, .serverCertificateUntrusted, .badURL] {
+      let result = await APIAccessReport.initialProbe(delays: [0, 0]) {
+        attempts += 1
+        throw URLError(code)
+      }
+      precondition(result == .failed)
+    }
+    precondition(attempts == 9)
+    print("Passed initial network recovery, retry limit and denied access checks")
     try await checkAccounts()
     UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
                                             forName: UserDefaults.argumentDomain)

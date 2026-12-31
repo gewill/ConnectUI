@@ -20,6 +20,7 @@ class Store: ObservableObject {
   enum SyncState { case idle, reading, checked, conflict, failed }
   @Published private(set) var syncState = SyncState.idle
   private var revision = UUID()
+  private var readingAccounts = false
 
   @MainActor private func commit(_ next: AccountBook) throws {
     guard let vault = CredentialVault.current else { throw CredentialVault.Failure.unavailable }
@@ -73,18 +74,26 @@ class Store: ObservableObject {
     }
   }
 
-  @MainActor func refreshAccounts() async {
-    guard !clearing, !vaultUnavailable, syncState != .reading, let sync = AccountSync.current else { return }
-    syncState = .reading
+  @MainActor func refreshAccounts(silently: Bool = false) async {
+    guard !clearing, !vaultUnavailable, !readingAccounts, let sync = AccountSync.current else { return }
+    readingAccounts = true
+    defer { readingAccounts = false }
+    if !silently { syncState = .reading }
     let start = revision
     do {
       let snapshot = try await Task.detached(priority: .utility) { try sync.snapshot() }.value
-      guard !clearing, start == revision else { syncState = .idle; return }
+      guard !clearing, start == revision else {
+        if !silently { syncState = .idle }
+        return
+      }
       let merged = try snapshot.merge(into: book)
       if merged.book != book { try commit(merged.book) }
       for id in snapshot.deleted where snapshot.records[id] != nil { try sync.removePassword(id) }
-      syncState = merged.conflict ? .conflict : .checked
-    } catch { syncState = .failed }
+      let result: SyncState = merged.conflict ? .conflict : .checked
+      if syncState != result { syncState = result }
+    } catch {
+      if syncState != .failed { syncState = .failed }
+    }
   }
 
   @MainActor func retryRestore() {

@@ -15,7 +15,12 @@ enum APIAccess: Equatable {
       default: return .failed
       }
     case APIProvider.Error.requestExecutorError(let cause): return classify(cause)
-    case is URLError: return .offline
+    case let url as URLError:
+      switch url.code {
+      case .notConnectedToInternet, .dataNotAllowed, .networkConnectionLost, .timedOut,
+           .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed: return .offline
+      default: return .failed
+      }
     default: return .failed
     }
   }
@@ -52,12 +57,24 @@ struct APIAccessReport: Equatable {
     } catch { return .classify(error) }
   }
 
+  // Only retry the first read while the system establishes a network route.
+  static func initialProbe(delays: [UInt64] = [500_000_000, 1_500_000_000],
+                           _ request: () async throws -> Void) async -> APIAccess {
+    var result = await probe(request)
+    for delay in delays {
+      guard result == .offline, !Task.isCancelled else { break }
+      do { try await Task.sleep(nanoseconds: delay) } catch { break }
+      result = await probe(request)
+    }
+    return result
+  }
+
   static func live(_ key: ConnectKeyModel) async throws -> Self {
     let config = try APIConfiguration(issuerID: key.issuerID, privateKeyID: key.privateKeyID, privateKey: key.truePrivateKey)
     let api = APIProvider(configuration: config)
     var result = Self()
     var sample: String?
-    result.apps = await probe {
+    result.apps = await initialProbe {
       let page = try await api.request(APIEndpoint.v1.apps.get(parameters: .init(limit: 1)))
       sample = page.data.first?.id
     }

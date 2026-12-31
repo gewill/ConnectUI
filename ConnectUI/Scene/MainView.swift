@@ -30,7 +30,16 @@ struct MainView: View {
           destinationView(for: target).workspaceScale()
         }
     }
-    .task(id: phase) { if phase == .active { await store.refreshAccounts() } }
+    .task(id: phase) {
+      guard phase == .active else { return }
+      // Keychain changes may arrive well after the foreground notification.
+      while !Task.isCancelled {
+        await store.refreshAccounts(silently: true)
+        let linked = store.book.keys.contains { $0.cloudID != nil }
+        do { try await Task.sleep(nanoseconds: linked ? 15_000_000_000 : 60_000_000_000) }
+        catch { return }
+      }
+    }
     .preferredColorScheme(appearance == 0 ? nil : (appearance == 1 ? .light : .dark))
     .environment(\.workspaceAccent, accent)
     .environment(\.workspaceTint, accent.tint(in: colorScheme))

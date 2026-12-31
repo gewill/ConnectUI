@@ -7,7 +7,6 @@ struct AccountsView: View {
     let original: String?
   }
   @EnvironmentObject private var store: Store
-  @Environment(\.scenePhase) private var phase
   @State private var editor: Editor?
   @State private var changing: ConnectKeyModel?
   @State private var removing: ConnectKeyModel?
@@ -75,13 +74,7 @@ struct AccountsView: View {
     }
     .disabled(store.clearing)
     .navigationTitle("Accounts")
-    .task(id: phase) {
-      guard phase == .active else { return }
-      while !Task.isCancelled {
-        await store.refreshAccounts()
-        do { try await Task.sleep(nanoseconds: 30_000_000_000) } catch { return }
-      }
-    }
+    .task { await store.refreshAccounts() }
     .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
     .sheet(item: $editor) { item in
       NavigationStack { ConnectKeyView(original: item.original).workspaceScale() }
@@ -146,6 +139,8 @@ struct ConnectKeyView: View {
   @EnvironmentObject private var store: Store
   @Environment(\.dismiss) private var dismiss
   @StateObject private var model = ConnectKeyViewModel()
+  @Environment(\.scenePhase) private var phase
+  @Environment(\.openURL) private var openURL
   @State private var importing = false
   @State private var importFailed = false
 
@@ -187,6 +182,14 @@ struct ConnectKeyView: View {
             .disabled(importFailed || model.state == .checking || store.clearing)
           status
           if let report = model.report {
+            #if os(iOS)
+            if report.apps == .offline {
+              Text("Check your connection and allow wireless data for ConnectUI in Settings.")
+              Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+              }
+            }
+            #endif
             access("Apps", report.apps)
             access("Versions", report.versions)
             access("Customer Reviews", report.reviews)
@@ -213,6 +216,12 @@ struct ConnectKeyView: View {
     .navigationTitle("Connect API Key")
     .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
     .onAppear { model.begin(saved, session: store.sessionID) }
+    .onChange(of: phase) { value in
+      if value == .active, model.report?.apps == .offline, model.state == .rejected,
+         !store.clearing, !importFailed {
+        model.check(using: saved)
+      }
+    }
     .onChange(of: saved) { _ in if original != nil { dismiss() } }
     .onChange(of: store.sessionID) { _ in dismiss() }
     .onDisappear { model.invalidate() }

@@ -64,6 +64,10 @@ struct AccountSync: Sendable {
     return q
   }
 
+  // Redact the original row in place. Either the update or the independent
+  // marker can arrive first. A concurrent stale update cannot erase both.
+  static let redaction = Data("ConnectUI.deleted.v1".utf8)
+
   func snapshot() throws -> AccountSnapshot {
     var q = query()
     q[kSecMatchLimit as String] = kSecMatchLimitAll
@@ -71,9 +75,13 @@ struct AccountSync: Sendable {
     q[kSecReturnData as String] = true
     var value: CFTypeRef?
     let status = SecItemCopyMatching(q as CFDictionary, &value)
-    var state = AccountSnapshot()
-    if status == errSecItemNotFound { return state }
+    if status == errSecItemNotFound { return AccountSnapshot() }
     guard status == errSecSuccess, let rows = value as? [[String: Any]] else { throw Failure.unavailable }
+    return try Self.decode(rows)
+  }
+
+  static func decode(_ rows: [[String: Any]]) throws -> AccountSnapshot {
+    var state = AccountSnapshot()
     for row in rows {
       guard let name = row[kSecAttrAccount as String] as? String else { throw Failure.unavailable }
       if name.hasPrefix("deleted."), let id = UUID(uuidString: String(name.dropFirst(8))) {
@@ -81,6 +89,10 @@ struct AccountSync: Sendable {
       } else {
         guard let id = UUID(uuidString: name), let data = row[kSecValueData as String] as? Data else {
           throw Failure.unavailable
+        }
+        if data == Self.redaction {
+          state.deleted.insert(id)
+          continue
         }
         let key = try JSONDecoder().decode(ConnectKeyModel.self, from: data)
         guard key.cloudID == id, key.hasAccount, key.isValid, !key.truePrivateKey.isEmpty else {
@@ -136,7 +148,13 @@ struct AccountSync: Sendable {
   }
 
   func removePassword(_ id: UUID) throws {
-    let status = SecItemDelete(query(id.uuidString) as CFDictionary)
-    guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure.unavailable }
+    let row = query(id.uuidString) as CFDictionary
+    let update = [kSecValueData as String: Self.redaction] as CFDictionary
+    let status = SecItemUpdate(row, update)
+    if status == errSecSuccess || status == errSecItemNotFound { return }
+    // The durable marker already exists. Never leave a secret solely because
+    // this device could not replace its payload.
+    let removed = SecItemDelete(row)
+    guard removed == errSecSuccess || removed == errSecItemNotFound else { throw Failure.unavailable }
   }
 }

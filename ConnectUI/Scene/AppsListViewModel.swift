@@ -201,18 +201,6 @@ final class CatalogFreshness {
     versionDetails = versions
   }
 
-  private static func connectivityFailure(_ error: Error) -> Bool {
-    if case APIProvider.Error.requestExecutorError(let underlying) = error {
-      return connectivityFailure(underlying)
-    }
-    guard let url = error as? URLError else { return false }
-    switch url.code {
-    case .notConnectedToInternet, .dataNotAllowed, .networkConnectionLost, .timedOut,
-         .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed: return true
-    default: return false
-    }
-  }
-
   // Permission changes can reach the app before the first usable network route.
   // Only retry the failed cold directory, never a warm refresh or a version request.
   func recoverDirectory(_ id: UUID, using catalog: AppCatalog,
@@ -336,7 +324,7 @@ final class CatalogFreshness {
       recoveryID = nil
     } catch {
       if !Task.isCancelled {
-        if fetchingColdDirectory, Self.connectivityFailure(error) {
+        if fetchingColdDirectory, APIAccess.classify(error) == .offline {
           if recoveryID == nil { recoveryID = UUID() }
           loadError = "Waiting for a network connection…"
           return
