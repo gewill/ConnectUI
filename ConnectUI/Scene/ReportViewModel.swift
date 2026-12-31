@@ -226,6 +226,13 @@ struct SalesEntry: Identifiable {
 }
 
 extension SaleReportModel {
+  // Refunds count against the total. A row with a negative net amount has a
+  // negative share, so the shares of all rows add up to the whole.
+  func share(of whole: Double, units: Bool) -> Double? {
+    let value = amount(units: units)
+    return value != 0 && whole > 0 ? value / whole : nil
+  }
+
   mutating func add(_ other: SaleReportModel) {
     units += other.units
     update += other.update

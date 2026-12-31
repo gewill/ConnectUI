@@ -157,7 +157,7 @@ struct SalesList: View {
   private func line(_ row: SalesEntry, rank: Int?, whole: Double, nested: Bool, parents: [String: String]) -> some View {
     let target = SalesFilter(dimension: dimension, id: row.id, keys: row.keys, title: row.model.title)
     return HStack(spacing: 0) {
-      SalesRowView(entry: row, dimension: dimension, rank: rank, units: units, share: share(row.model, of: whole),
+      SalesRowView(entry: row, dimension: dimension, rank: rank, units: units, share: row.model.share(of: whole, units: units),
                    wide: wide, selected: filter?.id == row.id, parent: parents[row.key], catalog: catalog) {
         Haptic.selection()
         filter = filter?.id == row.id ? nil : target
@@ -203,11 +203,6 @@ struct SalesList: View {
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(12).noticeSurface().padding(.bottom, 8)
-  }
-
-  private func share(_ row: SaleReportModel, of whole: Double) -> Double? {
-    let value = row.amount(units: units)
-    return value > 0 && whole > 0 ? value / whole : nil
   }
 
   private func header(_ total: SaleReportModel) -> some View {
@@ -482,7 +477,7 @@ private struct SalesRowView: View {
       change.frame(width: Self.count, alignment: .trailing)
       VStack(alignment: .trailing, spacing: 4) {
         Text(verbatim: share.map(percent) ?? "—").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-        if let share { bar(share) }
+        if let share, share > 0 { bar(share) }
       }.frame(width: Self.portion, alignment: .trailing)
     }
   }
@@ -514,9 +509,10 @@ private struct SalesRowView: View {
         }
         if let share {
           HStack(spacing: 8) {
-            bar(share)
+            // A net refund has no bar. Keep its space so that percentages line up.
+            bar(share).opacity(share > 0 ? 1 : 0)
             Text(verbatim: percent(share)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-              .lineLimit(1).frame(width: percentWidth, alignment: .trailing)
+              .lineLimit(1).minimumScaleFactor(0.7).frame(width: percentWidth, alignment: .trailing)
           }
         }
       }

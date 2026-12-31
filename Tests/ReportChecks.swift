@@ -127,6 +127,9 @@ struct ReportChecks {
     precondition(rows.sorted(by: .change, ascending: false, units: false).map(\.id) == ["up", "down", "new", "zero"])
     precondition(rows.sorted(by: .change, ascending: true, units: false).map(\.id) == ["down", "up", "new", "zero"])
     precondition(rows.sorted(by: .name, ascending: true, units: false).map(\.id) == ["down", "new", "up", "zero"])
+    let shares = [120.0, -20, 0].map { entry("share", $0, prior: nil).model.share(of: 100, units: false) }
+    precondition(shares == [1.2, -0.2, nil] && abs(shares.compactMap { $0 }.reduce(0, +) - 1) < 1e-9)
+    precondition(entry("share", -20, prior: nil).model.share(of: -20, units: false) == nil)
     print("Product filter, daily leaders, sort order and missing comparisons passed")
   }
 
