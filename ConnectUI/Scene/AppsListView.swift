@@ -17,6 +17,7 @@ struct AppsListView: View {
   @FocusState private var searching: Bool
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.workspaceShort) private var short
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var allowsSplit: Bool {
     #if os(iOS)
@@ -90,14 +91,15 @@ struct AppsListView: View {
       .padding(.horizontal, 16)
       #if os(iOS)
       if !split && viewModel.showsNetworkHelp {
-        ScrollView { NetworkHelp(catalog: viewModel) }
+        ScrollView { NetworkHelp(catalog: viewModel).padding(.horizontal, 16) }
           .scrollDismissesKeyboard(.immediately)
       }
       #endif
       if viewModel.needsAccount {
-        ScrollView { AccountPrompt() }
+        ScrollView { AccountPrompt().padding(.horizontal, 16) }
       } else if let error = viewModel.loadError, !viewModel.showsNetworkHelp {
         RetryNotice(message: error) { Task { await viewModel.loadApps(using: provider.map(AppCatalog.live)) } }
+          .padding(.horizontal, 16)
       }
       if viewModel.filteredApps.isEmpty {
         if viewModel.showsNetworkHelp || (split && !viewModel.searchText.isEmpty) || (viewModel.appModels.isEmpty && viewModel.loadError != nil) {
@@ -114,7 +116,7 @@ struct AppsListView: View {
                 appCard(for: app, split: split, selected: selectedID == app.appId)
               }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .padding(.bottom, 16)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
@@ -135,6 +137,9 @@ struct AppsListView: View {
     .padding(.top, short ? 4 : 12)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .onChange(of: active) { if !$0 { searching = false } }
+    .onChange(of: pathManager.searchRequest) { _ in
+      if active && pathManager.path.isEmpty { searching = true }
+    }
     .accessibilityHidden(!active)
     .background(.primary.opacity(0.032))
   }
@@ -170,7 +175,7 @@ struct AppsListView: View {
           .frame(maxWidth: .infinity)
       }
     }
-    .padding(.horizontal, 12)
+    .padding(.horizontal, 16)
   }
 
   @ViewBuilder private var emptyStateContent: some View {
@@ -185,7 +190,9 @@ struct AppsListView: View {
   }
 
   private func appCard(for app: AppModel, split: Bool, selected: Bool) -> some View {
-    Button {
+    let motion: Animation? = reduceMotion ? nil : .easeOut(duration: 0.16)
+    let shape = RoundedRectangle(cornerRadius: WorkspaceRadius.card, style: .continuous)
+    return Button {
       searching = false
       viewModel.selectedAppID = app.appId
       if !split {
@@ -206,9 +213,13 @@ struct AppsListView: View {
               .truncationMode(.middle)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          if selected {
+          if split {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
-          } else if !split {
+              .scaleEffect(selected || reduceMotion ? 1 : 0.7)
+              .opacity(selected ? 1 : 0)
+              .animation(motion, value: selected)
+              .accessibilityHidden(true)
+          } else {
             Image(systemName: "chevron.forward")
               .font(.caption.weight(.semibold))
               .foregroundStyle(.tertiary)
@@ -224,15 +235,15 @@ struct AppsListView: View {
         }
       }
       .padding(12)
-      .background(.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+      .background(WorkspaceSurface.card, in: shape)
       .overlay {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .fill(selected ? workspaceTint.opacity(0.075) : .clear)
+        shape.fill(workspaceTint.opacity(selected ? 0.075 : 0))
+          .animation(motion, value: selected)
           .allowsHitTesting(false)
       }
       .overlay {
-        RoundedRectangle(cornerRadius: 18, style: .continuous)
-          .strokeBorder(selected ? workspaceTint : Color.primary.opacity(0.09), lineWidth: selected ? 1.5 : 1)
+        shape.strokeBorder(selected ? workspaceTint : Color.primary.opacity(0.09), lineWidth: selected ? 1.5 : 1)
+          .animation(motion, value: selected)
       }
       .contentShape(Rectangle())
     }
@@ -299,7 +310,7 @@ struct NetworkHelp: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding()
-      .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+      .noticeSurface()
     }
   }
 
@@ -332,8 +343,7 @@ struct AccountPrompt: View {
     }
     .padding(12)
     .frame(maxWidth: 720, alignment: .leading)
-    .background(.background, in: RoundedRectangle(cornerRadius: 14))
-    .padding(.horizontal, 12)
+    .noticeSurface()
   }
 }
 
@@ -342,15 +352,33 @@ struct RetryNotice: View {
   let retry: () -> Void
 
   var body: some View {
-    HStack {
-      Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
-      Spacer()
-      Button(action: retry) {
-        Text("Retry").fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-      }
+    // The message always wraps, so size the row from an explicit ideal width.
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 10) {
+        text
+        Spacer(minLength: 0)
+        button
+      }.frame(idealWidth: 260, maxWidth: .infinity)
+      VStack(alignment: .leading, spacing: 0) {
+        text.padding(.top, 8)
+        button
+      }.frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(.horizontal, 14).padding(.vertical, 6)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+    .noticeSurface()
+  }
+
+  private var text: some View {
+    HStack(spacing: 10) {
+      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
+      Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  private var button: some View {
+    Button(action: retry) {
+      Text("Retry").fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    }
   }
 }
 

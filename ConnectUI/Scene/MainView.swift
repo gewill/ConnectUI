@@ -31,6 +31,8 @@ struct MainView: View {
         }
     }
     .environmentObject(pathManager)
+    // Each window owns its navigation. Commands follow the focused scene.
+    .focusedSceneObject(pathManager)
     .task(id: phase) {
       if phase == .active { await Purchases.shared.start() }
     }

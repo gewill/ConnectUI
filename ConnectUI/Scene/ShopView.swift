@@ -7,6 +7,7 @@ struct ShopView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.workspaceAccent) private var accent
   @Environment(\.colorScheme) private var scheme
+  @State private var purchasing: ShopItem?
   private var tint: Color { accent.tint(in: scheme) }
 
   private var offers: [ShopItem] {
@@ -18,7 +19,7 @@ struct ShopView: View {
       HStack(spacing: 10) {
         Image(systemName: isTip ? "heart.fill" : "person.2.fill")
           .foregroundStyle(.white).frame(width: 32, height: 32)
-          .background(accent.gradient, in: RoundedRectangle(cornerRadius: 10))
+          .background(accent.gradient, in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
           .accessibilityHidden(true)
         Text(isTip ? LocalizedStringKey("Tips") : "ConnectUI Pro").font(.headline)
         Spacer()
@@ -26,7 +27,7 @@ struct ShopView: View {
           Image(systemName: "xmark").font(.body.bold())
             .frame(width: 32, height: 32).background(.primary.opacity(0.07), in: Circle())
             .frame(width: 44, height: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel("Done").keyboardShortcut(.cancelAction)
+        }.buttonStyle(WorkspacePress(.control)).accessibilityLabel("Done").keyboardShortcut(.cancelAction)
       }.padding(.leading, 22).padding(.trailing, 16).padding(.vertical, 10)
 
       GeometryReader { proxy in
@@ -88,7 +89,7 @@ struct ShopView: View {
             LabeledContent("Unclassified", value: ledger.unclassified.formatted())
           }
         }.monospacedDigit().padding(16)
-          .background(tint.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
+          .background(tint.opacity(0.09), in: RoundedRectangle(cornerRadius: WorkspaceRadius.card))
       } else { Text("Tip count unavailable.") }
       Text("Includes saved tips and verified App Store history. Refunds are excluded.")
         .font(.footnote).foregroundStyle(.secondary)
@@ -100,12 +101,12 @@ struct ShopView: View {
       if !isTip && shop.pro {
         Label("Pro unlocked", systemImage: "checkmark.seal.fill")
           .font(.headline).foregroundStyle(tint).padding(14).frame(maxWidth: .infinity)
-          .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
+          .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: WorkspaceRadius.notice))
       }
       ForEach(offers) { item in
         if let product = shop.products[item] { offer(item, price: product.displayPrice) }
       }
-      if (shop.loading && shop.products.isEmpty) || shop.busy { ProgressView() }
+      if (shop.loading && shop.products.isEmpty) || (shop.busy && purchasing == nil) { ProgressView() }
       if !shop.loading && offers.contains(where: { shop.products[$0] == nil }) {
         Text("Store unavailable.").foregroundStyle(.secondary)
         Button("Retry") { Task { await shop.load() } }.frame(minHeight: 44)
@@ -128,27 +129,43 @@ struct ShopView: View {
     } label: {
       Text(isTip ? LocalizedStringKey("Restore tip history") : "Restore purchases")
         .bold().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-    }.buttonStyle(.plain).foregroundStyle(tint)
+    }.buttonStyle(WorkspacePress()).foregroundStyle(tint)
   }
 
   private func offer(_ item: ShopItem, price: String) -> some View {
-    Button { Task { await shop.buy(item) } } label: {
+    Button {
+      guard purchasing == nil else { return }
+      purchasing = item
+      Task {
+        await shop.buy(item)
+        purchasing = nil
+      }
+    } label: {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 10) {
           Text(item.offerTitle).fixedSize()
           if isTip { Spacer() }
-          Text(verbatim: price).fixedSize()
+          priceLabel(price, for: item).fixedSize()
         }
-        VStack { Text(item.offerTitle); Text(verbatim: price) }
+        VStack { Text(item.offerTitle); priceLabel(price, for: item) }
       }
       .font(.headline).padding(.horizontal, 16).padding(.vertical, 12)
       .frame(maxWidth: .infinity, minHeight: isTip ? 48 : 54)
       .foregroundStyle(isTip ? tint : .white)
       .background {
-        let shape = RoundedRectangle(cornerRadius: 15)
+        let shape = RoundedRectangle(cornerRadius: WorkspaceRadius.control)
         if isTip { shape.fill(tint.opacity(0.1)) } else { shape.fill(accent.gradient) }
       }.contentShape(Rectangle())
-    }.buttonStyle(.plain)
+    }.buttonStyle(WorkspacePress())
+  }
+
+  // Keep the price in the layout so the button does not change size.
+  private func priceLabel(_ price: String, for item: ShopItem) -> some View {
+    let waiting = purchasing == item
+    return ZStack {
+      Text(verbatim: price).opacity(waiting ? 0 : 1)
+      if waiting { ProgressView().controlSize(.small).tint(isTip ? tint : .white) }
+    }
   }
 }
 
@@ -178,7 +195,7 @@ private struct AccountDemo: View {
       row(true, "Studio", "building.2.fill")
     }
     .padding(14)
-    .background(tint.opacity(0.11).gradient, in: RoundedRectangle(cornerRadius: 20))
+    .background(tint.opacity(0.11).gradient, in: RoundedRectangle(cornerRadius: WorkspaceRadius.hero))
     .accessibilityElement(children: .contain).accessibilityLabel("Account switch preview")
     .task(id: reduceMotion) {
       guard !reduceMotion, !interacted else { return }
@@ -196,7 +213,7 @@ private struct AccountDemo: View {
       HStack(spacing: 12) {
         Image(systemName: icon).foregroundStyle(isTeam ? Color.teal : tint)
           .frame(width: 34, height: 34)
-          .background((isTeam ? Color.teal : tint).opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+          .background((isTeam ? Color.teal : tint).opacity(0.12), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
         Text(title).font(.headline)
         Spacer()
         if isTeam == team {
@@ -204,10 +221,10 @@ private struct AccountDemo: View {
             .matchedGeometryEffect(id: "check", in: selection)
         }
       }.padding(12)
-        .background(.background, in: RoundedRectangle(cornerRadius: 14))
+        .background(.background, in: RoundedRectangle(cornerRadius: WorkspaceRadius.notice))
         .overlay {
           if isTeam == team {
-            RoundedRectangle(cornerRadius: 14).strokeBorder(tint, lineWidth: 2)
+            RoundedRectangle(cornerRadius: WorkspaceRadius.notice).strokeBorder(tint, lineWidth: 2)
               .matchedGeometryEffect(id: "outline", in: selection)
           }
         }
@@ -217,26 +234,32 @@ private struct AccountDemo: View {
   }
 }
 
+// Compact links for the purchase footer, or full rows for Settings.
 struct LegalLinks: View {
   var horizontal = false
   var centered = false
+  private var compact: Bool { horizontal || centered }
   @Environment(\.locale) private var locale
 
   var body: some View {
     let language = LocaleConstants.match(locale.identifier)?.identifier ?? "en"
     let root = URL(string: "https://connectui.gewill.org/")!.appendingPathComponent(language)
     let layout = horizontal ? AnyLayout(HStackLayout(spacing: 16))
-                            : AnyLayout(VStackLayout(alignment: centered ? .center : .leading, spacing: 0))
+                            : AnyLayout(VStackLayout(alignment: .center, spacing: centered ? 0 : 4))
     layout {
-      Link(destination: root.appendingPathComponent("privacy")) { linkLabel("Privacy Policy") }
-      Link(destination: root.appendingPathComponent("terms")) { linkLabel("Terms of Use") }
-    }.font(horizontal || centered ? .footnote : .callout)
+      Link(destination: root.appendingPathComponent("privacy")) { linkLabel("Privacy Policy", "hand.raised") }
+      if !compact { Divider() }
+      Link(destination: root.appendingPathComponent("terms")) { linkLabel("Terms of Use", "doc.text") }
+    }
   }
 
-  private func linkLabel(_ title: LocalizedStringKey) -> some View {
-    Text(title)
-      .frame(minWidth: 44, maxWidth: horizontal || centered ? nil : .infinity, minHeight: 44,
-             alignment: horizontal || centered ? .center : .leading)
-      .contentShape(Rectangle())
+  @ViewBuilder private func linkLabel(_ title: LocalizedStringKey, _ symbol: String) -> some View {
+    if compact {
+      Text(title).font(.footnote)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
+    } else {
+      SettingsRow(title, symbol, accessory: "arrow.up.right")
+    }
   }
 }

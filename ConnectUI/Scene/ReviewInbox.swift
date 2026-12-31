@@ -310,10 +310,9 @@ struct InboxView: View {
               }
             }.labelsHidden().pickerStyle(.menu)
             Spacer()
-            Button { Task { await inbox.load(catalog.inboxApps, force: true) } } label: {
-              Label("Refresh all", systemImage: "arrow.clockwise")
-                .fixedSize(horizontal: false, vertical: true).frame(minHeight: 44).contentShape(Rectangle())
-            }.disabled(inbox.loading || catalog.appModels.isEmpty)
+            WorkspaceRefresh(loading: inbox.loading, title: "Refresh all") {
+              Task { await inbox.load(catalog.inboxApps, force: true) }
+            }.disabled(catalog.appModels.isEmpty)
           }
           ReviewUpdateTime(inbox: inbox, appID: appID)
         }
@@ -326,13 +325,22 @@ struct InboxView: View {
             .font(.caption).foregroundStyle(.secondary)
           if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
         }
-        if inbox.loading { ProgressView() }
         if let error = inbox.failure {
           RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps, reviewing: true) } }
         }
         let matches = self.matches
-        if matches.isEmpty && !inbox.loading && inbox.failure == nil {
-          Text("No matching reviews").foregroundStyle(.secondary)
+        if inbox.items.isEmpty && (inbox.loading || catalog.waitingForSummary) {
+          ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
+        } else if matches.isEmpty && (inbox.failure == nil || !inbox.items.isEmpty) {
+          VStack(spacing: 12) {
+            Text("No matching reviews").foregroundStyle(.secondary)
+            if filter.refined || !appID.isEmpty {
+              Button("Reset filters") { filter = ReviewFilter(); appID = "" }.buttonStyle(.bordered)
+            } else if !filter.search.isEmpty {
+              Button("Clear search") { filter.search = "" }.buttonStyle(.bordered)
+            }
+          }
+          .frame(maxWidth: .infinity).padding(.vertical, 40)
         }
         ForEach(matches) { item in
           Button { searching = false; detail = item } label: {
@@ -344,6 +352,9 @@ struct InboxView: View {
     .onChange(of: inbox.items.isEmpty) { if $0 { detail = nil } }
     .scrollDismissesKeyboard(.interactively)
     .onChange(of: active) { if !$0 { searching = false } }
+    .onChange(of: path.searchRequest) { _ in
+      if active && path.path.isEmpty { searching = true }
+    }
     .sheet(item: $detail, onDismiss: {
       guard let id = pendingApp else { return }
       pendingApp = nil
@@ -394,10 +405,11 @@ struct InboxRow: View {
         Text(item.review.date, style: .date).font(.caption).foregroundStyle(.secondary)
       }
       HStack {
-        Text(verbatim: String(repeating: "★", count: item.review.rating)).foregroundStyle(.orange)
+        RatingStars(rating: item.review.rating)
         Spacer()
-        Text(item.review.reply == nil ? "Unreplied" : "Replied")
-          .font(.caption).foregroundStyle(item.review.reply == nil ? Color.orange : Color.secondary)
+        StatusCapsule(tint: item.review.reply == nil ? .orange : .secondary) {
+          Text(item.review.reply == nil ? "Unreplied" : "Replied")
+        }
       }
       Text(verbatim: item.review.title).font(.headline)
       Text(verbatim: item.review.body).lineLimit(2).foregroundStyle(.secondary)

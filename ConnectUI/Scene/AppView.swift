@@ -8,6 +8,7 @@ struct AppView: View {
   @State private var section: Section = .versions
   @State private var reviewFilter = ReviewFilter()
   @FocusState private var searchingReviews: Bool
+  @EnvironmentObject private var path: PathManager
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private let embedded: Bool
   private let active: Bool
@@ -51,13 +52,12 @@ struct AppView: View {
             Text(verbatim: name).font(.headline).lineLimit(1)
           }
           HStack {
-            Picker("App details", selection: $section) {
+            WorkspacePicker("App details", selection: $section) {
               Text("Versions").tag(Section.versions)
               Text("Customer Reviews").tag(Section.reviews)
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             ManualButton(chapter: section == .reviews ? .reviews : .apps)
+              .buttonStyle(WorkspacePress(.icon)).foregroundStyle(.tint)
           }
         }
         .frame(maxWidth: 720, alignment: .leading)
@@ -85,6 +85,19 @@ struct AppView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     .onChange(of: active) { if !$0 { searchingReviews = false } }
+    .onChange(of: path.refreshRequest) { _ in
+      guard !embedded else { return }
+      switch section {
+      case .versions: viewModel.loadApps()
+      case .reviews: Task { await reviews.load() }
+      }
+    }
+    .onChange(of: path.searchRequest) { _ in
+      guard !embedded else { return }
+      section = .reviews
+      // The field has to exist before it can take focus.
+      DispatchQueue.main.async { searchingReviews = true }
+    }
     .navigationTitle(embedded ? Text("") : Text("App details"))
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
@@ -130,7 +143,7 @@ struct AppView: View {
           }
         }
         .padding(.horizontal, 14)
-        .background(.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 16))
+        .noticeSurface()
       } else if !viewModel.isLoading && viewModel.loadError == nil {
         Text("No version information available.").foregroundStyle(.secondary)
       }

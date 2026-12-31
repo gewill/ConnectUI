@@ -20,18 +20,19 @@ struct AccountsView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         if store.vaultUnavailable {
-          Text("Keychain unavailable. Unlock your device and retry.")
-          Button("Retry") { store.retryRestore() }
+          StatusLine("Keychain unavailable. Unlock your device and retry.", .warning)
+          Button { store.retryRestore() } label: { Text("Retry").frame(minHeight: 30) }.buttonStyle(.bordered)
         } else {
           Button { Task { await store.refreshAccounts() } } label: {
             Label("Refresh iCloud Keychain", systemImage: "arrow.triangle.2.circlepath")
-              .frame(minHeight: 44)
-          }.disabled(store.syncState == .reading)
+              .frame(minHeight: 30)
+          }.buttonStyle(.bordered).disabled(store.syncState == .reading)
           switch store.syncState {
-          case .failed: Text("Keychain unavailable. Unlock your device and retry.")
-          case .conflict: Text("Matching accounts found. Local credentials were preserved.")
-          case .reading: ProgressView()
-          case .checked: Text("Checked this device’s Keychain. Other devices may take time to update.").font(.caption)
+          case .failed: StatusLine("Keychain unavailable. Unlock your device and retry.", .warning)
+          case .conflict: StatusLine("Matching accounts found. Local credentials were preserved.", .warning)
+          case .reading: ProgressView().controlSize(.small)
+          case .checked:
+            StatusLine("Checked this device’s Keychain. Other devices may take time to update.", .success).font(.caption)
           case .idle: EmptyView()
           }
           ForEach(store.book.keys, id: \.id) { key in
@@ -71,15 +72,24 @@ struct AccountsView: View {
                   Button("Remove account", role: .destructive) { removing = key }
                 } label: {
                   Label("Manage", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                    .foregroundStyle(.tint)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
+                .workspaceMenu()
                 .fixedSize(horizontal: true, vertical: false)
               }
-            }.privacySensitive().proCard()
+            }
+            .privacySensitive().proCard()
+            .overlay {
+              if key.id == store.book.selected {
+                RoundedRectangle(cornerRadius: WorkspaceRadius.card).strokeBorder(.tint, lineWidth: 1.5)
+                  .allowsHitTesting(false)
+              }
+            }
           }
           Button { openEditor(nil) } label: {
-            Label("Add account", systemImage: !shop.pro && store.book.selected != nil ? "lock.fill" : "plus.circle").frame(minHeight: 44)
-          }
+            Label("Add account", systemImage: !shop.pro && store.book.selected != nil ? "lock.fill" : "plus.circle").frame(minHeight: 30)
+          }.buttonStyle(.bordered)
           Text("New accounts stay local until you enable sync. Cached data stays on each device.").font(.callout).foregroundStyle(.secondary)
         }
       }.padding().frame(maxWidth: 720).frame(maxWidth: .infinity)
@@ -150,6 +160,57 @@ struct AccountsView: View {
   }
 }
 
+// Color marks the symbol only. The text keeps the primary color for contrast.
+private struct StatusLine: View {
+  enum Kind {
+    case success, warning, failure, neutral
+
+    var symbol: String {
+      switch self {
+      case .success: return "checkmark.circle.fill"
+      case .warning: return "exclamationmark.triangle.fill"
+      case .failure: return "xmark.circle.fill"
+      case .neutral: return "minus.circle"
+      }
+    }
+
+    var color: Color {
+      switch self {
+      case .success: return .green
+      case .warning: return .orange
+      case .failure: return .red
+      case .neutral: return .secondary
+      }
+    }
+  }
+
+  let message: LocalizedStringKey
+  let kind: Kind
+
+  init(_ message: LocalizedStringKey, _ kind: Kind) {
+    self.message = message
+    self.kind = kind
+  }
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Image(systemName: kind.symbol).foregroundStyle(kind.color).accessibilityHidden(true)
+      Text(message).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
+private extension APIAccess {
+  var kind: StatusLine.Kind {
+    switch self {
+    case .allowed: return .success
+    case .denied, .unauthorized: return .failure
+    case .unavailable, .unchecked: return .neutral
+    case .offline, .limited, .failed: return .warning
+    }
+  }
+}
+
 struct ConnectKeyView: View {
   let original: String?
   private var saved: ConnectKeyModel {
@@ -194,7 +255,7 @@ struct ConnectKeyView: View {
             Button { importing = true } label: {
               Label("Import .p8", systemImage: "doc.badge.plus").frame(minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.borderless)
-            if importFailed { Text("Cannot read the private key file.").foregroundStyle(.red) }
+            if importFailed { StatusLine("Cannot read the private key file.", .failure) }
           }
         }
         .autocorrectionDisabled()
@@ -270,7 +331,7 @@ struct ConnectKeyView: View {
   }
 
   private func access(_ label: LocalizedStringKey, _ status: APIAccess) -> some View {
-    LabeledContent { Text(status.title) } label: { Text(label) }
+    LabeledContent { StatusLine(status.title, status.kind) } label: { Text(label) }
   }
 
   private func field(_ name: LocalizedStringKey, _ value: Binding<String>) -> some View {
@@ -284,12 +345,12 @@ struct ConnectKeyView: View {
     switch model.state {
     case .editing: EmptyView()
     case .checking: ProgressView("Testing...")
-    case .verified: Label("Verified. Save to apply.", systemImage: "checkmark.circle")
-    case .invalid: Text("Check the IDs, vendor number and private key.")
-    case .rejected: Text("No verified access. Check the results below.")
-    case .duplicate: Text("This account already exists. Edit it instead.")
-    case .saveFailed: Text("Could not save to Keychain. Verify and try again.")
-    case .stale: Text("Account changed. Verify again.")
+    case .verified: StatusLine("Verified. Save to apply.", .success)
+    case .invalid: StatusLine("Check the IDs, vendor number and private key.", .failure)
+    case .rejected: StatusLine("No verified access. Check the results below.", .failure)
+    case .duplicate: StatusLine("This account already exists. Edit it instead.", .warning)
+    case .saveFailed: StatusLine("Could not save to Keychain. Verify and try again.", .failure)
+    case .stale: StatusLine("Account changed. Verify again.", .warning)
     }
   }
 }

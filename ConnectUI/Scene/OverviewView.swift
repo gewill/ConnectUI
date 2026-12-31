@@ -9,6 +9,7 @@ struct OverviewView: View {
   @Binding var page: WorkspacePage
   @Binding var units: Bool
   @Environment(\.dynamicTypeSize) private var type
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     GeometryReader { geo in
@@ -31,14 +32,23 @@ struct OverviewView: View {
             period
           }
           layout {
-            Button { units = false; page = .sales } label: { SalesTrend(model: sales) }
+            Button { units = false; page = .sales } label: { SalesTrend(model: sales, linked: true) }
               .buttonStyle(WorkspacePress())
             metrics(wide: wide).frame(width: wide ? secondaryWidth : nil)
           }
           if !sales.coverage.affected.isEmpty && !sales.isLoadingPage {
             Button { page = .sales } label: {
-              Label("Check report coverage", systemImage: "exclamationmark.triangle")
-            }
+              HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
+                Text("Check report coverage").font(.callout).multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+              }
+              .padding(.horizontal, 14).padding(.vertical, 6)
+              .frame(minHeight: 44)
+              .noticeSurface()
+              .contentShape(Rectangle())
+            }.buttonStyle(WorkspacePress())
           }
           layout {
             OverviewApps(catalog: catalog, page: $page)
@@ -64,9 +74,12 @@ struct OverviewView: View {
     return layout {
       Button { units = true; page = .sales } label: {
         VStack(alignment: .leading, spacing: 8) {
-          Label("Units", systemImage: "shippingbox.fill").foregroundStyle(.teal)
+          Label { Text("Units") } icon: { Image(systemName: "shippingbox.fill").foregroundStyle(.teal) }
           HStack {
-            Text(verbatim: sales.totalSaleModel?.units.formatted(.number.locale(locale)) ?? "—").font(.title.bold())
+            let total = sales.totalSaleModel?.units.formatted(.number.locale(locale)) ?? "—"
+            Text(verbatim: total).font(.title.bold()).monospacedDigit()
+              .contentTransition(.numericText())
+              .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: total)
             if wide && !sales.grouped && !sales.coverage.partial && sales.trend.count > 1 {
               Spacer()
               UnitsSparkline(points: sales.trend)
@@ -87,16 +100,20 @@ private struct RatingCard: View {
   @ObservedObject var catalog: AppsListViewModel
   @ObservedObject var inbox: ReviewInbox
   let wide: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Label("Review average", systemImage: "star.fill").foregroundStyle(.orange)
+      Label { Text("Review average") } icon: { Image(systemName: "star.fill").foregroundStyle(.orange) }
       let count = inbox.items.count
       let sum = inbox.items.reduce(0) { $0 + $1.review.rating }
-      Text(verbatim: count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1)).locale(locale)))
-        .font(.title.bold())
+      let average = count == 0 ? "—" : (Double(sum) / Double(count)).formatted(.number.precision(.fractionLength(1)).locale(locale))
+      Text(verbatim: average)
+        .font(.title.bold()).monospacedDigit()
+        .contentTransition(.numericText())
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: average)
       if count == 0 && (catalog.waitingForSummary || inbox.loading) {
-        ProgressView().controlSize(.small)
+        ProgressView().controlSize(.small).frame(height: 16)
       } else {
         Text("Latest sample · \(count)").font(.caption).foregroundStyle(.secondary)
       }
@@ -113,7 +130,7 @@ private struct OverviewApps: View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
         Text("Apps").font(.title2.bold())
-        if catalog.isLoading && !catalog.appModels.isEmpty { ProgressView().controlSize(.small) }
+        if catalog.isLoading { ProgressView().controlSize(.small) }
         Spacer()
         Button { page = .apps } label: { Text("View all").frame(minHeight: 44) }.buttonStyle(WorkspacePress()).foregroundStyle(.tint)
       }
@@ -125,7 +142,7 @@ private struct OverviewApps: View {
         }
       }
       if catalog.appModels.isEmpty {
-        if catalog.isLoading { ProgressView() }
+        if catalog.isLoading { SkeletonRows(count: 3) }
         else if catalog.loadError == nil { Text("No Apps Found").foregroundStyle(.secondary) }
       }
       ForEach(Array(catalog.appModels.prefix(5)), id: \.appId) { app in
@@ -150,6 +167,26 @@ private struct OverviewApps: View {
   }
 }
 
+// Hold the place of rows that have not loaded yet.
+private struct SkeletonRows: View {
+  let count: Int
+
+  var body: some View {
+    ForEach(0..<count, id: \.self) { _ in
+      Divider()
+      HStack {
+        RoundedRectangle(cornerRadius: 40 * 0.22).fill(.primary.opacity(0.08)).frame(width: 40, height: 40)
+        VStack(alignment: .leading, spacing: 6) {
+          Text(verbatim: "Application").font(.headline)
+          Text(verbatim: "Platform and version").font(.subheadline)
+        }.redacted(reason: .placeholder)
+        Spacer(minLength: 0)
+      }
+      .accessibilityHidden(true)
+    }
+  }
+}
+
 private struct OverviewReviews: View {
   @ObservedObject var catalog: AppsListViewModel
   @ObservedObject var inbox: ReviewInbox
@@ -159,15 +196,16 @@ private struct OverviewReviews: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text("Latest reviews").font(.headline)
+        Text("Latest reviews").font(.title2.bold())
+        if inbox.loading || catalog.waitingForSummary { ProgressView().controlSize(.small) }
         Spacer()
         Button { page = .reviews } label: { Text("View all").frame(minHeight: 44) }.buttonStyle(WorkspacePress()).foregroundStyle(.tint)
       }
       ReviewUpdateTime(inbox: inbox)
       if inbox.showingCachedReviews { Text("Cached reviews").font(.caption).foregroundStyle(.secondary) }
-      if inbox.loading || catalog.waitingForSummary { ProgressView() }
-      if let error = inbox.failure { Text(error).font(.caption) }
-      else if !catalog.waitingForSummary && !inbox.loading && inbox.items.isEmpty { Text("No customer reviews yet.").foregroundStyle(.secondary) }
+      if let error = inbox.failure {
+        RetryNotice(message: error) { Task { await inbox.load(catalog.inboxApps) } }
+      } else if !catalog.waitingForSummary && !inbox.loading && inbox.items.isEmpty { Text("No customer reviews yet.").foregroundStyle(.secondary) }
       ForEach(inbox.items.prefix(3)) { item in
         Divider()
         Button { path.path.append(PathManager.Target.reviews(item.appID)) } label: {

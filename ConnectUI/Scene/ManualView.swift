@@ -12,11 +12,7 @@ struct ManualButton: View {
   var body: some View {
     Button { presented = true } label: {
       if expanded {
-        HStack {
-          Label("User manual", systemImage: "book")
-          Spacer()
-          Image(systemName: "chevron.forward").foregroundStyle(.secondary)
-        }.frame(minHeight: 44).contentShape(Rectangle())
+        SettingsRow("User manual", "book")
       } else {
         Label("User manual", systemImage: "questionmark.circle")
           .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(Rectangle())
@@ -81,7 +77,7 @@ private struct ManualView: View {
                     Text(row.value).bold()
                   }
                   .padding(10)
-                  .background(tint.opacity(row.highlight ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 10))
+                  .background(tint.opacity(row.highlight ? 0.14 : 0), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
                 }
                 Text(guide.caption).font(.caption).foregroundStyle(.secondary)
               }.proCard()
@@ -92,7 +88,7 @@ private struct ManualView: View {
                   Text(step.body)
                 }
               }
-              Text(page.note).padding().background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+              Text(page.note).padding().noticeSurface()
               ForEach(guide.pages) { item in
                 if item.id != chapter {
                   Button { chapter = item.id } label: {

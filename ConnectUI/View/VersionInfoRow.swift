@@ -1,5 +1,7 @@
-import AlertToast
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 struct PlatformStatus: View {
   @Environment(\.workspaceTint) private var workspaceTint
@@ -43,40 +45,43 @@ struct PlatformStatus: View {
   }
 
   private var status: some View {
-    HStack(spacing: 5) {
-      Circle().fill(tint).frame(width: 7, height: 7)
+    StatusCapsule(tint: tint) {
       if let upcoming = info.upcomingVersion {
         Text(verbatim: upcoming).monospacedDigit().fontWeight(.semibold)
       }
       Text(LocalizedStringKey(info.stateKey))
     }
-    .font(.caption)
-    .padding(.horizontal, 9)
-    .padding(.vertical, 5)
-    .background(tint.opacity(0.12), in: Capsule())
   }
 }
 
 struct VersionInfoRow: View {
   let platform: PlatformType
   let info: AppVersionInfo
-  @State private var showToast = false
+  @State private var copied = false
+  @State private var restore: Task<Void, Never>?
   @Environment(\.locale) private var locale
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     Button(action: copyToClipboard) {
       HStack(spacing: 12) {
         PlatformStatus(platform: platform, info: info)
-        Image(systemName: "doc.on.doc").font(.callout).foregroundStyle(.secondary)
+        copyIcon
       }
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(WorkspacePress())
     .help("Copy version information")
-    .toast(isPresenting: $showToast) {
-      AlertToast(displayMode: .banner(.pop), type: .regular, title: String(localized: "Version info copied", locale: locale))
-    }
+  }
+
+  private var copyIcon: some View {
+    Image(systemName: copied ? "checkmark" : "doc.on.doc")
+      .font(.callout)
+      .foregroundStyle(copied ? Color.green : Color.secondary)
+      .modifier(SymbolSwap())
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: copied)
+      .frame(width: 22)
   }
 
   private func copyToClipboard() {
@@ -85,6 +90,26 @@ struct VersionInfoRow: View {
     let state = bundle.localizedString(forKey: info.stateKey, value: nil, table: nil)
     setPaste(string: [platform.rawValue, info.liveVersion, info.upcomingVersion, state]
       .compactMap { $0 }.joined(separator: " · "))
-    showToast = true
+    copied = true
+    Haptic.success()
+    #if os(iOS)
+    UIAccessibility.post(notification: .announcement,
+                         argument: bundle.localizedString(forKey: "Version info copied", value: nil, table: nil))
+    #endif
+    restore?.cancel()
+    restore = Task { @MainActor in
+      try? await Task.sleep(nanoseconds: 1_600_000_000)
+      if !Task.isCancelled { copied = false }
+    }
+  }
+}
+
+private struct SymbolSwap: ViewModifier {
+  @ViewBuilder func body(content: Content) -> some View {
+    if #available(iOS 17, macOS 14, *) {
+      content.contentTransition(.symbolEffect(.replace))
+    } else {
+      content.contentTransition(.opacity)
+    }
   }
 }

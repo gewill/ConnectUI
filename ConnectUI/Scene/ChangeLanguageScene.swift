@@ -19,9 +19,12 @@ struct ChangeLanguageScene: View {
             }
           }
           Spacer()
-          if option == language.selection {
-            Image(systemName: "checkmark").foregroundStyle(.tint)
-          }
+          let selected = option == language.selection
+          Image(systemName: "checkmark").foregroundStyle(.tint)
+            .scaleEffect(selected || reduceMotion ? 1 : 0.7)
+            .opacity(selected ? 1 : 0)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selected)
+            .accessibilityHidden(true)
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())

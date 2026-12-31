@@ -310,3 +310,6 @@
 "Personal" = "개인 개발자";
 "Studio" = "스튜디오";
 "Account switch preview" = "계정 전환 예시";
+
+"Search" = "검색";
+"%lld of 5 stars" = "별 5개 중 %lld개";

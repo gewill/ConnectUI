@@ -37,7 +37,10 @@ struct CacheView: View {
   @EnvironmentObject private var store: Store
   @State private var pending: AccountCache?
   @State private var session = UUID()
-  @State private var message: LocalizedStringKey?
+  // Progress and results belong to the card that was tapped.
+  private struct Outcome { let kind: AccountCache; let cleared: Bool }
+  @State private var clearing: AccountCache?
+  @State private var outcome: Outcome?
   @State private var iconSize = "—"
   @AppStorage(UserDefaultsKeys.requestDataIgnoreCaches.rawValue) private var ignore = false
 
@@ -55,20 +58,32 @@ struct CacheView: View {
         } else {
           Text("Connect your API key to see your apps")
         }
-        if let message { Text(message).font(.callout) }
-        if store.clearing { ProgressView().frame(maxWidth: .infinity) }
         ForEach(AccountCache.allCases) { kind in
           VStack(alignment: .leading, spacing: 10) {
             Text(kind.scope).font(.headline)
             summary(kind).font(.callout).foregroundStyle(.secondary)
-            Button(role: .destructive) {
-              message = nil
-              session = store.sessionID
-              pending = kind
-            } label: {
-              Label(kind.title, systemImage: "trash").frame(minHeight: 44)
+            HStack(spacing: 10) {
+              Button(role: .destructive) {
+                outcome = nil
+                session = store.sessionID
+                pending = kind
+              } label: {
+                Label(kind.title, systemImage: "trash").frame(minHeight: 30)
+              }
+              .buttonStyle(.bordered)
+              .disabled(store.clearing || !store.connectKeyModel.hasAccount)
+              ZStack {
+                if clearing == kind { ProgressView().controlSize(.small) }
+              }.frame(width: 20, height: 20)
             }
-            .disabled(store.clearing || !store.connectKeyModel.hasAccount)
+            if let outcome, outcome.kind == kind {
+              Label {
+                Text(outcome.cleared ? "Cache cleared." : "Could not finish clearing the cache. Check the account and retry.")
+              } icon: {
+                Image(systemName: outcome.cleared ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                  .foregroundStyle(outcome.cleared ? Color.green : Color.orange)
+              }.font(.callout)
+            }
           }.proCard()
         }
         Toggle("Request data, ignore database caches", isOn: $ignore).proCard()
@@ -77,19 +92,21 @@ struct CacheView: View {
     .navigationTitle("Caches")
     .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .cache) } }
     .task(id: store.sessionID) { await updateSize() }
-    .onChange(of: store.sessionID) { _ in pending = nil; message = nil }
+    .onChange(of: store.sessionID) { _ in pending = nil; outcome = nil }
     .alert("Clear only this account?", isPresented: Binding(
       get: { pending != nil }, set: { if !$0 { pending = nil } }
     ), presenting: pending) { kind in
       Button(kind.title, role: .destructive) {
         let expected = session
         Task {
+          clearing = kind
           do {
             try await store.clear(kind, in: realm, session: expected)
-            message = "Cache cleared."
+            outcome = Outcome(kind: kind, cleared: true)
           } catch {
-            message = "Could not finish clearing the cache. Check the account and retry."
+            outcome = Outcome(kind: kind, cleared: false)
           }
+          clearing = nil
           await updateSize()
         }
       }

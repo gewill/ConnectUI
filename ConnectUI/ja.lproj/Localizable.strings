@@ -310,3 +310,6 @@
 "Personal" = "個人開発者";
 "Studio" = "スタジオ";
 "Account switch preview" = "アカウント切り替えの例";
+
+"Search" = "検索";
+"%lld of 5 stars" = "5つ星のうち%lld";

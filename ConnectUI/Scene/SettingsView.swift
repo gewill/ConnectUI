@@ -79,13 +79,11 @@ struct SettingsView: View {
       }
       Divider()
       #endif
-      Picker("Appearance", selection: $appearance) {
+      WorkspacePicker("Appearance", selection: $appearance) {
         Text("System").tag(0)
         Text("Light").tag(1)
         Text("Dark").tag(2)
       }
-      .labelsHidden()
-      .pickerStyle(.segmented)
       Divider()
       HStack {
         Text("Theme color").font(.headline)
@@ -95,12 +93,17 @@ struct SettingsView: View {
       HStack(spacing: 0) {
         ForEach(WorkspaceAccent.allCases, id: \.self) { option in
           let selected = accent == option
-          Button { accent = option } label: {
+          Button {
+            guard !selected else { return }
+            accent = option
+            Haptic.selection()
+          } label: {
             Circle().fill(option.gradient)
               .frame(width: 32, height: 32)
               .overlay {
                 if selected {
                   Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .transition(.controlSwap)
                 }
               }
               .padding(4)
@@ -114,7 +117,7 @@ struct SettingsView: View {
               .frame(maxWidth: .infinity, minHeight: 44)
               .contentShape(Rectangle())
           }
-          .buttonStyle(WorkspacePress())
+          .buttonStyle(WorkspacePress(.control))
           .accessibilityLabel(Text(option.title))
           .accessibilityAddTraits(selected ? .isSelected : [])
         }
@@ -138,25 +141,25 @@ struct SettingsView: View {
     VStack(alignment: .leading, spacing: 4) {
       Text("General").font(.title2.bold()).padding(.bottom, 6)
       Button { showPro = true } label: {
-        row("ConnectUI Pro", "person.2.badge.gearshape", detail: shop.pro ? Text("Pro unlocked") : nil)
+        SettingsRow("ConnectUI Pro", "person.2.badge.gearshape", detail: shop.pro ? Text("Pro unlocked") : nil)
       }.sheet(isPresented: $showPro) { ShopView(isTip: false) }
       Divider()
       Button { showTips = true } label: {
-        row("Tips", "heart", detail: shop.waitingForTips ? Text("Checking tip history…") : shop.tips.map { Text(verbatim: $0.formatted()) })
+        SettingsRow("Tips", "heart", detail: shop.waitingForTips ? Text("Checking tip history…") : shop.tips.map { Text(verbatim: $0.formatted()) })
       }.sheet(isPresented: $showTips) { ShopView(isTip: true) }
       Divider()
       ManualButton(chapter: .manual, expanded: true)
       Divider()
       NavigationLink(value: PathManager.Target.connectKeyView) {
-        row("Accounts", "person.2.fill", detail: Text(verbatim: store.connectKeyModel.displayName))
+        SettingsRow("Accounts", "person.2.fill", detail: Text(verbatim: store.connectKeyModel.displayName))
       }
       Divider()
       NavigationLink(value: PathManager.Target.languageView) {
-        row("Language", "globe", detail: Text(language.selection.title))
+        SettingsRow("Language", "globe", detail: Text(language.selection.title))
       }
       Divider()
       NavigationLink(value: PathManager.Target.cacheView) {
-        row("Caches", "internaldrive.fill")
+        SettingsRow("Caches", "internaldrive.fill")
       }
     }.buttonStyle(WorkspacePress()).proCard()
   }
@@ -172,7 +175,7 @@ struct SettingsView: View {
       }.padding(.bottom, 8)
       Divider()
       Link(destination: URL(string: "mailto:support@gewill.org?subject=ConnectUI%20support")!) {
-        row("Feedback", "envelope", accessory: "arrow.up.right")
+        SettingsRow("Feedback", "envelope", accessory: "arrow.up.right")
       }
       Text(verbatim: "support@gewill.org")
         .font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
@@ -180,23 +183,39 @@ struct SettingsView: View {
         .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       Divider()
       Link(destination: URL(string: "?action=write-review", relativeTo: storeURL)!.absoluteURL) {
-        row("Review on App Store", "star", accessory: "arrow.up.right")
+        SettingsRow("Review on App Store", "star", accessory: "arrow.up.right")
       }
       Divider()
       LegalLinks()
       Divider()
       ShareLink(item: storeURL) {
-        row("Share App to friends", "square.and.arrow.up", accessory: nil)
+        SettingsRow("Share App to friends", "square.and.arrow.up", accessory: nil)
       }
       Divider()
       NavigationLink(value: PathManager.Target.licenses) {
-        row("Open Source", "chevron.left.forwardslash.chevron.right")
+        SettingsRow("Open Source", "chevron.left.forwardslash.chevron.right")
       }
     }.buttonStyle(WorkspacePress()).proCard()
   }
+}
 
-  private func row(_ title: LocalizedStringKey, _ symbol: String,
-                   detail: Text? = nil, accessory: String? = "chevron.forward") -> some View {
+// One row layout for links, sheets and navigation in Settings.
+struct SettingsRow: View {
+  @Environment(\.workspaceTint) private var tint
+  private let title: LocalizedStringKey
+  private let symbol: String
+  private let detail: Text?
+  private let accessory: String?
+
+  init(_ title: LocalizedStringKey, _ symbol: String,
+       detail: Text? = nil, accessory: String? = "chevron.forward") {
+    self.title = title
+    self.symbol = symbol
+    self.detail = detail
+    self.accessory = accessory
+  }
+
+  var body: some View {
     HStack(spacing: 10) {
       Image(systemName: symbol).foregroundStyle(tint).frame(width: 24).accessibilityHidden(true)
       if let detail {
@@ -296,6 +315,7 @@ enum MarbleIcon: String, CaseIterable {
 }
 
 private struct MarbleIconPicker: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.workspaceAccent) private var accent
   #if os(iOS)
   @Environment(\.scenePhase) private var scenePhase
@@ -358,14 +378,15 @@ private struct MarbleIconPicker: View {
             .frame(width: 56, height: 56)
             .accessibilityHidden(true)
             .overlay(alignment: .bottomTrailing) {
-              if selected {
-                Image(systemName: "checkmark.circle.fill")
-                  .font(.system(size: 19, weight: .bold))
-                  .foregroundStyle(.white, accent.gradient)
-                  .background(.white, in: Circle())
-                  .offset(x: 4, y: 3)
-                  .accessibilityHidden(true)
-              }
+              Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(.white, accent.gradient)
+                .background(.white, in: Circle())
+                .scaleEffect(selected || reduceMotion ? 1 : 0.7)
+                .opacity(selected ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selected)
+                .offset(x: 4, y: 3)
+                .accessibilityHidden(true)
             }
           Text(icon.title).font(.caption).fontWeight(selected ? .semibold : .regular)
         }
@@ -382,6 +403,7 @@ private struct MarbleIconPicker: View {
     #if os(iOS)
     guard !changing else { return }
     changing = true
+    Haptic.selection()
     Task { @MainActor in
       defer {
         systemIcon.refresh()

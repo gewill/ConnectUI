@@ -47,9 +47,37 @@ struct ConnectUIApp: App {
     }
     .commands {
       CommandGroup(replacing: .newItem) {}
+      WorkspaceCommands()
       #if os(macOS)
       InterfaceScaleCommands()
       #endif
+    }
+  }
+}
+
+private struct WorkspaceCommands: Commands {
+  @FocusedObject private var workspace: PathManager?
+
+  var body: some Commands {
+    CommandGroup(replacing: .appSettings) {
+      Button("Settings") { workspace?.openSettings() }
+        .keyboardShortcut(",", modifiers: .command)
+        .disabled(workspace == nil)
+    }
+    CommandGroup(after: .toolbar) {
+      Divider()
+      ForEach(WorkspacePage.allCases, id: \.self) { page in
+        Button(page.name) { workspace?.show(page) }
+          .keyboardShortcut(page.shortcut, modifiers: .command)
+          .disabled(workspace == nil)
+      }
+      Divider()
+      Button("Refresh") { workspace?.refresh() }
+        .keyboardShortcut("r", modifiers: .command)
+        .disabled(workspace?.canRefresh != true)
+      Button("Search") { workspace?.search() }
+        .keyboardShortcut("f", modifiers: .command)
+        .disabled(workspace?.canSearch != true)
     }
   }
 }

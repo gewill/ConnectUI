@@ -2,15 +2,6 @@
   "originHash" : "8d42dc4ad49a783ee0e7d2a311dbfdcd45a588433dd5e18ae348d95d9307f751",
   "pins" : [
     {
-      "identity" : "alerttoast",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/elai950/AlertToast",
-      "state" : {
-        "revision" : "b39252eacd159904afd7d718bba0afabb87f2f2f",
-        "version" : "1.3.9"
-      }
-    },
-    {
       "identity" : "appstoreconnect-swift-sdk",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/AvdLee/appstoreconnect-swift-sdk",

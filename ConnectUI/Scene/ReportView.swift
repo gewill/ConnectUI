@@ -19,8 +19,8 @@ struct ReportView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         menuView
-        SalesTrend(model: viewModel, units: units)
-        if viewModel.isLoadingPage { loadingView }
+        SalesTrend(model: viewModel, units: units,
+                   refresh: { viewModel.loadApps() }, stop: { viewModel.cancelTask() })
         if !viewModel.coverage.affected.isEmpty {
           ReportStatusView(coverage: viewModel.coverage, loading: viewModel.isLoadingPage) {
             viewModel.loadApps(retryAffected: true)
@@ -57,14 +57,6 @@ struct ReportView: View {
         Spacer(minLength: 0)
         dateStep(forward: true)
       }
-      #if os(macOS)
-        Button {
-          viewModel.loadApps()
-        } label: {
-          Label("Refresh", systemImage: "arrow.clockwise")
-        }
-        .disabled(viewModel.isLoadingPage)
-      #endif
       if !store.connectKeyModel.isValid || store.connectKeyModel.vendorNumber.isEmpty {
         Button {
           pathManager.path.append(PathManager.Target.connectKeyView)
@@ -74,7 +66,6 @@ struct ReportView: View {
             Text(store.connectKeyModel.isValid ? "Vendor number (required for sales)" : "Missing `Connect API Key` or invalid")
           }
         }
-        .tint(.pink)
         .buttonStyle(.borderedProminent)
       }
     }
@@ -92,30 +83,17 @@ struct ReportView: View {
         .background(.quaternary, in: Circle())
         .contentShape(Rectangle())
     }
-    .buttonStyle(WorkspacePress())
+    .buttonStyle(WorkspacePress(.control))
     .accessibilityLabel(Text(target, style: .date))
-  }
-
-  var loadingView: some View {
-    HStack(spacing: 12) {
-      ProgressView().controlSize(.small)
-      Text("Loading sales reports").font(.callout)
-      Spacer(minLength: 0)
-      Button { viewModel.cancelTask() } label: {
-        Label("Stop", systemImage: "stop.circle").frame(minHeight: 44)
-      }.fixedSize()
-    }
-    .padding(.horizontal, 12)
-    .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
   }
 
   var reportList: some View {
     LazyVStack(alignment: .leading, spacing: 14) {
       Text(viewModel.coverage.partial ? "Partial total" : "Product ranking").font(.headline)
-      Picker("Sort by", selection: $units) {
+      WorkspacePicker("Sort by", selection: $units) {
         Text("Revenue").tag(false)
         Text("Units").tag(true)
-      }.pickerStyle(.segmented).labelsHidden()
+      }
       if let total = viewModel.totalSaleModel {
         summary(total)
       }
@@ -197,7 +175,7 @@ struct ReportStatusView: View {
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding()
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Constant.cornerRadius))
+    .noticeSurface()
   }
 }
 

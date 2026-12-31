@@ -117,10 +117,16 @@ enum Constant {
   static let padding: CGFloat = 12
   static let smallButtonSize: CGSize = .init(width: 40, height: 40)
 #endif
-  static let cornerRadius: CGFloat = 20
   static let maxiPhoneScreenWidth: CGFloat = 428
   static let maxiPhoneScreenHeight: CGFloat = 926
   static let tabBarHeight: CGFloat = 94
+}
+
+enum WorkspaceRadius {
+  static let control: CGFloat = 12
+  static let notice: CGFloat = 14
+  static let card: CGFloat = 18
+  static let hero: CGFloat = 20
 }
 
 enum UserInterfaceIdiom: Int {

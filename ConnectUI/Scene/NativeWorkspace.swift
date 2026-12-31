@@ -37,14 +37,58 @@ enum WorkspacePage: CaseIterable {
     case .reviews: return "text.bubble"
     }
   }
+
+  var shortcut: KeyEquivalent {
+    switch self {
+    case .overview: return "1"
+    case .apps: return "2"
+    case .sales: return "3"
+    case .reviews: return "4"
+    }
+  }
+}
+
+enum WorkspaceSurface {
+  // In dark mode the plain iOS background is darker than the tinted page.
+  static var card: AnyShapeStyle {
+    #if os(iOS)
+    AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground))
+    #else
+    AnyShapeStyle(BackgroundStyle())
+    #endif
+  }
 }
 
 extension View {
   func proCard() -> some View {
     padding(16)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(.background, in: RoundedRectangle(cornerRadius: 18))
-      .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.055)) }
+      .background(WorkspaceSurface.card, in: RoundedRectangle(cornerRadius: WorkspaceRadius.card))
+      .overlay { RoundedRectangle(cornerRadius: WorkspaceRadius.card).strokeBorder(.primary.opacity(0.055)) }
+  }
+
+  // Shared fill for notices and secondary groups. Callers set their own padding.
+  func noticeSurface() -> some View {
+    background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: WorkspaceRadius.notice))
+  }
+
+  // Let the label supply the icon and size instead of a bezel and an arrow.
+  func workspaceMenu() -> some View {
+    menuStyle(.borderlessButton).menuIndicator(.hidden)
+  }
+}
+
+@MainActor enum Haptic {
+  static func selection() {
+    #if os(iOS)
+    UISelectionFeedbackGenerator().selectionChanged()
+    #endif
+  }
+
+  static func success() {
+    #if os(iOS)
+    UINotificationFeedbackGenerator().notificationOccurred(.success)
+    #endif
   }
 }
 
@@ -239,10 +283,21 @@ struct NativeWorkspace: View {
       sales.loadApps()
       await catalog.loadApps(using: provider.map(AppCatalog.live), prioritizeSummary: sales.prioritizeSummary)
     }
+    .onAppear { if path.page != page { path.page = page } }
     .onChange(of: page) { selected in
+      path.page = selected
+      Haptic.selection()
       if selected == .overview || selected == .apps {
         Task { await catalog.loadApps(using: provider.map(AppCatalog.live)) }
       }
+    }
+    .onChange(of: path.requestedPage) { requested in
+      guard let requested else { return }
+      page = requested
+      path.requestedPage = nil
+    }
+    .onChange(of: path.refreshRequest) { _ in
+      if path.path.isEmpty { refreshPage() }
     }
     .onReceive(SalesEnvironment.shared.$allowsPrefetch) { sales.setPrefetchAllowed($0) }
     .background {
@@ -263,6 +318,23 @@ struct NativeWorkspace: View {
     .onDisappear { sales.stopPrefetch(); sales.cancelTask() }
   }
 
+  private func refreshPage() {
+    switch page {
+    case .overview:
+      sales.loadApps()
+      Task {
+        await catalog.loadApps(using: provider.map(AppCatalog.live), force: true)
+        await inbox.load(catalog.inboxApps, force: true)
+      }
+    case .apps:
+      Task { await catalog.loadApps(using: provider.map(AppCatalog.live), force: true) }
+    case .sales:
+      sales.loadApps()
+    case .reviews:
+      Task { await inbox.load(catalog.inboxApps, force: true) }
+    }
+  }
+
   private var brand: some View {
     HStack(spacing: 9) {
       CurrentMarbleIcon().frame(width: 32, height: 32)
@@ -272,7 +344,7 @@ struct NativeWorkspace: View {
 
   private var tools: some View {
     HStack(spacing: 2) {
-      ManualButton(chapter: page.manualChapter).buttonStyle(WorkspacePress())
+      ManualButton(chapter: page.manualChapter).buttonStyle(WorkspacePress(.icon))
       Menu {
         Picker("Appearance", selection: $appearance) {
           Text("System").tag(0)
@@ -281,15 +353,18 @@ struct NativeWorkspace: View {
         }
       } label: {
         Label("Appearance", systemImage: "circle.lefthalf.filled").labelStyle(.iconOnly)
+          .foregroundStyle(.tint)
           .frame(width: 44, height: 44).contentShape(Rectangle())
       }
+      .workspaceMenu()
       .fixedSize()
       .frame(minWidth: 44, minHeight: 44)
-      Button { path.path.append(PathManager.Target.settingsView) } label: {
+      Button { path.openSettings() } label: {
         Label("Settings", systemImage: "gearshape").labelStyle(.iconOnly)
           .frame(width: 44, height: 44).contentShape(Rectangle())
-      }.buttonStyle(WorkspacePress())
+      }.buttonStyle(WorkspacePress(.icon))
     }
+    .foregroundStyle(.tint)
   }
 
   private func navigation(wide: Bool, compact: Bool = false, iconsOnly: Bool = false) -> some View {
@@ -314,6 +389,7 @@ struct NativeWorkspace: View {
             }
           }
         }
+        .symbolVariant(page == item ? .fill : .none)
         .fontWeight(page == item ? .semibold : .regular)
         .padding(.horizontal, wide ? 10 : 2)
         .padding(.vertical, compact ? 0 : 6)
@@ -321,7 +397,7 @@ struct NativeWorkspace: View {
         .foregroundStyle(page == item ? workspaceTint : Color.secondary)
         .background {
           if page == item {
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: WorkspaceRadius.control)
               .fill(workspaceTint.opacity(0.12))
               .matchedGeometryEffect(id: "page", in: navigationSelection)
           }
@@ -329,7 +405,7 @@ struct NativeWorkspace: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: page)
         .contentShape(Rectangle())
       }
-      .buttonStyle(WorkspacePress())
+      .buttonStyle(WorkspacePress(.navigation))
       .help(Text(item.name))
       .accessibilityLabel(Text(item.name))
       .accessibilityAddTraits(page == item ? .isSelected : [])
@@ -340,7 +416,7 @@ struct NativeWorkspace: View {
     #if os(iOS)
     RetainedPages(selection: page) { destination($0) }
     #else
-    destination(page)
+    destination(page).modifier(PageFade()).id(page)
     #endif
   }
 
@@ -351,6 +427,22 @@ struct NativeWorkspace: View {
     case .sales: ReportView(viewModel: sales, units: $units)
     case .reviews: InboxView(catalog: catalog, inbox: inbox, active: page == .reviews)
     }
+  }
+}
+
+// Fade a newly inserted page once. Changes inside the page stay unanimated.
+private struct PageFade: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var shown = false
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(shown || reduceMotion ? 1 : 0)
+      .onAppear {
+        guard !shown else { return }
+        if reduceMotion { shown = true }
+        else { withAnimation(.easeOut(duration: 0.16)) { shown = true } }
+      }
   }
 }
 
@@ -369,8 +461,10 @@ private struct RetainedPages<Content: View>: View {
         let visible = item == selection
         if visible || visited.contains(item) {
           content(item)
+            .modifier(PageFade())
             .opacity(visible ? 1 : 0)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: visible)
+            // Hide the old page at once so two pages never overlap.
+            .animation(visible && !reduceMotion ? .easeOut(duration: 0.16) : nil, value: visible)
             .allowsHitTesting(visible)
             .accessibilityHidden(!visible)
         }
@@ -461,14 +555,66 @@ private struct InboxLoader: View {
 // Scope feedback to the control. Never animate a transaction containing a
 // catalog reload, chart update or a change of account.
 struct WorkspacePress: ButtonStyle {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  // Small targets need a deeper scale to read as pressed. Icons and
+  // navigation have no fill of their own, so they show one on hover.
+  enum Level {
+    case card, navigation, control, icon
+
+    var scale: CGFloat {
+      switch self {
+      case .card: return 0.986
+      case .navigation: return 0.97
+      case .control: return 0.94
+      case .icon: return 0.9
+      }
+    }
+
+    var fills: Bool { self == .icon || self == .navigation }
+  }
+
+  private let level: Level
+
+  init(_ level: Level = .card) { self.level = level }
 
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .opacity(configuration.isPressed ? 0.72 : 1)
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.986 : 1)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
+    PressBody(configuration: configuration, level: level)
   }
+
+  private struct PressBody: View {
+    let configuration: ButtonStyleConfiguration
+    let level: Level
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovering = false
+
+    private var fill: Double {
+      guard level.fills, enabled else { return 0 }
+      return configuration.isPressed ? 0.12 : (hovering ? 0.07 : 0)
+    }
+
+    private var motion: Animation? {
+      if reduceMotion { return nil }
+      return configuration.isPressed ? .easeOut(duration: 0.08) : .spring(response: 0.3, dampingFraction: 0.65)
+    }
+
+    var body: some View {
+      configuration.label
+        .opacity(configuration.isPressed ? 0.72 : 1)
+        .background {
+          // Follow the label color, which is white on the sales card.
+          RoundedRectangle(cornerRadius: WorkspaceRadius.control)
+            .fill(HierarchicalShapeStyle.primary.opacity(fill))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovering)
+        }
+        .scaleEffect(configuration.isPressed && !reduceMotion ? level.scale : 1)
+        .animation(motion, value: configuration.isPressed)
+        .onHover { hovering = $0 }
+    }
+  }
+}
+
+extension AnyTransition {
+  static var controlSwap: AnyTransition { .opacity.combined(with: .scale(scale: 0.7)) }
 }
 
 private struct SearchFocusKey: PreferenceKey {
@@ -481,6 +627,18 @@ struct WorkspaceSearch: View {
   @Binding var text: String
   let focus: FocusState<Bool>.Binding
   @Environment(\.workspaceTint) private var tint
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  // A trailing button already includes its own margin.
+  private var trailing: CGFloat {
+    #if os(iOS)
+    text.isEmpty && !focus.wrappedValue ? 12 : 0
+    #else
+    text.isEmpty ? 12 : 0
+    #endif
+  }
+
+  private var motion: Animation? { reduceMotion ? nil : .easeOut(duration: 0.15) }
 
   var body: some View {
     HStack(spacing: 8) {
@@ -495,47 +653,69 @@ struct WorkspaceSearch: View {
         #if os(iOS)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+        #else
+        .onExitCommand {
+          if text.isEmpty { focus.wrappedValue = false } else { text = "" }
+        }
         #endif
       if !text.isEmpty {
         Button { text = "" } label: {
           Label("Clear search", systemImage: "xmark.circle.fill")
             .labelStyle(.iconOnly).foregroundStyle(.secondary)
             .frame(width: 44, height: 44).contentShape(Rectangle())
-        }.buttonStyle(WorkspacePress())
+        }
+        .buttonStyle(WorkspacePress(.icon))
+        .transition(.controlSwap)
       }
       #if os(iOS)
       if focus.wrappedValue {
         Button { focus.wrappedValue = false } label: {
           Label("Done", systemImage: "keyboard.chevron.compact.down").labelStyle(.iconOnly)
             .frame(width: 44, height: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }
+        .buttonStyle(WorkspacePress(.icon))
+        .transition(.controlSwap)
       }
       #endif
     }
     .preference(key: SearchFocusKey.self, value: focus.wrappedValue)
-    .padding(.leading, 12).padding(.trailing, text.isEmpty ? 12 : 0)
+    .padding(.leading, 12).padding(.trailing, trailing)
     .frame(minHeight: 44)
-    .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
+    .background(.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
     .overlay {
-      RoundedRectangle(cornerRadius: 12).strokeBorder(focus.wrappedValue ? tint : .clear, lineWidth: 1.5)
+      RoundedRectangle(cornerRadius: WorkspaceRadius.control)
+        .strokeBorder(focus.wrappedValue ? tint : .clear, lineWidth: 1.5)
         .allowsHitTesting(false)
     }
+    .animation(motion, value: text.isEmpty)
+    .animation(motion, value: focus.wrappedValue)
   }
 }
 
 struct WorkspaceRefresh: View {
   var loading: Bool
+  var title: LocalizedStringKey = "Refresh"
   let action: () -> Void
+  @Environment(\.isEnabled) private var enabled
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     Button(action: action) {
       ZStack {
-        if loading { ProgressView().controlSize(.small) }
-        else { Image(systemName: "arrow.clockwise").foregroundStyle(.tint) }
+        if loading {
+          ProgressView().controlSize(.small).transition(.controlSwap)
+        } else {
+          Image(systemName: "arrow.clockwise").foregroundStyle(.tint)
+            .opacity(enabled ? 1 : 0.4)
+            .transition(.controlSwap)
+        }
       }
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: loading)
       .frame(width: 44, height: 44).contentShape(Rectangle())
     }
-    .buttonStyle(WorkspacePress()).accessibilityLabel("Refresh").disabled(loading)
+    .buttonStyle(WorkspacePress(.icon))
+    .accessibilityLabel(Text(title)).help(Text(title))
+    .disabled(loading)
   }
 }
 

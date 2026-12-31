@@ -310,3 +310,6 @@
 "Personal" = "个人开发者";
 "Studio" = "工作室";
 "Account switch preview" = "账户切换示例";
+
+"Search" = "搜索";
+"%lld of 5 stars" = "%lld 星（满分 5 星）";

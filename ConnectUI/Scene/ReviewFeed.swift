@@ -41,6 +41,13 @@ struct ReviewFilter: Equatable {
   var days = 0
   var order = Order.newest
 
+  // Search has its own clear button, so it does not count as a filter.
+  var refined: Bool {
+    var other = self
+    other.search = ""
+    return other != ReviewFilter()
+  }
+
   func apply(to entries: [ReviewEntry], now: Date = Date()) -> [ReviewEntry] {
     let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
     let since = Calendar.current.date(byAdding: .day, value: 1 - days, to: Calendar.current.startOfDay(for: now))

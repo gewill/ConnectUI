@@ -20,7 +20,7 @@ struct CustomerReviewsView: View {
           }
         }
         if !feed.entries.isEmpty {
-          ReviewResults(entries: filter.apply(to: feed.entries), loaded: feed.entries.count)
+          ReviewResults(entries: filter.apply(to: feed.entries), loaded: feed.entries.count, filter: $filter)
           if feed.hasMore && !feed.loading && feed.failure == nil {
             Button { Task { await feed.load(next: true) } } label: {
               Text("Load more reviews").frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
@@ -85,19 +85,17 @@ struct CustomerReviewsView: View {
           Divider()
           Button("Reset filters") { filter = ReviewFilter() }
         } label: {
-          Label("Filter and sort", systemImage: "line.3.horizontal.decrease.circle")
-            .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(Rectangle())
+          Label("Filter and sort", systemImage: filter.refined ? "line.3.horizontal.decrease.circle.fill"
+                                                               : "line.3.horizontal.decrease.circle")
+            .labelStyle(.iconOnly).foregroundStyle(.tint)
+            .frame(width: 44, height: 44).contentShape(Rectangle())
         }
+        .workspaceMenu()
         .fixedSize()
         WorkspaceRefresh(loading: feed.loading && !feed.retryNext) { Task { await feed.load() } }
           .disabled(feed.loading || feed.throttled)
       }
       if !compactSearch { ReplyPicker(selection: $filter.replies) }
-      if !compactSearch && filter != ReviewFilter() {
-        Button { filter = ReviewFilter() } label: {
-          Text("Reset filters").font(.callout).frame(minHeight: 44).contentShape(Rectangle())
-        }
-      }
     }
   }
 }
@@ -105,14 +103,22 @@ struct CustomerReviewsView: View {
 struct ReviewResults: View {
   let entries: [ReviewEntry]
   let loaded: Int
+  @Binding var filter: ReviewFilter
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let counts = Dictionary(grouping: entries, by: \.rating).mapValues(\.count)
+    let widest = counts.values.max() ?? 0
     VStack(alignment: .leading, spacing: 12) {
       Text("Matching reviews: \(entries.count) of \(loaded) loaded")
         .font(.headline)
       if entries.isEmpty {
         Text("No matching reviews.").foregroundStyle(.secondary)
+        if filter.refined {
+          Button("Reset filters") { filter = ReviewFilter() }.buttonStyle(.bordered)
+        } else if !filter.search.isEmpty {
+          Button("Clear search") { filter.search = "" }.buttonStyle(.bordered)
+        }
       } else {
         HStack(spacing: 20) {
           VStack(spacing: 4) {
@@ -124,19 +130,25 @@ struct ReviewResults: View {
           VStack(spacing: 3) {
             ForEach((1...5).reversed(), id: \.self) { stars in
               let count = counts[stars, default: 0]
+              let share = CGFloat(count) / CGFloat(entries.count)
               HStack {
                 Text(verbatim: "\(stars)★")
                 GeometryReader { proxy in
                   Capsule().fill(.secondary.opacity(0.16))
                     .overlay(alignment: .leading) {
                       Capsule().fill(.orange)
-                        .frame(width: proxy.size.width * CGFloat(count) / CGFloat(entries.count))
+                        .frame(width: proxy.size.width * share)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: share)
                     }
                 }
                 .frame(height: 6)
-                Text(count, format: .number).monospacedDigit()
+                // Reserve the widest count so every track has the same length.
+                ZStack(alignment: .trailing) {
+                  Text(widest, format: .number).hidden()
+                  Text(count, format: .number)
+                }
               }
-              .font(.caption)
+              .font(.caption.monospacedDigit())
             }
           }
         }
@@ -145,11 +157,44 @@ struct ReviewResults: View {
       }
     }
     .padding()
-    .background(.quaternary, in: RoundedRectangle(cornerRadius: 14))
+    .noticeSurface()
     ForEach(entries) { review in
       ReviewCard(review: review)
       Divider()
     }
+  }
+}
+
+struct RatingStars: View {
+  let rating: Int
+
+  var body: some View {
+    HStack(spacing: 2) {
+      ForEach(1...5, id: \.self) { star in
+        Image(systemName: "star.fill")
+          .foregroundStyle(star <= rating ? Color.orange : Color.primary.opacity(0.16))
+      }
+    }
+    .font(.caption)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text("\(rating) of 5 stars"))
+  }
+}
+
+// Color supports the status. The text keeps the primary color for contrast.
+struct StatusCapsule<Content: View>: View {
+  let tint: Color
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    HStack(spacing: 5) {
+      Circle().fill(tint).frame(width: 7, height: 7)
+      content
+    }
+    .font(.caption)
+    .padding(.horizontal, 9)
+    .padding(.vertical, 5)
+    .background(tint.opacity(0.12), in: Capsule())
   }
 }
 
@@ -160,8 +205,7 @@ struct ReviewCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text(verbatim: String(repeating: "★", count: review.rating))
-          .foregroundStyle(.orange)
+        RatingStars(rating: review.rating)
         Spacer()
         Text(review.date, style: .date).foregroundStyle(.secondary)
       }
@@ -177,7 +221,7 @@ struct ReviewCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(workspaceTint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .background(workspaceTint.opacity(0.08), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
       }
     }
     .textSelection(.enabled)
