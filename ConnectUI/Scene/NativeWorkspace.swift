@@ -259,7 +259,9 @@ struct NativeWorkspace: View {
             }.padding(.horizontal, 16)
           }
           content
-            .environment(\.workspaceShowsPageTitle, !wide && page != .apps)
+            // Independent of the current page. A retained page would otherwise
+            // drop its own title while it fades in. Apps never reads this.
+            .environment(\.workspaceShowsPageTitle, !wide)
             .environment(\.workspaceShort, short)
             .onPreferenceChange(SearchFocusKey.self) { searchFocused = $0 }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
