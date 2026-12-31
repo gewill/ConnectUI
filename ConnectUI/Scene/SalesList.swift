@@ -102,10 +102,6 @@ struct SalesList: View {
     if let total = model.totalSaleModel {
       LazyVStack(alignment: .leading, spacing: 0) {
         header(total).padding(.bottom, 10)
-        WorkspacePicker("Metric", selection: $units) {
-          Text("Revenue").tag(false)
-          Text("Units").tag(true)
-        }.padding(.bottom, 8)
         WorkspacePicker("Group by", selection: $dimension) {
           Text("Product").tag(SalesDimension.product)
           Text("Country or region").tag(SalesDimension.country)
@@ -142,7 +138,10 @@ struct SalesList: View {
       .proCard()
       // The overview can choose the metric while this page stays mounted.
       .onChange(of: units) { value in
-        if sort == .revenue || sort == .units { sort = value ? .units : .revenue }
+        let metric = value ? SalesSort.units : .revenue
+        guard sort == .revenue || sort == .units, sort != metric else { return }
+        sort = metric
+        ascending = false
       }
       .onChange(of: dimension) { _ in filter = nil }
     }

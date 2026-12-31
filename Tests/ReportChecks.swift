@@ -61,6 +61,10 @@ struct ReportChecks {
     precondition(picked.total.revenue == 4.5 && picked.total.units == 2 && picked.trend.count == 1)
     precondition(restored.slice(SalesFilter(keys: ["gone"], title: "")).trend.first?.total.units == 0)
     precondition(restored.top(at: 0, units: false).map(\.id) == ["alpha", "addon"] && restored.top(at: 9, units: false).isEmpty)
+    // The leaders and the rest must add up to the day.
+    let leading = restored.leaders(at: 0, units: false, limit: 1)
+    precondition(leading.rows.map(\.id) == ["alpha"] && leading.rest?.revenue == 1.5 && leading.rest?.units == 2)
+    precondition(restored.leaders(at: 0, units: true).rest == nil && restored.leaders(at: 9, units: true).rest == nil)
     precondition(restored.entries.allSatisfy { $0.prior == nil && $0.change(units: true) == nil })
     precondition(restored.entries.sorted(by: .revenue, ascending: true, units: false).map(\.id) == ["addon", "alpha"])
     precondition(restored.entries.sorted(by: .updates, ascending: false, units: false).first?.id == "alpha")
