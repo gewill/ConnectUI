@@ -59,6 +59,15 @@ extension AppsListViewModel {
   }
 }
 
+#if os(macOS)
+// On macOS 27.3 a lazy stack below the visible area can loop forever once
+// assistive technology reads the page. It keeps switching between its
+// estimated and measured height, which freezes the app.
+private typealias SalesStack = VStack
+#else
+private typealias SalesStack = LazyVStack
+#endif
+
 struct SalesList: View {
   private enum Kind { case all, app, iap }
 
@@ -107,7 +116,7 @@ struct SalesList: View {
 
   var body: some View {
     if let total = model.totalSaleModel {
-      LazyVStack(alignment: .leading, spacing: 0) {
+      SalesStack(alignment: .leading, spacing: 0) {
         header(total).padding(.bottom, 10)
         WorkspacePicker("Group by", selection: $dimension) {
           Text("Product").tag(SalesDimension.product)
