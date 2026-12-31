@@ -90,7 +90,11 @@ struct CatalogChecks {
     precondition(calls == 5)
     error = URLError(.notConnectedToInternet)
     await vm.loadApps(using: source, force: true)
-    precondition(vm.recoveryID == nil && vm.appModels.count == 1 && vm.loadError != nil)
+    guard let warm = vm.recoveryID else { preconditionFailure("Missing cached directory retry") }
+    precondition(vm.appModels.count == 1 && vm.loadError != nil)
+    error = nil
+    await vm.recoverDirectory(warm, using: source, delays: [0])
+    precondition(calls == 7 && vm.recoveryID == nil && vm.appModels.count == 1 && vm.loadError == nil)
 
     let empty = AppsListViewModel(realm: realm, accountID: "other", freshness: CatalogFreshness())
     for code in [401, 403, 429] {

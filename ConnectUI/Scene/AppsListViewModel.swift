@@ -204,13 +204,30 @@ final class CatalogFreshness {
   }
 
   // Permission changes can reach the app before the first usable network route.
-  // Only retry the failed cold directory, never a warm refresh or a version request.
+  // A failed directory read is recoverable even when Realm still has rows.
+  private let reconnect = ReadRecovery<String>()
+
+  func updateRecovery(available: Bool, sales: ReportViewModel) {
+    if let id = recoveryID {
+      reconnect.enqueue(accountID, ticket: id, eligible: { [weak self] in
+        self?.sessionID == store.sessionID && self?.recoveryID == id
+      }) { [weak self, weak sales] in
+        guard let self, let provider, let sales else { return true }
+        await self.recoverDirectory(id, using: .live(provider), prioritizeSummary: sales.prioritizeSummary)
+        return self.recoveryID != id
+      }
+    } else {
+      reconnect.cancel(accountID)
+    }
+    reconnect.setAvailable(available)
+  }
+
   func recoverDirectory(_ id: UUID, using catalog: AppCatalog,
                         delays: [UInt64] = [500_000_000, 1_500_000_000, 4_000_000_000],
                         prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
     let policy = ReadRetryPolicy(delaysNanoseconds: delays)
     let exhausted = await recovery.recover(ticket: id, policy: policy, eligible: {
-      recoveryID == id && !isLoading && appModels.isEmpty && sessionID == store.sessionID
+      recoveryID == id && !isLoading && sessionID == store.sessionID
     }) {
       await loadApps(using: catalog, recovering: true, prioritizeSummary: prioritizeSummary)
     }
@@ -220,7 +237,10 @@ final class CatalogFreshness {
   func loadApps(using catalog: AppCatalog?, force: Bool = false, recovering: Bool = false,
                 prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
     guard sessionID == store.sessionID, !isLoading, !Task.isCancelled else { return }
-    if !recovering { recoveryID = nil }
+    if !recovering {
+      reconnect.cancel(accountID)
+      recoveryID = nil
+    }
     let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
     let instant = now()
     if !bypass, catalog != nil, loadError == nil, lastUpdated != nil,
@@ -244,11 +264,11 @@ final class CatalogFreshness {
     }
 
     var revision = freshness.revision
-    var fetchingColdDirectory = false
+    var fetchingDirectory = false
     do {
       if !bypass { await freshness.restore(for: accountID, at: instant) }
       try Task.checkCancellation()
-      guard revision == freshness.revision else { return }
+      guard sessionID == store.sessionID, revision == freshness.revision else { return }
       let ids = Set(appModels.map(\.appId))
       var fetched: [CatalogApp] = []
       var refreshed = false
@@ -259,6 +279,7 @@ final class CatalogFreshness {
         if bypass || freshness.accountID != accountID { freshness.reset() }
         revision = freshness.revision
         freshness.directoryDate = nil
+        fetchingDirectory = true
         if let batch = catalog.batch, !ids.isEmpty {
           do {
             let result = try await batch(nil)
@@ -269,13 +290,12 @@ final class CatalogFreshness {
             fetched = try await catalog.apps()
           }
         } else {
-          fetchingColdDirectory = ids.isEmpty
           // Keep the cold first screen independent of the larger version payload.
           fetched = try await catalog.apps()
         }
         try Task.checkCancellation()
-        guard revision == freshness.revision else { return }
-        fetchingColdDirectory = false
+        guard sessionID == store.sessionID, revision == freshness.revision else { return }
+        fetchingDirectory = false
         try saveApps(fetched)
         refreshed = true
         freshness.accountID = accountID
@@ -310,7 +330,7 @@ final class CatalogFreshness {
         }
       }
       let fallback = pending.filter { bundled[$0] == nil }
-      guard revision == freshness.revision else { return }
+      guard sessionID == store.sessionID, revision == freshness.revision else { return }
       try applyBatch(bundled, pending: pending)
       await withTaskGroup(of: Void.self) { group in
         for (index, id) in fallback.enumerated() {
@@ -320,13 +340,13 @@ final class CatalogFreshness {
         }
       }
       try Task.checkCancellation()
-      guard revision == freshness.revision else { return }
+      guard sessionID == store.sessionID, revision == freshness.revision else { return }
       if refreshed || !pending.isEmpty { await freshness.save() }
       if loadError == nil { lastUpdated = freshness.directoryDate }
       recoveryID = nil
     } catch {
-      if !Task.isCancelled {
-        if fetchingColdDirectory, APIAccess.classify(error) == .offline {
+      if !Task.isCancelled, sessionID == store.sessionID, revision == freshness.revision {
+        if fetchingDirectory, APIAccess.classify(error) == .offline {
           if recoveryID == nil { recoveryID = UUID() }
           loadError = "Waiting for a network connection…"
           return
@@ -398,7 +418,7 @@ final class CatalogFreshness {
     do {
       let revision = freshness.revision
       let details = try await catalog.versions(id)
-      guard revision == freshness.revision else { return }
+      guard sessionID == store.sessionID, revision == freshness.revision else { return }
       try Task.checkCancellation()
       try storeVersions(details, for: id)
     } catch {

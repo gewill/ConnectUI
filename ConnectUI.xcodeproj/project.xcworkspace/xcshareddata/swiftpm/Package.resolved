@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/gewill/ConnectivityKit.git",
       "state" : {
-        "revision" : "bf5b45ff525be0b6467bddd58f9b558b8a1158e6",
-        "version" : "0.1.0"
+        "revision" : "88d5114bc23a75efbae979d7b578e0fdbeb5e781",
+        "version" : "0.2.0"
       }
     },
     {

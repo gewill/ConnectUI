@@ -304,11 +304,12 @@ private struct DirectoryRecovery: View {
   let sales: ReportViewModel
 
   var body: some View {
-    let ticket = phase == .active && network.online ? catalog.recoveryID : nil
-    Color.clear.task(id: ticket) {
-      guard let ticket, let provider else { return }
-      await catalog.recoverDirectory(ticket, using: .live(provider), prioritizeSummary: sales.prioritizeSummary)
-    }
+    let available = phase == .active && network.online
+    Color.clear
+      .onAppear { catalog.updateRecovery(available: available, sales: sales) }
+      .onChange(of: available) { catalog.updateRecovery(available: $0, sales: sales) }
+      .onChange(of: catalog.recoveryID) { _ in catalog.updateRecovery(available: available, sales: sales) }
+      .onDisappear { catalog.updateRecovery(available: false, sales: sales) }
   }
 }
 
