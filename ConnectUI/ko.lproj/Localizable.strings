@@ -326,3 +326,10 @@
 "Top products" = "상위 제품";
 "Refunds" = "환불";
 "No matching products" = "일치하는 제품이 없습니다";
+"Group by" = "그룹";
+"Product" = "제품";
+"Country or region" = "국가 또는 지역";
+"Device" = "기기";
+"Country and device details are available for %lld of %lld days." = "%lld/%lld일의 국가 및 기기 세부정보가 있습니다.";
+"Reports cached by earlier versions do not include them." = "이전 버전에서 캐시한 보고서에는 포함되어 있지 않습니다.";
+"Download these reports again" = "이 보고서 다시 다운로드";

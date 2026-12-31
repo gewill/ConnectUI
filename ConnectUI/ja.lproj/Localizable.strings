@@ -326,3 +326,10 @@
 "Top products" = "上位の製品";
 "Refunds" = "返金";
 "No matching products" = "一致する製品がありません";
+"Group by" = "グループ";
+"Product" = "製品";
+"Country or region" = "国または地域";
+"Device" = "デバイス";
+"Country and device details are available for %lld of %lld days." = "国とデバイスの詳細があるのは%lld/%lld日です。";
+"Reports cached by earlier versions do not include them." = "以前のバージョンでキャッシュしたレポートには含まれていません。";
+"Download these reports again" = "これらのレポートを再ダウンロード";

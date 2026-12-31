@@ -116,6 +116,7 @@ struct SalesDetail: View {
   private var products: some View {
     VStack(alignment: .leading, spacing: 10) {
       let rows = model.top(at: cursor, units: units)
+      let parents = model.parents
       HStack {
         Text("Top products").font(.headline)
         Spacer(minLength: 8)
@@ -128,7 +129,7 @@ struct SalesDetail: View {
       if rows.isEmpty { Text("—") }
       ForEach(rows) { row in
         HStack(spacing: 10) {
-          SalesArtwork(catalog: catalog, model: row.model, sku: row.id, size: 26)
+          SalesArtwork(catalog: catalog, model: row.model, sku: row.key, parent: parents[row.key], size: 26)
           Text(verbatim: row.model.title).font(.subheadline).lineLimit(1)
           Spacer(minLength: 8)
           Text(verbatim: row.model.display(units: units, locale: locale))

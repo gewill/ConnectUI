@@ -326,3 +326,10 @@
 "Top products" = "Top-Produkte";
 "Refunds" = "Erstattungen";
 "No matching products" = "Keine passenden Produkte";
+"Group by" = "Gruppieren";
+"Product" = "Produkt";
+"Country or region" = "Land oder Region";
+"Device" = "Gerät";
+"Country and device details are available for %lld of %lld days." = "Länder- und Gerätedetails sind für %lld von %lld Tagen verfügbar.";
+"Reports cached by earlier versions do not include them." = "Von früheren Versionen gespeicherte Berichte enthalten sie nicht.";
+"Download these reports again" = "Diese Berichte erneut laden";

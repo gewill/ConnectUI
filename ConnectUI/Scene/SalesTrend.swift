@@ -99,6 +99,9 @@ struct SalesTrend: View {
             Text(verbatim: point?.total.showDateRange ?? model.coverage.days[cursor])
             if let point {
               Text(verbatim: display(point.total))
+            } else if filter != nil {
+              // The report may exist without the selected country or device.
+              Text(verbatim: "—")
             } else {
               Text("Missing report")
             }
@@ -358,7 +361,7 @@ struct SalesPlot: View, Equatable {
       if let point {
         Text(verbatim: point.total.display(units: units, locale: locale)).font(.subheadline.bold())
       } else {
-        Text("Missing report").font(.subheadline.bold())
+        Text(verbatim: "—").font(.subheadline.bold())
       }
     }
     .monospacedDigit()

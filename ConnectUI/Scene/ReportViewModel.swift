@@ -73,6 +73,7 @@ struct SalesPeriod: Sendable {
 // fields needed for persistence instead of retaining every CSV dictionary.
 struct SalesRow: Sendable {
   let id, sku, title, productType, currency, beginDate, endDate: String
+  let country, device, parent: String
   let units: Int
   let proceeds: Double
 
@@ -93,6 +94,12 @@ struct SalesRow: Sendable {
     title = fields["Title"] ?? ""
     beginDate = fields["Begin Date"] ?? ""
     endDate = fields["End Date"] ?? ""
+    func optional(_ name: String) -> String {
+      (fields[name] ?? "").trimmingCharacters(in: .whitespaces)
+    }
+    country = optional("Country Code").uppercased()
+    device = optional("Device")
+    parent = optional("Parent Identifier")
   }
 
   func model(account: String, key: String) -> SaleModel {
@@ -106,6 +113,9 @@ struct SalesRow: Sendable {
     row.currencyOfProceeds = currency
     row.beginDate = beginDate
     row.endDate = endDate
+    row.countryCode = country
+    row.device = device
+    row.parentSKU = parent
     row.connectKeyId = account
     row.day = key
     return row
@@ -180,8 +190,15 @@ struct ReportCoverage {
 // Limits the chart to one row of the list. The title keeps the label
 // readable after a date change leaves the row without sales.
 struct SalesFilter: Equatable {
+  var dimension = SalesDimension.product
+  // The selected row. Its keys can grow when a new range adds purchases.
+  var id = ""
   let keys: Set<String>
   let title: String
+}
+
+enum SalesDimension: CaseIterable {
+  case product, country, device
 }
 
 enum SalesSort: CaseIterable {
@@ -193,6 +210,13 @@ struct SalesEntry: Identifiable {
   let model: SaleReportModel
   // Nil unless both windows are complete.
   var prior: SaleReportModel?
+  // An app row totals itself and its purchases. The first child repeats
+  // the app alone, so the children always add up to the parent.
+  var children: [SalesEntry] = []
+  var sku: String?
+
+  var key: String { sku ?? id }
+  var keys: Set<String> { children.isEmpty ? [key] : Set(children.map(\.key)) }
 
   func change(units: Bool) -> Double? {
     guard let prior else { return nil }
@@ -202,6 +226,13 @@ struct SalesEntry: Identifiable {
 }
 
 extension SaleReportModel {
+  mutating func add(_ other: SaleReportModel) {
+    units += other.units
+    update += other.update
+    revenue += other.revenue
+    if let count = other.refunds { refunds = (refunds ?? 0) + count }
+  }
+
   func amount(units: Bool) -> Double { units ? Double(self.units) : revenue }
 
   func display(units: Bool, locale: Locale) -> String {
@@ -210,6 +241,33 @@ extension SaleReportModel {
 }
 
 extension Array where Element == SalesEntry {
+  // Purchases whose app has no row of its own stay at the top level.
+  func grouped(parents: [String: String]) -> [SalesEntry] {
+    let apps = Set(filter { $0.model.productType != .iap }.map(\.key))
+    var purchases: [String: [SalesEntry]] = [:]
+    for row in self where row.model.productType == .iap {
+      if let parent = parents[row.key], apps.contains(parent) { purchases[parent, default: []].append(row) }
+    }
+    let nested = Set(purchases.values.joined().map(\.key))
+    return compactMap { row in
+      if nested.contains(row.key) { return nil }
+      guard let extras = purchases[row.key] else { return row }
+      let own = SalesEntry(id: "own:" + row.key, model: row.model, prior: row.prior, sku: row.key)
+      var model = row.model
+      for extra in extras { model.add(extra.model) }
+      var prior = row.prior
+      for extra in extras {
+        guard let value = extra.prior else { continue }
+        if prior == nil {
+          prior = SaleReportModel(id: row.model.id, title: row.model.title, productType: row.model.productType,
+                                  showDateRange: value.showDateRange, update: 0, units: 0, revenue: 0)
+        }
+        prior?.add(value)
+      }
+      return SalesEntry(id: row.id, model: model, prior: prior, children: [own] + extras)
+    }
+  }
+
   // Rows without a comparison stay last in both directions.
   func sorted(by sort: SalesSort, ascending: Bool, units: Bool) -> [SalesEntry] {
     func ordered<V: Comparable>(_ a: V, _ b: V) -> Bool? { a == b ? nil : (a < b) == ascending }
@@ -296,12 +354,28 @@ extension Array where Element == SalesEntry {
 
   let realm: Realm
   private struct Day: Codable {
-    var version = 1
+    // Version 2 adds countries, devices and parents. Older snapshots fail to
+    // decode and are rebuilt from the original rows.
+    static let current = 2
+    var version = Day.current
     var account: String
     var rowCount = 0
     var conversions: [String: Double] = [:]
     var timestamp: Date
     var products: [String: SaleReportModel] = [:]
+    // False when no row names a country, as in reports cached before schema 5.
+    var detailed = false
+    var countries: [String: SaleReportModel] = [:]
+    var devices: [String: SaleReportModel] = [:]
+    var parents: [String: String] = [:]
+
+    func values(_ dimension: SalesDimension) -> [String: SaleReportModel]? {
+      switch dimension {
+      case .product: return products
+      case .country: return detailed ? countries : nil
+      case .device: return detailed ? devices : nil
+      }
+    }
 
     // Gzip also checks the payload CRC on read. A damaged summary must
     // fall back to the original rows even if the JSON still parses.
@@ -365,7 +439,8 @@ extension Array where Element == SalesEntry {
     token?.invalidate()
   }
 
-  func loadApps(retryAffected: Bool = false) {
+  // `refreshing` downloads the given cached periods again.
+  func loadApps(retryAffected: Bool = false, refreshing: Set<String> = []) {
     let window = selectedDays
     guard let source = source() else {
       stopPrefetch()
@@ -394,7 +469,7 @@ extension Array where Element == SalesEntry {
     }
     func missingReports() -> [SalesPeriod] {
       let affected = Set(coverage.affected)
-      return periods.filter { (requestDataIgnoreCaches && !retry) || !affected.isDisjoint(with: $0.days) }
+      return periods.filter { (requestDataIgnoreCaches && !retry) || refreshing.contains($0.key) || !affected.isDisjoint(with: $0.days) }
         .sorted { $0.days.count == $1.days.count ? $0.days[0] > $1.days[0] : $0.days.count > $1.days.count }
     }
     let pending = missingReports()
@@ -832,7 +907,7 @@ extension Array where Element == SalesEntry {
       let hit = reusable[key]
       if let data = owner.reportSummary,
          let saved = hit?.data == data ? hit?.day : Day.restore(data),
-         saved.version == 1, saved.account == account, saved.rowCount == rows.count, !saved.products.isEmpty,
+         saved.version == Day.current, saved.account == account, saved.rowCount == rows.count, !saved.products.isEmpty,
          saved.products.values.allSatisfy({ $0.showDateRange == key }),
          saved.conversions.allSatisfy({ rateForPass($0.key) == $0.value }) {
         day = saved
@@ -859,6 +934,20 @@ extension Array where Element == SalesEntry {
           showDateRange: date, update: 0, units: 0, revenue: 0)
       }
       accumulate(row, into: &day.products[sku]!, conversions: &day.conversions, lookup: rate)
+      if !row.countryCode.isEmpty { day.detailed = true }
+      if !row.parentSKU.isEmpty, row.productType == .iap { day.parents[sku] = row.parentSKU }
+      func count(_ key: String, in values: inout [String: SaleReportModel]) {
+        var value = values[key] ?? SaleReportModel(id: key, title: key, productType: .total, showDateRange: date,
+                                                   update: 0, units: 0, revenue: 0)
+        accumulate(row, into: &value, conversions: &day.conversions, lookup: rate)
+        values[key] = value
+      }
+      count(row.countryCode, in: &day.countries)
+      count(row.device, in: &day.devices)
+    }
+    if !day.detailed {
+      day.countries = [:]
+      day.devices = [:]
     }
     return day
   }
@@ -894,9 +983,7 @@ extension Array where Element == SalesEntry {
   }
 
   private func add(_ model: SaleReportModel, to result: inout SaleReportModel) {
-    result.units += model.units
-    result.update += model.update
-    result.revenue += model.revenue
+    result.add(model)
   }
 
   private func total<S: Sequence>(_ values: S, range: String) -> SaleReportModel where S.Element == SaleReportModel {
@@ -910,6 +997,7 @@ extension Array where Element == SalesEntry {
     switch row.productType {
     case .saleApp, .saleBundle, .iap:
       total.units += row.units
+      if row.units < 0 { total.refunds = (total.refunds ?? 0) - row.units }
       let code = row.currencyOfProceeds
       let rate = conversions[code] ?? lookup(code)
       conversions[code] = rate
@@ -924,13 +1012,13 @@ extension Array where Element == SalesEntry {
     var index = 0
     return periods.compactMap { period in
       defer { index += period.days.count }
-      guard let summary = grouped[period.key] else {
+      guard let summary = grouped[period.key], let all = summary.values(filter?.dimension ?? .product) else {
         segment += 1
         return nil
       }
       let label = period.days.count == 1 ? period.key : period.days[0] + " – " + period.days[period.days.count - 1]
       // A report without the selected product is a real zero, not a gap.
-      let values = filter.map { filter in summary.products.filter { filter.keys.contains($0.key) } } ?? summary.products
+      let values = filter.map { filter in all.filter { filter.keys.contains($0.key) } } ?? all
       return SalesPoint(index: index, segment: segment, total: total(values.values, range: label), span: period.days.count)
     }
   }
@@ -1001,13 +1089,47 @@ extension ReportViewModel {
   }
 
   var entries: [SalesEntry] {
-    let earlier = comparable ? merged(prior.summaries, periods: prior.periods) : [:]
+    let earlier = comparable ? merged(prior.summaries, periods: prior.periods, by: .product) : [:]
     return ranking.map { SalesEntry(id: $0.id, model: $0.model, prior: earlier[$0.id]) }
+  }
+
+  func entries(by dimension: SalesDimension, title: (String) -> String) -> [SalesEntry] {
+    guard dimension != .product else { return entries }
+    let complete = comparable && undetailed.isEmpty && prior.summaries.values.allSatisfy(\.detailed)
+    let earlier = complete ? merged(prior.summaries, periods: prior.periods, by: dimension) : [:]
+    return merged(summaries, periods: periods, by: dimension).map { key, value in
+      var model = SaleReportModel(id: key, title: title(key), productType: .total, showDateRange: value.showDateRange,
+                                  update: 0, units: 0, revenue: 0)
+      model.add(value)
+      return SalesEntry(id: key, model: model, prior: earlier[key])
+    }
+  }
+
+  // Purchase SKU to app SKU.
+  var parents: [String: String] {
+    periods.reduce(into: [:]) { result, period in
+      result.merge(summaries[period.key]?.parents ?? [:]) { _, new in new }
+    }
+  }
+
+  // Cached days without country and device columns.
+  var undetailed: [String] {
+    periods.filter { summaries[$0.key]?.detailed == false }.flatMap(\.days)
+  }
+
+  // Only on request. Restoring a cached range never downloads it again.
+  func reloadDetails() {
+    let keys = periods.filter { summaries[$0.key]?.detailed == false }.map(\.key)
+    guard !keys.isEmpty else { return }
+    loadApps(refreshing: Set(keys))
   }
 
   func slice(_ filter: SalesFilter) -> (trend: [SalesPoint], previous: [SalesPoint], total: SaleReportModel) {
     let trend = points(summaries, periods: periods, filter: filter)
-    return (trend, points(prior.summaries, periods: prior.periods, filter: filter),
+    // Never compare a complete window with one missing country or device data.
+    var earlier = points(prior.summaries, periods: prior.periods, filter: filter)
+    if filter.dimension != .product, !undetailed.isEmpty || earlier.count != prior.periods.count { earlier = [] }
+    return (trend, earlier,
             total(trend.map(\.total), range: totalSaleModel?.showDateRange ?? ""))
   }
 
@@ -1024,10 +1146,11 @@ extension ReportViewModel {
       .filter { $0.model.amount(units: units) > 0 }.prefix(limit))
   }
 
-  private func merged(_ grouped: [String: Day], periods: [SalesPeriod]) -> [String: SaleReportModel] {
+  private func merged(_ grouped: [String: Day], periods: [SalesPeriod],
+                      by dimension: SalesDimension) -> [String: SaleReportModel] {
     var result: [String: SaleReportModel] = [:]
     for period in periods {
-      for (key, model) in grouped[period.key]?.products ?? [:] {
+      for (key, model) in grouped[period.key]?.values(dimension) ?? [:] {
         if result[key] == nil { result[key] = model } else { add(model, to: &result[key]!) }
       }
     }

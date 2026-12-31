@@ -119,6 +119,65 @@ struct ReportChecks {
     print("Product filter, daily leaders, sort order and missing comparisons passed")
   }
 
+  static func checkDetails() async throws {
+    let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
+                                                   objectTypes: [SaleModel.self, CurrencyModel.self]))
+    let plain = """
+    Apple Identifier\tSKU\tTitle\tProduct Type Identifier\tUnits\tDeveloper Proceeds\tCurrency of Proceeds
+    1\talpha\tAlpha\t1\t3\t2\tUSD
+    1\talpha\tAlpha\t1\t-1\t2\tUSD
+    2\taddon\tExtra\tIA1\t2\t1\tUSD
+    3\tlost\tOrphan\tIA1\t1\t1\tUSD
+    """
+    let columns = ["Country Code\tDevice\tParent Identifier", "US\tiPhone\t ", "US\tiPhone\t ", "jp\tiPad\talpha", "\tDesktop\tmissing"]
+    let detailed = zip(plain.split(separator: "\n"), columns).map { $0 + "\t" + $1 }.joined(separator: "\n")
+    var data = try Data(plain.utf8).gzipped()
+    var calls = 0
+    let vm = ReportViewModel(realm: db, source: {
+      SalesSource(accountID: "detail") { _ in calls += 1; return data }
+    }, refreshRates: false)
+    vm.reportRange = .day1
+    vm.requestDataIgnoreCaches = false
+    vm.loadApps()
+    await vm.task?.value
+    let before = vm.ranking.map(\.model)
+    precondition(vm.undetailed.count == 1 && vm.entries(by: .country) { $0 }.isEmpty && vm.parents.isEmpty)
+    precondition(vm.slice(SalesFilter(dimension: .country, keys: ["US"], title: "")).trend.isEmpty)
+    // Reading an older cache must never start a download.
+    vm.loadApps()
+    precondition(vm.task == nil && calls == 1)
+    // Rebuild a snapshot written by an earlier version, without touching its rows.
+    let old = try JSONSerialization.data(withJSONObject: ["version": 1, "account": "detail", "rowCount": 4,
+      "conversions": [:] as [String: Double], "timestamp": 0, "products": [:] as [String: String]] as [String: Any]).gzipped()
+    let owner = db.objects(SaleModel.self).filter("reportSummary != nil").first!
+    try db.write { owner.reportSummary = old }
+    vm.loadApps()
+    precondition(vm.task == nil && vm.ranking.map(\.model) == before && db.objects(SaleModel.self).count == 4)
+    await vm.repairTask?.value
+    db.refresh()
+    precondition(owner.reportSummary != nil && owner.reportSummary != old)
+
+    data = try Data(detailed.utf8).gzipped()
+    vm.reloadDetails()
+    await vm.task?.value
+    precondition(calls == 2 && vm.undetailed.isEmpty && vm.ranking.map(\.model) == before)
+    let countries = Dictionary(uniqueKeysWithValues: vm.entries(by: .country) { $0 }.map { ($0.id, $0.model) })
+    precondition(countries.count == 3 && countries["US"]?.revenue == 4 && countries["US"]?.refunds == 1)
+    precondition(countries["JP"]?.units == 2 && countries[""]?.units == 1)
+    precondition(countries.values.reduce(0) { $0 + $1.revenue } == vm.totalSaleModel?.revenue)
+    precondition(Set(vm.entries(by: .device) { $0 }.map(\.id)) == ["iPhone", "iPad", "Desktop"])
+    precondition(vm.slice(SalesFilter(dimension: .device, keys: ["iPad"], title: "")).total.revenue == 2)
+    let groups = vm.entries.grouped(parents: vm.parents)
+    precondition(Set(groups.map(\.id)) == ["alpha", "lost"])
+    let app = groups.first { $0.id == "alpha" }!
+    precondition(app.model.revenue == 6 && app.model.units == 4 && app.keys == ["alpha", "addon"])
+    precondition(app.children.map(\.key) == ["alpha", "addon"] && app.children[0].model.revenue == 4)
+    precondition(vm.slice(SalesFilter(keys: app.keys, title: "")).total.revenue == 6)
+    vm.reloadDetails()
+    precondition(vm.task == nil || calls == 2)
+    print("Countries, devices, refunds, purchase grouping, older snapshots and explicit reload passed")
+  }
+
   static func checkGroupedQueue() async throws {
     let db = try await Realm(configuration: .init(inMemoryIdentifier: UUID().uuidString,
                                                    objectTypes: [SaleModel.self, CurrencyModel.self]))
@@ -303,6 +362,7 @@ struct ReportChecks {
     try await checkPrefetch()
     try await checkGroupedQueue()
     try await checkLocalAggregation()
+    try await checkDetails()
     let config = Realm.Configuration(inMemoryIdentifier: UUID().uuidString,
                                      objectTypes: [SaleModel.self, CurrencyModel.self])
     let db = try await Realm(configuration: config)

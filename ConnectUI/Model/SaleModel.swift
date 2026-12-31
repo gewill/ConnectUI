@@ -22,6 +22,8 @@ struct SaleReportModel: Identifiable, Codable, Equatable {
   var units: Int
   /// 根据价格和汇率转换为美元
   var revenue: Double
+  /// 退款件数，来自负销量的行。净销量已扣除
+  var refunds: Int?
 }
 
 /// 销售总报告 https://help.apple.com/app-store-connect/#/dev15f9508ca
@@ -43,6 +45,11 @@ class SaleModel: BaseModel {
   @Persisted var beginDate: String
   @Persisted var endDate: String
   @Persisted var productTypeIdentifier: String { didSet { invalidateSummary() } }
+  // Empty on rows imported before schema 5, until the report is downloaded again.
+  @Persisted var countryCode: String { didSet { invalidateSummary() } }
+  @Persisted var device: String { didSet { invalidateSummary() } }
+  /// 内购所属 App 的 SKU
+  @Persisted var parentSKU: String { didSet { invalidateSummary() } }
 
   var productType: ProductType {
     switch productTypeIdentifier {

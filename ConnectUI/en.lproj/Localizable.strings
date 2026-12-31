@@ -326,3 +326,10 @@
 "Top products" = "Top products";
 "Refunds" = "Refunds";
 "No matching products" = "No matching products";
+"Group by" = "Group by";
+"Product" = "Product";
+"Country or region" = "Country or region";
+"Device" = "Device";
+"Country and device details are available for %lld of %lld days." = "Country and device details are available for %lld of %lld days.";
+"Reports cached by earlier versions do not include them." = "Reports cached by earlier versions do not include them.";
+"Download these reports again" = "Download these reports again";

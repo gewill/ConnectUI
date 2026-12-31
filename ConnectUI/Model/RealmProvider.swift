@@ -6,9 +6,11 @@ enum RealmProvider {
   static func configuration(at url: URL) -> Realm.Configuration {
     // Schema 4 separates apps shared by two teams. Never assign unowned rows
     // to the first account to sign in, or replace an unreadable database.
+    // Schema 5 adds country, device and parent app columns to sales rows.
+    // Realm fills them with empty strings, so existing rows need no migration.
     Realm.Configuration(
       fileURL: url,
-      schemaVersion: 4,
+      schemaVersion: 5,
       migrationBlock: { migration, version in
         if version < 4 {
           migration.enumerateObjects(ofType: AppModel.className()) { _, row in

@@ -12,6 +12,39 @@ extension SalesSort {
   }
 }
 
+extension SalesDimension {
+  // Report values stay untranslated except for country names.
+  func title(_ key: String, locale: Locale) -> String {
+    guard !key.isEmpty else { return String(localized: "Unknown") }
+    switch self {
+    case .product: return key
+    case .country: return locale.localizedString(forRegionCode: key) ?? key
+    case .device: return key == "Desktop" ? "Mac" : key
+    }
+  }
+
+  static func flag(_ code: String) -> String? {
+    let letters = Array(code.unicodeScalars)
+    guard letters.count == 2, letters.allSatisfy({ ("A"..."Z").contains($0) }) else { return nil }
+    return String(String.UnicodeScalarView(letters.compactMap { UnicodeScalar(0x1F1E6 + $0.value - 65) }))
+  }
+
+  static func symbol(_ device: String) -> String {
+    switch device {
+    case "iPhone": return "iphone"
+    case "iPad": return "ipad"
+    case "iPod touch": return "ipodtouch"
+    case "Desktop": return "desktopcomputer"
+    case "Apple TV": return "appletv"
+    case "Apple Watch": return "applewatch"
+    case "Apple Vision":
+      if #available(iOS 17, macOS 14, *) { return "visionpro" }
+      return "eyeglasses"
+    default: return "questionmark.square.dashed"
+    }
+  }
+}
+
 extension AppsListViewModel {
   // Reports carry the Apple ID. Older imports may only match by SKU.
   func app(id: String, sku: String) -> AppModel? {
@@ -31,6 +64,8 @@ struct SalesList: View {
   @State private var sort: SalesSort
   @State private var ascending = false
   @State private var kind = Kind.all
+  @State private var dimension = SalesDimension.product
+  @State private var expanded: Set<String> = []
 
   init(model: ReportViewModel, catalog: AppsListViewModel, units: Binding<Bool>,
        filter: Binding<SalesFilter?>, wide: Bool) {
@@ -52,14 +87,15 @@ struct SalesList: View {
     })
   }
 
-  private var rows: [SalesEntry] {
-    model.entries.filter { row in
-      switch kind {
-      case .all: return true
-      case .app: return row.model.productType != .iap
-      case .iap: return row.model.productType == .iap
-      }
-    }.sorted(by: sort, ascending: ascending, units: units)
+  private func rows(parents: [String: String]) -> [SalesEntry] {
+    let values = model.entries(by: dimension) { dimension.title($0, locale: locale) }
+    let shown: [SalesEntry]
+    switch dimension == .product ? kind : .all {
+    case .all: shown = dimension == .product ? values.grouped(parents: parents) : values
+    case .app: shown = values.filter { $0.model.productType != .iap }
+    case .iap: shown = values.filter { $0.model.productType == .iap }
+    }
+    return shown.sorted(by: sort, ascending: ascending, units: units)
   }
 
   var body: some View {
@@ -70,20 +106,36 @@ struct SalesList: View {
           Text("Revenue").tag(false)
           Text("Units").tag(true)
         }.padding(.bottom, 8)
-        let rows = rows
+        WorkspacePicker("Group by", selection: $dimension) {
+          Text("Product").tag(SalesDimension.product)
+          Text("Country or region").tag(SalesDimension.country)
+          Text("Device").tag(SalesDimension.device)
+        }.padding(.bottom, 8)
+        let parents = model.parents
+        let rows = rows(parents: parents)
+        let nested = rows.contains { !$0.children.isEmpty }
+        // Days without details are left out, so measure against what is shown.
+        let whole = dimension == .product ? total.amount(units: units)
+          : rows.reduce(0) { $0 + $1.model.amount(units: units) }
+        if dimension != .product, !model.undetailed.isEmpty { missingDetails }
+        let picked = rows.flatMap { [$0] + $0.children }.first { $0.id == filter?.id }
+        Color.clear.frame(height: 0).onChange(of: picked?.keys) { keys in
+          guard let filter, let keys, filter.keys != keys else { return }
+          self.filter = SalesFilter(dimension: filter.dimension, id: filter.id, keys: keys, title: filter.title)
+        }
         if rows.isEmpty {
-          Text("No matching products").foregroundStyle(.secondary)
+          Text(dimension == .product ? "No matching products" : "—").foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 72)
         } else if wide {
-          columns
+          columns.padding(.trailing, nested ? SalesRowView.disclosure : 0)
         }
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           Divider()
-          SalesRowView(entry: row, rank: index + 1, units: units,
-                       share: share(row.model, of: total), wide: wide,
-                       selected: filter?.keys == [row.id], catalog: catalog) {
-            Haptic.selection()
-            filter = filter?.keys == [row.id] ? nil : SalesFilter(keys: [row.id], title: row.model.title)
+          line(row, rank: index + 1, whole: whole, nested: nested, parents: parents)
+          if expanded.contains(row.id) {
+            ForEach(row.children) { child in
+              line(child, rank: nil, whole: whole, nested: nested, parents: parents)
+            }
           }
         }
       }
@@ -92,11 +144,55 @@ struct SalesList: View {
       .onChange(of: units) { value in
         if sort == .revenue || sort == .units { sort = value ? .units : .revenue }
       }
+      .onChange(of: dimension) { _ in filter = nil }
     }
   }
 
-  private func share(_ row: SaleReportModel, of total: SaleReportModel) -> Double? {
-    let value = row.amount(units: units), whole = total.amount(units: units)
+  private func line(_ row: SalesEntry, rank: Int?, whole: Double, nested: Bool, parents: [String: String]) -> some View {
+    let target = SalesFilter(dimension: dimension, id: row.id, keys: row.keys, title: row.model.title)
+    let open = expanded.contains(row.id)
+    return HStack(spacing: 0) {
+      SalesRowView(entry: row, dimension: dimension, rank: rank, units: units, share: share(row.model, of: whole),
+                   wide: wide, selected: filter?.id == row.id, parent: parents[row.key], catalog: catalog) {
+        Haptic.selection()
+        filter = filter?.id == row.id ? nil : target
+      }
+      if nested {
+        Group {
+          if row.children.isEmpty {
+            Color.clear
+          } else {
+            Button {
+              if open { expanded.remove(row.id) } else { expanded.insert(row.id) }
+            } label: {
+              Image(systemName: open ? "chevron.up" : "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
+                .frame(width: SalesRowView.disclosure, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(WorkspacePress(.icon))
+            .accessibilityLabel(Text("IAP") + Text(verbatim: " · " + row.model.title))
+            .accessibilityValue(Text(verbatim: (row.children.count - 1).formatted(.number.locale(locale))))
+          }
+        }.frame(width: SalesRowView.disclosure, height: 44)
+      }
+    }
+  }
+
+  private var missingDetails: some View {
+    let days = model.coverage.available.count
+    return VStack(alignment: .leading, spacing: 8) {
+      Text("Country and device details are available for \(days - model.undetailed.count) of \(days) days.")
+        .font(.subheadline.weight(.semibold))
+      Text("Reports cached by earlier versions do not include them.").font(.subheadline)
+      Button("Download these reports again") { model.reloadDetails() }
+        .buttonStyle(.bordered).disabled(model.isLoadingPage)
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(12).noticeSurface().padding(.bottom, 8)
+  }
+
+  private func share(_ row: SaleReportModel, of whole: Double) -> Double? {
+    let value = row.amount(units: units)
     return value > 0 && whole > 0 ? value / whole : nil
   }
 
@@ -124,13 +220,15 @@ struct SalesList: View {
           Text("Descending").tag(false)
           Text("Ascending").tag(true)
         }
-        Picker("Type", selection: $kind) {
-          Text("All").tag(Kind.all)
-          Text("App").tag(Kind.app)
-          Text("IAP").tag(Kind.iap)
+        if dimension == .product {
+          Picker("Type", selection: $kind) {
+            Text("All").tag(Kind.all)
+            Text("App").tag(Kind.app)
+            Text("IAP").tag(Kind.iap)
+          }
         }
       } label: {
-        Label("Filter and sort", systemImage: kind == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        Label("Filter and sort", systemImage: kind == .all || dimension != .product ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
           .labelStyle(.iconOnly).font(.title3).foregroundStyle(.tint)
           .frame(width: 44, height: 44).contentShape(Rectangle())
       }
@@ -175,11 +273,23 @@ struct SalesArtwork: View {
   @ObservedObject var catalog: AppsListViewModel
   let model: SaleReportModel
   let sku: String
+  var parent: String?
   let size: CGFloat
 
   var body: some View {
     if model.productType == .iap {
-      SalesSymbol(name: "bag.fill", size: size)
+      if let parent, let app = catalog.app(id: "", sku: parent) {
+        AppArtwork(name: app.name, image: catalog.appIcons[app.appId], size: size)
+          .overlay(alignment: .bottomTrailing) {
+            Image(systemName: "bag.fill").font(.system(size: size * 0.26)).foregroundStyle(.white)
+              .frame(width: size * 0.5, height: size * 0.5)
+              .background(.gray, in: Circle())
+              .offset(x: size * 0.12, y: size * 0.12)
+              .accessibilityHidden(true)
+          }
+      } else {
+        SalesSymbol(name: "bag.fill", size: size)
+      }
     } else {
       let app = catalog.app(id: model.id, sku: sku)
       AppArtwork(name: model.title, image: catalog.appIcons[app?.appId ?? model.id], size: size)
@@ -202,14 +312,17 @@ struct SalesSymbol: View {
 
 private struct SalesRowView: View {
   static let spacing: CGFloat = 10, inset: CGFloat = 78
-  static let amount: CGFloat = 104, count: CGFloat = 74, portion: CGFloat = 92
+  static let amount: CGFloat = 104, count: CGFloat = 74, portion: CGFloat = 92, disclosure: CGFloat = 32
 
   let entry: SalesEntry
-  let rank: Int
+  let dimension: SalesDimension
+  // Nil for the rows inside an expanded app.
+  let rank: Int?
   let units: Bool
   let share: Double?
   let wide: Bool
   let selected: Bool
+  let parent: String?
   let catalog: AppsListViewModel
   let toggle: () -> Void
   @EnvironmentObject private var path: PathManager
@@ -239,7 +352,7 @@ private struct SalesRowView: View {
         setPaste(string: model.display(units: units, locale: locale))
         Haptic.success()
       } label: { Label("Copy value", systemImage: "doc.on.doc") }
-      if model.productType != .iap, let app = catalog.app(id: model.id, sku: entry.id) {
+      if dimension == .product, model.productType != .iap, let app = catalog.app(id: model.id, sku: entry.key) {
         let id = app.appId
         Button { path.path.append(.app(id)) } label: { Label("App details", systemImage: "info.circle") }
       }
@@ -252,13 +365,13 @@ private struct SalesRowView: View {
         // Mark the filter with a symbol as well as the tinted background.
         if selected {
           Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.tint)
-        } else {
+        } else if let rank {
           Text(verbatim: rank.formatted(.number.locale(locale))).foregroundStyle(.secondary)
         }
       }
       .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
       .frame(width: 24)
-      SalesArtwork(catalog: catalog, model: model, sku: entry.id, size: 34)
+      artwork.frame(width: 34)
       VStack(alignment: .leading, spacing: 3) {
         Text(verbatim: model.title).font(.subheadline.weight(.semibold))
           .lineLimit(2).multilineTextAlignment(.leading)
@@ -270,13 +383,37 @@ private struct SalesRowView: View {
     }
   }
 
+  @ViewBuilder private var artwork: some View {
+    switch dimension {
+    case .product: SalesArtwork(catalog: catalog, model: model, sku: entry.key, parent: parent, size: rank == nil ? 26 : 34)
+    case .device: SalesSymbol(name: SalesDimension.symbol(entry.key), size: 34)
+    case .country:
+      if let flag = SalesDimension.flag(entry.key) {
+        Text(verbatim: flag).font(.system(size: 26)).accessibilityHidden(true)
+      } else {
+        SalesSymbol(name: "globe", size: 34)
+      }
+    }
+  }
+
   @ViewBuilder private var details: some View {
-    Text(model.productType == .iap ? "IAP" : "App")
+    if dimension == .product {
+      Group {
+        if entry.children.isEmpty {
+          Text(model.productType == .iap ? "IAP" : "App")
+        } else {
+          Text("App") + Text(verbatim: " + ") + Text("IAP")
+        }
+      }
       .font(.caption2.weight(.medium))
       .padding(.horizontal, 7).padding(.vertical, 2)
       .background(.primary.opacity(0.07), in: Capsule())
-    if model.units < 0 {
-      Label("Refunds", systemImage: "arrow.uturn.backward").font(.caption)
+    }
+    if let refunds = model.refunds, refunds > 0 {
+      HStack(spacing: 3) {
+        Image(systemName: "arrow.uturn.backward").accessibilityHidden(true)
+        Text("Refunds") + Text(verbatim: " " + refunds.formatted(.number.locale(locale)))
+      }.font(.caption.monospacedDigit())
     }
     if !wide {
       Group {

@@ -326,3 +326,10 @@
 "Top products" = "主要產品";
 "Refunds" = "退款";
 "No matching products" = "沒有符合的產品";
+"Group by" = "分組";
+"Product" = "產品";
+"Country or region" = "國家或地區";
+"Device" = "裝置";
+"Country and device details are available for %lld of %lld days." = "%lld/%lld 天有國家和裝置明細。";
+"Reports cached by earlier versions do not include them." = "舊版本快取的報表不含這些明細。";
+"Download these reports again" = "重新下載這些報表";
