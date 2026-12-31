@@ -313,3 +313,16 @@
 
 "Search" = "검색";
 "%lld of 5 stars" = "별 5개 중 %lld개";
+
+"Metric" = "지표";
+"Order" = "순서";
+"Ascending" = "오름차순";
+"Descending" = "내림차순";
+"Name" = "이름";
+"Change" = "증감률";
+"Share of total" = "비중";
+"Copy value" = "값 복사";
+"Full screen chart" = "전체 화면 차트";
+"Top products" = "상위 제품";
+"Refunds" = "환불";
+"No matching products" = "일치하는 제품이 없습니다";

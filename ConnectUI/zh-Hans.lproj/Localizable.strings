@@ -313,3 +313,16 @@
 
 "Search" = "搜索";
 "%lld of 5 stars" = "%lld 星（满分 5 星）";
+
+"Metric" = "指标";
+"Order" = "顺序";
+"Ascending" = "升序";
+"Descending" = "降序";
+"Name" = "名称";
+"Change" = "环比";
+"Share of total" = "占比";
+"Copy value" = "复制数值";
+"Full screen chart" = "全屏图表";
+"Top products" = "主要产品";
+"Refunds" = "退款";
+"No matching products" = "没有匹配的产品";

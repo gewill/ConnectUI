@@ -9,24 +9,46 @@ import SwiftUI
 
 struct ReportView: View {
   @Environment(\.workspaceShowsPageTitle) private var showsPageTitle
-  @Environment(\.locale) private var locale
   @EnvironmentObject var pathManager: PathManager
   @EnvironmentObject var store: Store
+  @Environment(\.dynamicTypeSize) private var type
   @ObservedObject var viewModel: ReportViewModel
+  // Rows observe the catalog themselves, so icons never rebuild the page.
+  let catalog: AppsListViewModel
   @Binding var units: Bool
+  @State private var filter: SalesFilter?
+  @State private var expanded = false
 
   var body: some View {
+    GeometryReader { proxy in
+      page(wide: proxy.size.width >= 700 && type < .xxLarge)
+    }
+    #if os(iOS)
+    .fullScreenCover(isPresented: $expanded) {
+      SalesDetail(model: viewModel, units: $units, filter: filter, catalog: catalog)
+    }
+    #else
+    .sheet(isPresented: $expanded) {
+      SalesDetail(model: viewModel, units: $units, filter: filter, catalog: catalog)
+        .workspaceScale()
+        .frame(minWidth: 640, idealWidth: 900, minHeight: 480, idealHeight: 640)
+    }
+    #endif
+  }
+
+  private func page(wide: Bool) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         menuView
-        SalesTrend(model: viewModel, units: units,
-                   refresh: { viewModel.loadApps() }, stop: { viewModel.cancelTask() })
+        SalesTrend(model: viewModel, units: units, filter: filter,
+                   refresh: { viewModel.loadApps() }, stop: { viewModel.cancelTask() },
+                   expand: { expanded = true }, clear: { filter = nil })
         if !viewModel.coverage.affected.isEmpty {
           ReportStatusView(coverage: viewModel.coverage, loading: viewModel.isLoadingPage) {
             viewModel.loadApps(retryAffected: true)
           }
         }
-        reportList
+        SalesList(model: viewModel, catalog: catalog, units: $units, filter: $filter, wide: wide)
       }.padding(16).frame(maxWidth: 960).frame(maxWidth: .infinity)
     }
     .refreshable {
@@ -85,53 +107,6 @@ struct ReportView: View {
     }
     .buttonStyle(WorkspacePress(.control))
     .accessibilityLabel(Text(target, style: .date))
-  }
-
-  var reportList: some View {
-    LazyVStack(alignment: .leading, spacing: 14) {
-      Text(viewModel.coverage.partial ? "Partial total" : "Product ranking").font(.headline)
-      WorkspacePicker("Sort by", selection: $units) {
-        Text("Revenue").tag(false)
-        Text("Units").tag(true)
-      }
-      if let total = viewModel.totalSaleModel {
-        summary(total)
-      }
-      let products = units ? viewModel.unitsRanking : viewModel.ranking
-      ForEach(products) { row in
-        let model = row.model
-        VStack(alignment: .leading, spacing: 14) {
-          Divider()
-          HStack {
-            Text(model.productType == .iap ? "IAP" : "App").font(.caption).foregroundStyle(.secondary)
-            Text(verbatim: model.title).font(.headline)
-          }
-          summary(model)
-          let value = units ? Double(model.units) : model.revenue
-          if let first = products.first?.model {
-            let maxValue = units ? Double(first.units) : first.revenue
-            if value > 0 && maxValue > 0 {
-              ProgressView(value: value / maxValue)
-            }
-          }
-        }
-      }
-    }.proCard()
-  }
-
-  private func summary(_ model: SaleReportModel) -> some View {
-    ViewThatFits(in: .horizontal) {
-      HStack { values(model) }.fixedSize(horizontal: true, vertical: false)
-      VStack(alignment: .leading) { values(model) }
-    }
-  }
-
-  @ViewBuilder private func values(_ model: SaleReportModel) -> some View {
-    Text(model.revenue, format: .currency(code: "USD")).bold()
-    Text("Units") + Text(" ") + Text(model.units.formatted(.number.locale(locale)))
-    if model.productType != .iap {
-      Text("Updates") + Text(" ") + Text(model.update.formatted(.number.locale(locale)))
-    }
   }
 }
 

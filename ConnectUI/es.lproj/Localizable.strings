@@ -313,3 +313,16 @@
 
 "Search" = "Buscar";
 "%lld of 5 stars" = "%lld de 5 estrellas";
+
+"Metric" = "Métrica";
+"Order" = "Orden";
+"Ascending" = "Ascendente";
+"Descending" = "Descendente";
+"Name" = "Nombre";
+"Change" = "Variación";
+"Share of total" = "% del total";
+"Copy value" = "Copiar valor";
+"Full screen chart" = "Gráfico a pantalla completa";
+"Top products" = "Productos principales";
+"Refunds" = "Reembolsos";
+"No matching products" = "No hay productos coincidentes";

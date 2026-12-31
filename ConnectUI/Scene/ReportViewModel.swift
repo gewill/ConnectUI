@@ -177,6 +177,66 @@ struct ReportCoverage {
   var partial: Bool { available.count < days.count }
 }
 
+// Limits the chart to one row of the list. The title keeps the label
+// readable after a date change leaves the row without sales.
+struct SalesFilter: Equatable {
+  let keys: Set<String>
+  let title: String
+}
+
+enum SalesSort: CaseIterable {
+  case revenue, units, updates, change, name
+}
+
+struct SalesEntry: Identifiable {
+  let id: String
+  let model: SaleReportModel
+  // Nil unless both windows are complete.
+  var prior: SaleReportModel?
+
+  func change(units: Bool) -> Double? {
+    guard let prior else { return nil }
+    let before = prior.amount(units: units)
+    return before > 0 ? (model.amount(units: units) - before) / before : nil
+  }
+}
+
+extension SaleReportModel {
+  func amount(units: Bool) -> Double { units ? Double(self.units) : revenue }
+
+  func display(units: Bool, locale: Locale) -> String {
+    units ? self.units.formatted(.number.locale(locale)) : revenue.formatted(.currency(code: "USD").locale(locale))
+  }
+}
+
+extension Array where Element == SalesEntry {
+  // Rows without a comparison stay last in both directions.
+  func sorted(by sort: SalesSort, ascending: Bool, units: Bool) -> [SalesEntry] {
+    func ordered<V: Comparable>(_ a: V, _ b: V) -> Bool? { a == b ? nil : (a < b) == ascending }
+    return self.sorted { a, b in
+      let result: Bool?
+      switch sort {
+      case .revenue: result = ordered(a.model.revenue, b.model.revenue)
+      case .units: result = ordered(a.model.units, b.model.units)
+      case .updates: result = ordered(a.model.update, b.model.update)
+      case .change:
+        switch (a.change(units: units), b.change(units: units)) {
+        case let (x?, y?): result = ordered(x, y)
+        case (_?, nil): result = true
+        case (nil, _?): result = false
+        case (nil, nil): result = nil
+        }
+      case .name:
+        let order = a.model.title.localizedStandardCompare(b.model.title)
+        result = order == .orderedSame ? nil : (order == .orderedAscending) == ascending
+      }
+      if let result { return result }
+      if a.model.revenue != b.model.revenue { return a.model.revenue > b.model.revenue }
+      return a.id < b.id
+    }
+  }
+}
+
 @MainActor final class ReportViewModel: ObservableObject {
   private(set) var totalSaleModel: SaleReportModel?
   struct ProductRow: Identifiable {
@@ -255,6 +315,8 @@ struct ReportCoverage {
   }
 
   private var summaries: [String: Day] = [:]
+  // Kept only while the previous window is complete, like `previous`.
+  private var prior: (periods: [SalesPeriod], summaries: [String: Day]) = ([], [:])
 
   // Only use the summary already available when the inbox starts.
   var appActivityBySKU: [String: Int] {
@@ -313,6 +375,7 @@ struct ReportCoverage {
       invalidateSummaries()
       summaries = [:]
       previous = []
+      prior = ([], [:])
       publish(ReportCoverage())
       return
     }
@@ -693,16 +756,20 @@ struct ReportCoverage {
       let candidates = loadedDailyDetail ? [] : SalesPeriod.candidates(days)
       return SalesPeriod.plan(days, candidates: candidates, cached: knownKeys)
     }
-    let prior = plan(days(previousPeriod: true))
+    let earlier = plan(days(previousPeriod: true))
     if replan || !isLoadingPage { periods = plan(window) }
-    let hasPrior = prior.allSatisfy { knownKeys.contains($0.key) }
-    let retained = Set((periods + (hasPrior ? prior : [])).map(\.key))
+    let hasPrior = earlier.allSatisfy { knownKeys.contains($0.key) }
+    let retained = Set((periods + (hasPrior ? earlier : [])).map(\.key))
     reusable = reusable.filter { retained.contains($0.key) }
     var repairs: [String] = []
     previous = []
+    prior = ([], [:])
     if hasPrior {
-      let values = summariesFor(prior, account: account, repairs: &repairs)
-      if values.count == prior.count { previous = points(values, periods: prior) }
+      let values = summariesFor(earlier, account: account, repairs: &repairs)
+      if values.count == earlier.count {
+        previous = points(values, periods: earlier)
+        prior = (earlier, values)
+      }
     }
     summaries = summariesFor(periods, account: account, repairs: &repairs)
     if !repairs.isEmpty && !realm.isInWriteTransaction && !realm.configuration.readOnly {
@@ -723,6 +790,7 @@ struct ReportCoverage {
     invalidateSummaries()
     summaries = [:]
     previous = []
+    prior = ([], [:])
     publish(ReportCoverage())
   }
 
@@ -851,7 +919,7 @@ struct ReportCoverage {
     }
   }
 
-  private func points(_ grouped: [String: Day], periods: [SalesPeriod]) -> [SalesPoint] {
+  private func points(_ grouped: [String: Day], periods: [SalesPeriod], filter: SalesFilter? = nil) -> [SalesPoint] {
     var segment = 0
     var index = 0
     return periods.compactMap { period in
@@ -861,7 +929,9 @@ struct ReportCoverage {
         return nil
       }
       let label = period.days.count == 1 ? period.key : period.days[0] + " – " + period.days[period.days.count - 1]
-      return SalesPoint(index: index, segment: segment, total: total(summary.products.values, range: label), span: period.days.count)
+      // A report without the selected product is a real zero, not a gap.
+      let values = filter.map { filter in summary.products.filter { filter.keys.contains($0.key) } } ?? summary.products
+      return SalesPoint(index: index, segment: segment, total: total(values.values, range: label), span: period.days.count)
     }
   }
 
@@ -921,5 +991,46 @@ struct ReportCoverage {
     realm.writeAsync {
       self.realm.add(currencies, update: .all)
     }
+  }
+}
+
+// Read-only queries over the loaded summaries. None of them requests data.
+extension ReportViewModel {
+  var comparable: Bool {
+    !coverage.partial && coverage.failures.isEmpty && !previous.isEmpty
+  }
+
+  var entries: [SalesEntry] {
+    let earlier = comparable ? merged(prior.summaries, periods: prior.periods) : [:]
+    return ranking.map { SalesEntry(id: $0.id, model: $0.model, prior: earlier[$0.id]) }
+  }
+
+  func slice(_ filter: SalesFilter) -> (trend: [SalesPoint], previous: [SalesPoint], total: SaleReportModel) {
+    let trend = points(summaries, periods: periods, filter: filter)
+    return (trend, points(prior.summaries, periods: prior.periods, filter: filter),
+            total(trend.map(\.total), range: totalSaleModel?.showDateRange ?? ""))
+  }
+
+  // Rank the products of the report covering one day of the window.
+  func top(at index: Int?, units: Bool, limit: Int = 5) -> [SalesEntry] {
+    var values = entries
+    if let index {
+      guard coverage.days.indices.contains(index),
+            let period = periods.first(where: { $0.days.contains(coverage.days[index]) }),
+            let day = summaries[period.key] else { return [] }
+      values = day.products.map { SalesEntry(id: $0.key, model: $0.value) }
+    }
+    return Array(values.sorted(by: units ? .units : .revenue, ascending: false, units: units)
+      .filter { $0.model.amount(units: units) > 0 }.prefix(limit))
+  }
+
+  private func merged(_ grouped: [String: Day], periods: [SalesPeriod]) -> [String: SaleReportModel] {
+    var result: [String: SaleReportModel] = [:]
+    for period in periods {
+      for (key, model) in grouped[period.key]?.products ?? [:] {
+        if result[key] == nil { result[key] = model } else { add(model, to: &result[key]!) }
+      }
+    }
+    return result
   }
 }

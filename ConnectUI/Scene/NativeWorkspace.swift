@@ -424,7 +424,7 @@ struct NativeWorkspace: View {
     switch target {
     case .overview: OverviewView(catalog: catalog, sales: sales, inbox: inbox, page: $page, units: $units)
     case .apps: AppsListView(viewModel: catalog, active: page == .apps)
-    case .sales: ReportView(viewModel: sales, units: $units)
+    case .sales: ReportView(viewModel: sales, catalog: catalog, units: $units)
     case .reviews: InboxView(catalog: catalog, inbox: inbox, active: page == .reviews)
     }
   }

@@ -313,3 +313,16 @@
 
 "Search" = "搜尋";
 "%lld of 5 stars" = "%lld 星（滿分 5 星）";
+
+"Metric" = "指標";
+"Order" = "順序";
+"Ascending" = "升冪";
+"Descending" = "降冪";
+"Name" = "名稱";
+"Change" = "環比";
+"Share of total" = "占比";
+"Copy value" = "複製數值";
+"Full screen chart" = "全螢幕圖表";
+"Top products" = "主要產品";
+"Refunds" = "退款";
+"No matching products" = "沒有符合的產品";

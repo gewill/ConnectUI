@@ -313,3 +313,16 @@
 
 "Search" = "検索";
 "%lld of 5 stars" = "5つ星のうち%lld";
+
+"Metric" = "指標";
+"Order" = "順序";
+"Ascending" = "昇順";
+"Descending" = "降順";
+"Name" = "名前";
+"Change" = "増減率";
+"Share of total" = "構成比";
+"Copy value" = "値をコピー";
+"Full screen chart" = "グラフを全画面表示";
+"Top products" = "上位の製品";
+"Refunds" = "返金";
+"No matching products" = "一致する製品がありません";

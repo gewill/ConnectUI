@@ -57,6 +57,13 @@ struct ReportChecks {
       precondition(vm.unitsRanking.map(\.model.units) == [2, 2])
       precondition(vm.dailySaleModels.first?.title == "示例" && vm.dailySaleModels.last?.productType == .iap)
     }
+    let picked = restored.slice(SalesFilter(keys: ["alpha"], title: "示例"))
+    precondition(picked.total.revenue == 4.5 && picked.total.units == 2 && picked.trend.count == 1)
+    precondition(restored.slice(SalesFilter(keys: ["gone"], title: "")).trend.first?.total.units == 0)
+    precondition(restored.top(at: 0, units: false).map(\.id) == ["alpha", "addon"] && restored.top(at: 9, units: false).isEmpty)
+    precondition(restored.entries.allSatisfy { $0.prior == nil && $0.change(units: true) == nil })
+    precondition(restored.entries.sorted(by: .revenue, ascending: true, units: false).map(\.id) == ["addon", "alpha"])
+    precondition(restored.entries.sorted(by: .updates, ascending: false, units: false).first?.id == "alpha")
     let rows = db.objects(SaleModel.self)
     precondition(rows.count == 4 && rows.filter("units == -1 AND beginDate == '12/28/2025'").count == 1)
     data = try Data(text.replacingOccurrences(of: "0.75", with: "NaN").utf8).gzipped()
@@ -96,6 +103,20 @@ struct ReportChecks {
     precondition(calls == 3 && edited.totalSaleModel == nil && edited.coverage.partial)
     print("Damaged summary, rate changes, edited and deleted rows, and cache clearing passed")
     print("Refunds, updates, IAP, currency conversion, restored totals and nonfinite input passed")
+  }
+
+  static func checkEntryOrder() {
+    func entry(_ id: String, _ revenue: Double, prior: Double?) -> SalesEntry {
+      func model(_ value: Double) -> SaleReportModel {
+        SaleReportModel(id: id, title: id, productType: .saleApp, showDateRange: "", update: 0, units: 1, revenue: value)
+      }
+      return SalesEntry(id: id, model: model(revenue), prior: prior.map(model))
+    }
+    let rows = [entry("new", 9, prior: nil), entry("up", 6, prior: 3), entry("down", 1, prior: 4), entry("zero", 5, prior: 0)]
+    precondition(rows.sorted(by: .change, ascending: false, units: false).map(\.id) == ["up", "down", "new", "zero"])
+    precondition(rows.sorted(by: .change, ascending: true, units: false).map(\.id) == ["down", "up", "new", "zero"])
+    precondition(rows.sorted(by: .name, ascending: true, units: false).map(\.id) == ["down", "new", "up", "zero"])
+    print("Product filter, daily leaders, sort order and missing comparisons passed")
   }
 
   static func checkGroupedQueue() async throws {
@@ -278,6 +299,7 @@ struct ReportChecks {
 
   static func main() async throws {
     checkPrefetchPolicy()
+    checkEntryOrder()
     try await checkPrefetch()
     try await checkGroupedQueue()
     try await checkLocalAggregation()

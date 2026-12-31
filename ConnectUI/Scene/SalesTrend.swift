@@ -17,19 +17,19 @@ struct SalesTrend: View {
   var units = false
   // The overview card is itself a button, so it shows an arrow and no controls.
   var linked = false
+  var filter: SalesFilter?
   var refresh: (() -> Void)?
   var stop: (() -> Void)?
+  var expand: (() -> Void)?
+  var clear: (() -> Void)?
   @State private var cursor: Int?
 
-  private func amount(_ row: SaleReportModel) -> Double {
-    units ? Double(row.units) : row.revenue
-  }
-
-  private func display(_ row: SaleReportModel) -> String {
-    units ? row.units.formatted(.number.locale(locale)) : row.revenue.formatted(.currency(code: "USD").locale(locale))
-  }
+  private func display(_ row: SaleReportModel) -> String { row.display(units: units, locale: locale) }
 
   var body: some View {
+    let slice = filter.map(model.slice)
+    let trend = slice?.trend ?? model.trend
+    let previous = slice?.previous ?? model.previous
     VStack(alignment: .leading, spacing: 10) {
       HStack {
         Text(units ? "Units" : "Estimated proceeds · USD").font(.headline)
@@ -37,12 +37,37 @@ struct SalesTrend: View {
         ZStack {
           if model.isLoadingPage { ProgressView().controlSize(.small).tint(.white) }
         }.frame(width: 20, height: 20)
+        if let expand, model.totalSaleModel != nil, model.coverage.days.count > 1 {
+          Button(action: expand) {
+            Image(systemName: "arrow.up.left.and.arrow.down.right").font(.body.weight(.semibold))
+              .frame(width: 44, height: 44).contentShape(Rectangle())
+          }
+          .buttonStyle(WorkspacePress(.icon))
+          .accessibilityLabel(Text("Full screen chart")).help(Text("Full screen chart"))
+          .padding(.vertical, -12)
+        }
         if let refresh { reloadButton(refresh) }
         if linked {
           Image(systemName: "chevron.forward").font(.caption.bold()).opacity(0.8).accessibilityHidden(true)
         }
       }
-      if let total = model.totalSaleModel {
+      if let filter, let clear {
+        Button(action: clear) {
+          HStack(spacing: 6) {
+            Image(systemName: "line.3.horizontal.decrease")
+            Text(verbatim: filter.title).lineLimit(1)
+            Image(systemName: "xmark").font(.caption.bold())
+          }
+          .font(.subheadline.weight(.semibold))
+          .padding(.horizontal, 10).padding(.vertical, 5)
+          .background(.white.opacity(0.18), in: Capsule())
+          .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(WorkspacePress(.control))
+        .accessibilityHint(Text("Reset filters")).help(Text("Reset filters"))
+        .padding(.vertical, -8)
+      }
+      if let total = model.totalSaleModel.map({ slice?.total ?? $0 }) {
         Text(verbatim: display(total)).font(.largeTitle.bold()).monospacedDigit()
           .contentTransition(.numericText())
           .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: display(total))
@@ -50,12 +75,12 @@ struct SalesTrend: View {
           Text("Reports available for \(model.coverage.available.count) of \(model.coverage.days.count) days")
         } else if !model.coverage.failures.isEmpty {
           Text("Cached report")
-        } else if !model.previous.isEmpty {
-          let prior = model.previous.reduce(0.0) { $0 + amount($1.total) }
+        } else if !previous.isEmpty {
+          let prior = previous.reduce(0.0) { $0 + $1.total.amount(units: units) }
           if prior > 0 {
             HStack(spacing: 8) {
               Text("vs. previous period")
-              changeCapsule((amount(total) - prior) / prior)
+              changeCapsule((total.amount(units: units) - prior) / prior)
             }
           }
         }
@@ -63,13 +88,13 @@ struct SalesTrend: View {
           if model.grouped {
             Text("Daily average by report period").font(.caption)
           }
-          SalesPlot(trend: model.trend, previous: model.previous, grouped: model.grouped,
+          SalesPlot(trend: trend, previous: previous, grouped: model.grouped,
                     count: model.coverage.days.count, complete: !model.coverage.partial && model.coverage.failures.isEmpty,
                     units: units, scrubs: !linked, cursor: cursor, select: { cursor = $0 })
             .equatable().frame(height: 100)
         }
         if let cursor, model.coverage.days.indices.contains(cursor) {
-          let point = model.trend.first(where: { ($0.index..<($0.index + $0.span)).contains(cursor) })
+          let point = trend.first(where: { ($0.index..<($0.index + $0.span)).contains(cursor) })
           HStack {
             Text(verbatim: point?.total.showDateRange ?? model.coverage.days[cursor])
             if let point {
@@ -148,7 +173,8 @@ struct SalesTrend: View {
 
 // Compare only the inputs to the chart, independent of loading indicators,
 // account metadata and updates to other parts of the dashboard.
-private struct SalesPlot: View, Equatable {
+struct SalesPlot: View, Equatable {
+  @Environment(\.locale) private var locale
   let trend, previous: [SalesPoint]
   let grouped: Bool
   let count: Int
@@ -156,23 +182,58 @@ private struct SalesPlot: View, Equatable {
   let scrubs: Bool
   let cursor: Int?
   let select: (Int?) -> Void
+  // Calendar days for the axis. Nil draws the compact chart without axes.
+  var days: [String]?
   @State private var hovering = false
 
   static func == (lhs: Self, rhs: Self) -> Bool {
     lhs.grouped == rhs.grouped && lhs.count == rhs.count && lhs.complete == rhs.complete &&
-      lhs.units == rhs.units && lhs.scrubs == rhs.scrubs && lhs.cursor == rhs.cursor && lhs.trend == rhs.trend && lhs.previous == rhs.previous
+      lhs.units == rhs.units && lhs.scrubs == rhs.scrubs && lhs.cursor == rhs.cursor && lhs.days == rhs.days && lhs.trend == rhs.trend && lhs.previous == rhs.previous
   }
 
-  private func amount(_ row: SaleReportModel) -> Double {
-    units ? Double(row.units) : row.revenue
+  private func amount(_ row: SaleReportModel) -> Double { row.amount(units: units) }
+
+  var comparison: Bool {
+    !grouped && complete && !previous.isEmpty && previous.allSatisfy { $0.span == 1 }
   }
 
   var body: some View {
-    if grouped {
+    if let days {
+      plot
+        .chartXAxis {
+          AxisMarks(values: ticks) { value in
+            AxisGridLine().foregroundStyle(.white.opacity(0.12))
+            AxisValueLabel {
+              if let day = value.as(Double.self), days.indices.contains(Int(day)) {
+                Text(verbatim: SalesDay.label(days[Int(day)], locale: locale)).foregroundStyle(.white.opacity(0.8))
+              }
+            }
+          }
+        }
+        .chartYAxis {
+          AxisMarks { value in
+            AxisGridLine().foregroundStyle(.white.opacity(0.18))
+            AxisValueLabel {
+              if let number = value.as(Double.self) {
+                Text(verbatim: axis(number)).foregroundStyle(.white.opacity(0.8))
+              }
+            }
+          }
+        }
+    } else if grouped {
       periodBars.accessibilityRepresentation { chart }
     } else {
       chart
     }
+  }
+
+  private var ticks: [Double] {
+    stride(from: 0, to: count, by: max(1, (count + 5) / 6)).map(Double.init)
+  }
+
+  private func axis(_ number: Double) -> String {
+    let text = abs(number).formatted(.number.notation(.compactName).locale(locale))
+    return (number < 0 ? "−" : "") + (units ? "" : "$") + text
   }
 
   // Bars cover several days, so compare the period instead of the day.
@@ -229,8 +290,12 @@ private struct SalesPlot: View, Equatable {
   }
 
   private var chart: some View {
+    plot.chartXAxis(.hidden).chartYAxis(.hidden)
+  }
+
+  private var plot: some View {
     Chart {
-      if !grouped && previous.allSatisfy({ $0.span == 1 }) && complete {
+      if comparison {
         ForEach(previous) { p in
           LineMark(x: .value("Day", p.index), y: .value("Previous", amount(p.total)),
                    series: .value("Period", "previous"))
@@ -259,9 +324,8 @@ private struct SalesPlot: View, Equatable {
           .foregroundStyle(.white.opacity(0.35)).lineStyle(StrokeStyle(lineWidth: 1))
       }
     }
-    .chartYScale(domain: .automatic(includesZero: grouped))
+    .chartYScale(domain: .automatic(includesZero: grouped || days != nil))
     .chartXScale(domain: -0.5...max(0.5, Double(count) - 0.5))
-    .chartXAxis(.hidden).chartYAxis(.hidden)
     .chartOverlay { proxy in
       GeometryReader { geo in
         let index: (CGFloat) -> Int? = { position in
@@ -273,7 +337,51 @@ private struct SalesPlot: View, Equatable {
           .onTapGesture { location in tap(index(location.x)) }
           .simultaneousGesture(scrub(index: index), including: scrubs ? .all : .subviews)
           .onContinuousHover { scan($0, index: index) }
+        if let days, let cursor, days.indices.contains(cursor) {
+          let frame = geo[proxy.plotAreaFrame]
+          let point = trend.first { ($0.index..<($0.index + $0.span)).contains(cursor) }
+          let center = point.map { Double($0.index) + Double($0.span - 1) / 2 } ?? Double(cursor)
+          let x = frame.minX + (proxy.position(forX: center) ?? 0)
+          callout(point, day: days[cursor])
+            .frame(width: 200)
+            // Keep the label inside the plot at both ends of the range.
+            .position(x: min(max(x, frame.minX + 100), max(frame.minX + 100, frame.maxX - 100)), y: frame.minY + 24)
+            .allowsHitTesting(false)
+        }
       }
+    }
+  }
+
+  private func callout(_ point: SalesPoint?, day: String) -> some View {
+    VStack(spacing: 1) {
+      Text(verbatim: point.map(SalesDay.range(locale)) ?? SalesDay.label(day, locale: locale)).font(.caption)
+      if let point {
+        Text(verbatim: point.total.display(units: units, locale: locale)).font(.subheadline.bold())
+      } else {
+        Text("Missing report").font(.subheadline.bold())
+      }
+    }
+    .monospacedDigit()
+    .padding(.horizontal, 10).padding(.vertical, 5)
+    .foregroundStyle(.black)
+    .background(.white.opacity(0.94), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
+  }
+}
+
+// Report days are calendar dates without a time zone. Format them in UTC.
+enum SalesDay {
+  static func label(_ day: String, locale: Locale) -> String {
+    let parts = day.split(separator: "-").compactMap { Int($0) }
+    guard parts.count == 3, let zone = TimeZone(secondsFromGMT: 0) else { return day }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    guard let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return day }
+    return date.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: zone).month(.abbreviated).day())
+  }
+
+  static func range(_ locale: Locale) -> (SalesPoint) -> String {
+    { point in
+      point.total.showDateRange.components(separatedBy: " – ").map { label($0, locale: locale) }.joined(separator: " – ")
     }
   }
 }
