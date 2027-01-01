@@ -11,6 +11,26 @@ resources = {p.parent.stem: json.loads(subprocess.check_output(
     ["plutil", "-convert", "json", "-o", "-", p]))
     for p in root.glob("*.lproj/Localizable.strings")}
 assert resources.keys() == books.keys()
+
+# DemoWorkspace declares a literal Swift array. Fail explicitly if its format changes.
+workspace = (root / "Model/DemoWorkspace.swift").read_text()
+declarations = re.findall(r"^\s*static let teams\s*=\s*(\[[^\]]+\])\s*$", workspace, re.MULTILINE)
+assert len(declarations) == 1, "Expected one literal DemoWorkspace.teams array"
+teams = json.loads(declarations[0])
+expected = {"North Studio": "demo", "Coral Labs": "coral"}
+assert teams == list(expected), ("DemoWorkspace.teams changed", teams)
+for lang, guide in books.items():
+    demos = [p for p in guide["pages"] if p["id"] == "demo"]
+    assert len(demos) == 1, (lang, "expected one demo chapter")
+    page = demos[0]
+    assert page["teams"] == teams, (lang, "team order", page["teams"], teams)
+    assert page["images"] == list(expected.values()), (lang, "team images", page["images"])
+    for device in ("", "iPhone", "iPad"):
+        for key in page["images"]:
+            image = root / "ManualScreens" / lang / device / (key + ".webp")
+            assert image.is_file(), image
+
+
 def placeholders(s):
     return sorted(re.findall(r"%(?:\d+\$)?(lld|@|d|f)", s))
 for lang, strings in resources.items():
