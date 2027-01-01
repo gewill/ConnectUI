@@ -67,6 +67,7 @@
 		BE8E6F0D2A7E3C39008860F6 /* StringExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F0C2A7E3C39008860F6 /* StringExtensions.swift */; };
 		BEB4CCE22A8359FF003D73A3 /* PathManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB4CCE12A8359FF003D73A3 /* PathManager.swift */; };
 		BEB56F272A8BE54D00CA5104 /* licenses.json in Resources */ = {isa = PBXBuildFile; fileRef = BEB56F262A8BE54D00CA5104 /* licenses.json */; };
+		ABC77E272A8BE54D00CA5104 /* ManualScreens in Resources */ = {isa = PBXBuildFile; fileRef = ABC77E262A8BE54D00CA5104 /* ManualScreens */; };
 		CCB56F272A8BE54D00CA5104 /* Manual.json in Resources */ = {isa = PBXBuildFile; fileRef = CCB56F262A8BE54D00CA5104 /* Manual.json */; };
 		AB990F272A8BE54D00CA5104 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AB990F262A8BE54D00CA5104 /* PrivacyInfo.xcprivacy */; };
 		BEB56F292A8BE55F00CA5104 /* OpenSourceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB56F282A8BE55F00CA5104 /* OpenSourceModel.swift */; };
@@ -181,6 +182,7 @@
 		BE8E6F0C2A7E3C39008860F6 /* StringExtensions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StringExtensions.swift; sourceTree = "<group>"; };
 		BEB4CCE12A8359FF003D73A3 /* PathManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathManager.swift; sourceTree = "<group>"; };
 		BEB56F262A8BE54D00CA5104 /* licenses.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = licenses.json; sourceTree = "<group>"; };
+		ABC77E262A8BE54D00CA5104 /* ManualScreens */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ManualScreens; sourceTree = "<group>"; };
 		CCB56F262A8BE54D00CA5104 /* Manual.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = Manual.json; sourceTree = "<group>"; };
 		AB990F262A8BE54D00CA5104 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		BEB56F282A8BE55F00CA5104 /* OpenSourceModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceModel.swift; sourceTree = "<group>"; };
@@ -263,6 +265,7 @@
 				CA7E10000000000000000003 /* MarbleGlacier.icon */,
 				BE6393E4299CCEBE009FCB70 /* Assets.xcassets */,
 				BEB56F262A8BE54D00CA5104 /* licenses.json */,
+				ABC77E262A8BE54D00CA5104 /* ManualScreens */,
 				CCB56F262A8BE54D00CA5104 /* Manual.json */,
 				AB990F262A8BE54D00CA5104 /* PrivacyInfo.xcprivacy */,
 				BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */,
@@ -473,6 +476,7 @@
 			files = (
 				BEB56F2B2A8BE56700CA5104 /* ManualEntryLicenses.json in Resources */,
 				BEB56F272A8BE54D00CA5104 /* licenses.json in Resources */,
+				ABC77E272A8BE54D00CA5104 /* ManualScreens in Resources */,
 				CCB56F272A8BE54D00CA5104 /* Manual.json in Resources */,
 				AB990F272A8BE54D00CA5104 /* PrivacyInfo.xcprivacy in Resources */,
 				BE880EC429A27C5C00B9B511 /* currency.json in Resources */,

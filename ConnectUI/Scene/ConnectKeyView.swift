@@ -97,7 +97,7 @@ struct AccountsView: View {
     .disabled(store.clearing)
     .navigationTitle("Accounts")
     .task { await store.refreshAccounts() }
-    .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .manual) } }
+    .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .accounts) } }
     .sheet(isPresented: $showPro) { ShopView(isTip: false) }
     .sheet(item: $editor) { item in
       NavigationStack { ConnectKeyView(original: item.original).workspaceScale() }

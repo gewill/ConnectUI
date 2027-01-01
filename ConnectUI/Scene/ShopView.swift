@@ -23,6 +23,7 @@ struct ShopView: View {
           .accessibilityHidden(true)
         Text(isTip ? LocalizedStringKey("Tips") : "ConnectUI Pro").font(.headline)
         Spacer()
+        if !isTip { ManualButton(chapter: .pro) }
         Button { dismiss() } label: {
           Image(systemName: "xmark").font(.body.bold())
             .frame(width: 32, height: 32).background(.primary.opacity(0.07), in: Circle())

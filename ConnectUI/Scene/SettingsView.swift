@@ -65,7 +65,11 @@ struct SettingsView: View {
 
   private var appearanceCard: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text("Appearance").font(.title2.bold())
+      HStack {
+        Text("Appearance").font(.title2.bold())
+        Spacer()
+        ManualButton(chapter: .appearance)
+      }
       #if os(macOS)
       ViewThatFits(in: .horizontal) {
         HStack {
@@ -149,7 +153,10 @@ struct SettingsView: View {
         SettingsRow("Tips", "heart", detail: shop.waitingForTips ? Text("Checking tip history…") : shop.tips.map { Text(verbatim: $0.formatted()) })
       }.sheet(isPresented: $showTips) { ShopView(isTip: true) }
       Divider()
-      Toggle("Hide widget data", isOn: $hideWidgets)
+      HStack {
+        Toggle("Hide widget data", isOn: $hideWidgets)
+        ManualButton(chapter: .widgets)
+      }
       Divider()
       ManualButton(chapter: .manual, expanded: true)
       Divider()

@@ -1,7 +1,8 @@
+import ImageIO
 import SwiftUI
 
 enum ManualChapter: String, Codable {
-  case manual, overview, apps, sales, reviews, cache
+  case manual, accounts, overview, apps, sales, charts, reviews, widgets, alerts, appearance, cache, pro
 }
 
 struct ManualButton: View {
@@ -24,17 +25,13 @@ struct ManualButton: View {
 
 private struct Guide: Decodable {
   struct Page: Decodable, Identifiable {
-    struct Row: Decodable {
-      let label, value: String
-      let highlight: Bool
-    }
     struct Step: Decodable { let title, body: String }
     let id: ManualChapter
-    let title, intro, note: String
+    let title, intro, note, caption: String
     let steps: [Step]
-    let rows: [Row]
+    let images: [String]
   }
-  let title, name, caption: String
+  let title, name, language: String
   let pages: [Page]
 
   static let books: [String: Guide] = {
@@ -44,11 +41,26 @@ private struct Guide: Decodable {
   }()
 }
 
-private struct ManualView: View {
+@MainActor private enum ManualDevice {
+  // A narrow iPad window still shows the iPad guide.
+  static let name: String = {
+    #if os(iOS)
+    if UIDevice.current.userInterfaceIdiom == .phone { return "iPhone" }
+    if UIDevice.current.userInterfaceIdiom == .pad { return "iPad" }
+    #endif
+    return "Mac"
+  }()
+
+  static func directory(_ language: String) -> String {
+    let base = "ManualScreens/" + language
+    return name == "Mac" ? base : base + "/" + name
+  }
+}
+
+struct ManualView: View {
   @Environment(\.dismiss) private var dismiss
   @ObservedObject private var appLanguage = AppLanguage.shared
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.workspaceTint) private var tint
   @AppStorage("manual.language") private var override = ""
   @State var chapter: ManualChapter
 
@@ -68,19 +80,17 @@ private struct ManualView: View {
               }.pickerStyle(.menu)
               Text(page.title).font(.title.bold())
               Text(page.intro).foregroundStyle(.secondary)
-              VStack(spacing: 4) {
-                ForEach(page.rows.indices, id: \.self) { index in
-                  let row = page.rows[index]
-                  HStack {
-                    Text(row.label)
-                    Spacer()
-                    Text(row.value).bold()
-                  }
-                  .padding(10)
-                  .background(tint.opacity(row.highlight ? 0.14 : 0), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
+              let minimum: CGFloat = page.id == .widgets ? 250 : 280
+              let columns = ManualDevice.name == "iPhone" && page.id == .charts
+                ? Array(repeating: GridItem(.flexible(), spacing: 12), count: 2)
+                : [GridItem(.adaptive(minimum: minimum), spacing: 12)]
+              LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(page.images, id: \.self) { name in
+                  ManualCapture(language: guide.language, name: name, label: page.title)
+                    .frame(maxWidth: ManualDevice.name == "iPhone" && ![.widgets, .accounts, .pro].contains(page.id) ? 260 : nil)
                 }
-                Text(guide.caption).font(.caption).foregroundStyle(.secondary)
-              }.proCard()
+              }
+              Text(page.caption.replacingOccurrences(of: "Mac", with: ManualDevice.name)).font(.caption).foregroundStyle(.secondary)
               ForEach(page.steps.indices, id: \.self) { index in
                 let step = page.steps[index]
                 VStack(alignment: .leading, spacing: 5) {
@@ -89,11 +99,19 @@ private struct ManualView: View {
                 }
               }
               Text(page.note).padding().noticeSurface()
-              ForEach(guide.pages) { item in
-                if item.id != chapter {
-                  Button { chapter = item.id } label: {
-                    HStack { Text(item.title); Spacer(); Image(systemName: "chevron.forward") }
-                      .frame(minHeight: 44).contentShape(Rectangle())
+              if let index = guide.pages.firstIndex(where: { $0.id == chapter }) {
+                Divider()
+                ForEach([index - 1, index + 1], id: \.self) { next in
+                  if guide.pages.indices.contains(next) {
+                    let item = guide.pages[next]
+                    Button { chapter = item.id } label: {
+                      HStack {
+                        if next < index { Image(systemName: "chevron.backward") }
+                        Text(item.title)
+                        Spacer()
+                        if next > index { Image(systemName: "chevron.forward") }
+                      }.frame(minHeight: 44).contentShape(Rectangle())
+                    }
                   }
                 }
               }
@@ -131,5 +149,55 @@ private struct ManualView: View {
     #if os(macOS)
     .frame(minWidth: 450, idealWidth: 640, minHeight: 420, idealHeight: 660)
     #endif
+  }
+}
+
+// Resolve the selected guide language independently of the app language.
+private struct ManualCapture: View {
+  let language: String
+  let name: String
+  let label: String
+  @State private var picture: CGImage?
+  @State private var expanded = false
+
+  var body: some View {
+    VStack {
+      if let picture {
+        let image = Image(decorative: picture, scale: 2).resizable().scaledToFit()
+        Button { expanded = true } label: {
+          image.clipShape(RoundedRectangle(cornerRadius: WorkspaceRadius.control))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+        .sheet(isPresented: $expanded) {
+          NavigationStack {
+            GeometryReader { proxy in
+              ScrollView([.horizontal, .vertical]) {
+                image.frame(width: max(proxy.size.width, CGFloat(picture.width) / 1.5))
+              }
+            }
+            .navigationTitle(label)
+            .toolbar {
+              ToolbarItem(placement: .cancellationAction) {
+                Button("Close") { expanded = false }
+              }
+            }
+          }
+          #if os(macOS)
+          .frame(minWidth: 440, idealWidth: 900, minHeight: 400, idealHeight: 680)
+          #endif
+        }
+      } else {
+        Color.clear.frame(height: 1).accessibilityHidden(true)
+      }
+    }
+    .task(id: language + "/" + name) {
+      guard let resources = Bundle.main.resourceURL else { return }
+      let file = resources
+        .appendingPathComponent(ManualDevice.directory(language))
+        .appendingPathComponent(name + ".webp")
+      guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return }
+      picture = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
   }
 }

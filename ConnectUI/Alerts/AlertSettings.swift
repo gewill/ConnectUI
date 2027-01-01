@@ -35,7 +35,11 @@ struct AlertSettings: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        Text("Notifications").font(.largeTitle.bold())
+        HStack {
+          Text("Notifications").font(.largeTitle.bold())
+          Spacer()
+          ManualButton(chapter: .alerts)
+        }
         VStack(alignment: .leading, spacing: 12) {
           Text(verbatim: store.connectKeyModel.displayName).font(.headline)
           Text("Only the active account is checked. Background checks depend on the system.")

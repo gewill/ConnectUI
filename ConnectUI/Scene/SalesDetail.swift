@@ -52,6 +52,7 @@ struct SalesDetail: View {
         }
       }
       Spacer(minLength: 8)
+      ManualButton(chapter: .charts)
       if model.isLoadingPage { ProgressView().controlSize(.small).frame(width: 44, height: 44) }
       Button { dismiss() } label: {
         Image(systemName: "xmark").font(.body.weight(.semibold))
