@@ -135,7 +135,9 @@ struct ManualView: View {
           .id(page.id.rawValue + guide.name)
           .transition(.opacity)
         } else {
-          Link("User manual", destination: URL(string: "https://connectui.gewill.org/en/manual")!)
+          let language = LocaleConstants.match(override)?.identifier ?? appLanguage.selection.identifier
+          Link("User manual", destination: URL(string: "https://connectui.gewill.org")!
+            .appendingPathComponent(language).appendingPathComponent(chapter.rawValue))
         }
       }
       .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: chapter)
