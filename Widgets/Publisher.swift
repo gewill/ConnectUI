@@ -48,6 +48,10 @@ import WidgetKit
   }
 
   private nonisolated static func commit(_ value: DashboardSnapshot?) {
+    #if DEBUG
+    // The isolated screenshot host must never replace desktop widget data.
+    if Bundle.main.bundleIdentifier == "org.gewill.ConnectUI.GuidePreview" { return }
+    #endif
     guard let file = DashboardFile.shared else { return }
     if let value, value == file.read() { return }
     do { try file.write(value) }

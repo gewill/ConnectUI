@@ -158,7 +158,7 @@ struct SettingsView: View {
         ManualButton(chapter: .widgets)
       }
       Divider()
-      ManualButton(chapter: .manual, expanded: true)
+      ManualButton(chapter: .demo, expanded: true)
       Divider()
       NavigationLink(value: PathManager.Target.connectKeyView) {
         SettingsRow("Accounts", "person.2.fill", detail: Text(verbatim: store.connectKeyModel.displayName))

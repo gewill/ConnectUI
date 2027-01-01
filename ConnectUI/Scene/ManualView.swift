@@ -2,7 +2,7 @@ import ImageIO
 import SwiftUI
 
 enum ManualChapter: String, Codable {
-  case manual, accounts, overview, apps, sales, charts, reviews, widgets, alerts, appearance, cache, pro
+  case demo, manual, accounts, overview, apps, sales, charts, reviews, widgets, alerts, appearance, cache, pro
 }
 
 struct ManualButton: View {
@@ -63,6 +63,7 @@ struct ManualView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage("manual.language") private var override = ""
   @State var chapter: ManualChapter
+  @State private var demoPhoto = 0
 
   private var guide: Guide? {
     let match = appLanguage.selection.identifier
@@ -80,14 +81,27 @@ struct ManualView: View {
               }.pickerStyle(.menu)
               Text(page.title).font(.title.bold())
               Text(page.intro).foregroundStyle(.secondary)
-              let minimum: CGFloat = page.id == .widgets ? 250 : 280
-              let columns = ManualDevice.name == "iPhone" && page.id == .charts
-                ? Array(repeating: GridItem(.flexible(), spacing: 12), count: 2)
-                : [GridItem(.adaptive(minimum: minimum), spacing: 12)]
-              LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(page.images, id: \.self) { name in
-                  ManualCapture(language: guide.language, name: name, label: page.title)
-                    .frame(maxWidth: ManualDevice.name == "iPhone" && ![.widgets, .accounts, .pro].contains(page.id) ? 260 : nil)
+              if page.id == .demo, page.images.count == DemoWorkspace.teams.count {
+                Picker(page.title, selection: $demoPhoto) {
+                  ForEach(DemoWorkspace.teams.indices, id: \.self) { index in
+                    Text(verbatim: DemoWorkspace.teams[index]).tag(index)
+                  }
+                }.pickerStyle(.segmented)
+                ManualCapture(language: guide.language, name: page.images[demoPhoto],
+                              label: page.title + " · " + DemoWorkspace.teams[demoPhoto])
+                  .id(demoPhoto)
+                  .frame(maxWidth: ManualDevice.name == "iPhone" ? 245 : 560)
+                  .frame(maxWidth: .infinity)
+              } else {
+                let minimum: CGFloat = page.id == .widgets ? 250 : 280
+                let columns = ManualDevice.name == "iPhone" && page.id == .charts
+                  ? Array(repeating: GridItem(.flexible(), spacing: 12), count: 2)
+                  : [GridItem(.adaptive(minimum: minimum), spacing: 12)]
+                LazyVGrid(columns: columns, spacing: 12) {
+                  ForEach(page.images, id: \.self) { name in
+                    ManualCapture(language: guide.language, name: name, label: page.title)
+                      .frame(maxWidth: ManualDevice.name == "iPhone" && ![.widgets, .accounts, .pro].contains(page.id) ? 260 : nil)
+                  }
                 }
               }
               Text(page.caption.replacingOccurrences(of: "Mac", with: ManualDevice.name)).font(.caption).foregroundStyle(.secondary)
