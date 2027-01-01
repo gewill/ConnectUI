@@ -31,7 +31,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Mac 原生界面 · 虚构数据"
+        "caption": "Mac 原生界面 · 虚构数据",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
@@ -152,7 +156,7 @@
           },
           {
             "title": "国家或地区 · 设备",
-            "body": "旧版本缓存的报表不含这些明细。 重新下载这些报表"
+            "body": "旧版本缓存的报表不含这些明细。重新下载这些报表"
           }
         ],
         "note": "缺失日期不会按零计入。对比两个时间段前，先核对各自的覆盖天数。",
@@ -375,7 +379,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Native Mac views · Sample data"
+        "caption": "Native Mac views · Sample data",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
@@ -719,7 +727,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Mac 原生介面 · 虛構資料"
+        "caption": "Mac 原生介面 · 虛構資料",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
@@ -740,7 +752,7 @@
           },
           {
             "title": "介面測試",
-            "body": "執行 API 測試，逐項檢查存取權限，點「儲存並啟用」。 版本和評論各抽查一個 App，銷售權限以單日報表驗證。"
+            "body": "執行 API 測試，逐項檢查存取權限，點「儲存並啟用」。版本和評論各抽查一個 App，銷售權限以單日報表驗證。"
           }
         ],
         "note": "只在 App 內填寫私鑰。請勿在網站、郵件或截圖中提供私鑰。Apple 金鑰說明 ↗",
@@ -840,7 +852,7 @@
           },
           {
             "title": "國家或地區 · 裝置",
-            "body": "舊版本快取的報表不含這些明細。 重新下載這些報表"
+            "body": "舊版本快取的報表不含這些明細。重新下載這些報表"
           }
         ],
         "note": "缺失日期不會按零計入。對比兩個時間段前，先核對各自的覆蓋天數。",
@@ -1063,7 +1075,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Mac 版の実際の画面 · サンプルデータ"
+        "caption": "Mac 版の実際の画面 · サンプルデータ",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
@@ -1084,7 +1100,7 @@
           },
           {
             "title": "API テスト",
-            "body": "API テストで各結果を確認し「保存して使用」を選びます。 バージョンとレビューは1件のアプリ、売上は1日分で確認します。"
+            "body": "API テストで各結果を確認し「保存して使用」を選びます。バージョンとレビューは1件のアプリ、売上は1日分で確認します。"
           }
         ],
         "note": "秘密鍵はアプリ内でのみ入力してください。",
@@ -1184,7 +1200,7 @@
           },
           {
             "title": "国または地域 · デバイス",
-            "body": "以前のバージョンでキャッシュしたレポートには含まれていません。 これらのレポートを再ダウンロード"
+            "body": "以前のバージョンでキャッシュしたレポートには含まれていません。これらのレポートを再ダウンロード"
           }
         ],
         "note": "未取得の日は合計に含まれません。",
@@ -1407,7 +1423,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Mac 실제 화면 · 예시 데이터"
+        "caption": "Mac 실제 화면 · 예시 데이터",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
@@ -1751,7 +1771,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Interfaz nativa de Mac · Datos ficticios"
+        "caption": "Interfaz nativa de Mac · Datos ficticios",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
@@ -2095,7 +2119,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Interface Mac native · Données fictives"
+        "caption": "Interface Mac native · Données fictives",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
@@ -2439,7 +2467,11 @@
           "demo",
           "coral"
         ],
-        "caption": "Native Mac-Ansichten · Beispieldaten"
+        "caption": "Native Mac-Ansichten · Beispieldaten",
+        "teams": [
+          "North Studio",
+          "Coral Labs"
+        ]
       },
       {
         "id": "manual",
