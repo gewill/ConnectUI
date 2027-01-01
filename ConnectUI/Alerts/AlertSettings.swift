@@ -32,6 +32,24 @@ struct AlertSettings: View {
     }.padding(14).noticeSurface()
   }
 
+  private func preview(_ kind: AlertKind) {
+    let app = apps.first { alerts.options.includes($0.appId) }
+    let review = store.reviewInbox().items.first {
+      alerts.options.includes($0.appID) && $0.review.rating <= alerts.options.maximumStars
+    }
+    let dates = AlertHistory.dates(Date())
+    let event = AlertEvent(kind: kind, app: kind == .review ? review?.appID ?? "" : kind == .status ? app?.appId ?? "" : "",
+                           item: kind == .review ? review?.review.id ?? "" : "sample",
+                           date: kind == .weekly ? dates.week : dates.daily[0])
+    let owner = store.sessionID
+    Task {
+      guard owner == store.sessionID, store.demoTeam != nil else { return }
+      guard kind != .review && kind != .status || !event.app.isEmpty else { alerts.failed = true; return }
+      alerts.failed = false
+      _ = await alerts.send(event, detail: kind == .review ? review?.review.title ?? "" : kind == .status ? app?.name ?? "" : "")
+    }
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
@@ -42,7 +60,7 @@ struct AlertSettings: View {
         }
         VStack(alignment: .leading, spacing: 12) {
           Text(verbatim: store.connectKeyModel.displayName).font(.headline)
-          Text("Only the active account is checked. Background checks depend on the system.")
+          Text(store.demoTeam == nil ? LocalizedStringKey("Only the active account is checked. Background checks depend on the system.") : LocalizedStringKey("Demo notifications"))
             .font(.callout).foregroundStyle(.secondary)
           ForEach(AlertKind.allCases, id: \.self) { kind in
             Divider()
@@ -62,17 +80,17 @@ struct AlertSettings: View {
           notice("Allow notifications in System Settings.")
         }
         #if os(iOS)
-        if alerts.options.enabled && alerts.backgroundUnavailable {
+        if store.demoTeam == nil && alerts.options.enabled && alerts.backgroundUnavailable {
           notice("Background App Refresh is off. Checks resume when you open ConnectUI.")
         }
-        if alerts.denied || (alerts.options.enabled && alerts.backgroundUnavailable) {
+        if alerts.denied || (store.demoTeam == nil && alerts.options.enabled && alerts.backgroundUnavailable) {
           Button("Open Settings") {
             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
           }
         }
         #endif
         if alerts.failed {
-          if alerts.options.enabled {
+          if alerts.options.enabled && store.demoTeam == nil {
             RetryNotice(message: "Could not complete the check. Try again.") {
               Task { await alerts.check(manual: true) }
             }.disabled(alerts.running)
@@ -81,25 +99,26 @@ struct AlertSettings: View {
           }
         }
         if alerts.options.enabled {
-          #if os(macOS)
-          Toggle("Check when ConnectUI is closed", isOn: Binding(
-            get: { alerts.registered }, set: { alerts.setAgent($0) }))
-          #endif
-          if let date = alerts.lastCheck { Text("Updated \(date.formatted())").font(.caption) }
-          Button("Check now") { Task { await alerts.check(manual: true) } }
-            .buttonStyle(.borderedProminent).disabled(alerts.running)
-          #if DEBUG
-          Button("Test notification") {
-            guard let kind = AlertKind.allCases.first(where: { alerts.options.kinds.contains($0) }) else { return }
-            let app = apps.first { alerts.options.includes($0.appId) }?.appId ?? ""
-            let dates = AlertHistory.dates(Date())
-            let review = store.reviewInbox().items.first { alerts.options.includes($0.appID) }
-            let event = AlertEvent(kind: kind, app: kind == .review ? review?.appID ?? app : kind == .status ? app : "",
-                                   item: kind == .review ? review?.review.id ?? "test" : "test",
-                                   date: kind == .weekly ? dates.week : dates.daily[0])
-            Task { await alerts.send(event, detail: "") }
+          if store.demoTeam == nil {
+            #if os(macOS)
+            Toggle("Check when ConnectUI is closed", isOn: Binding(
+              get: { alerts.registered }, set: { alerts.setAgent($0) }))
+            #endif
+            if let date = alerts.lastCheck { Text("Updated \(date.formatted())").font(.caption) }
+            Button("Check now") { Task { await alerts.check(manual: true) } }
+              .buttonStyle(.borderedProminent).disabled(alerts.running)
+          } else {
+            let enabled = AlertKind.allCases.filter { alerts.options.kinds.contains($0) }
+            if enabled.count == 1, let kind = enabled.first {
+              Button("Demo notification") { preview(kind) }.buttonStyle(.borderedProminent)
+            } else {
+              Menu("Demo notification") {
+                ForEach(enabled, id: \.self) { kind in
+                  Button(LocalizedStringKey(kind.rawValue)) { preview(kind) }
+                }
+              }
+            }
           }
-          #endif
           Button("Turn off notifications", role: .destructive) {
             var next = alerts.options
             next.kinds.removeAll()

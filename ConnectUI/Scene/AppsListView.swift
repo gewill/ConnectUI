@@ -342,6 +342,7 @@ struct AccountPrompt: View {
         Label("Accounts", systemImage: "person.crop.circle.badge.plus")
           .frame(minHeight: 32)
       }.buttonStyle(.borderedProminent)
+      DemoButton().buttonStyle(.bordered)
     }
     .padding(12)
     .frame(maxWidth: 720, alignment: .leading)

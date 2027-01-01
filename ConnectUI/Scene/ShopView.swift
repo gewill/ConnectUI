@@ -34,6 +34,9 @@ struct ShopView: View {
       GeometryReader { proxy in
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
+            if Store.shared.demoTeam != nil {
+              Label("Demo purchase", systemImage: "info.circle").font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
             if isTip { tipSummary } else { proSummary }
             Spacer(minLength: 0)
             checkout

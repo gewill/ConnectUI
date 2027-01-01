@@ -427,9 +427,13 @@ extension Array where Element == SalesEntry {
 
   init(realm: Realm, source: @escaping () -> SalesSource? = SalesSource.current, refreshRates: Bool = true) {
     self.realm = realm
-    self.source = source
+    if let scope = realm.demoScope {
+      _selectedDate = AppStorage(wrappedValue: Date.now.addingTimeInterval(-172800), scope + ".date")
+      _reportRange = AppStorage(wrappedValue: .day7, scope + ".range")
+      self.source = { nil }
+    } else { self.source = source }
     currencyModels = realm.objects(CurrencyModel.self)
-    self.refreshRates = refreshRates
+    self.refreshRates = refreshRates && realm.demoScope == nil
     databaseToken = realm.observe { [weak self] _, _ in self?.cacheValid = false }
     token = currencyModels.observe { [weak self] change in
       guard let self, case .update = change, let accountID else { return }
@@ -447,6 +451,10 @@ extension Array where Element == SalesEntry {
 
   // `refreshing` downloads the given cached periods again.
   func loadApps(retryAffected: Bool = false, refreshing: Set<String> = []) {
+    if realm.demoScope != nil {
+      restoreSelectedPeriod(account: store.connectKeyModel.id)
+      return
+    }
     let window = selectedDays
     guard let source = source() else {
       stopPrefetch()

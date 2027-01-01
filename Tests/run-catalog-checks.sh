@@ -4,10 +4,11 @@ set -euo pipefail
 derived=${1:?Pass the DerivedData directory for the macOS Debug build}
 case ${2:-catalog} in
   catalog) suite=CatalogChecks ;;
+  demo) suite=DemoChecks ;;
   cache) suite=CacheChecks ;;
   reports) suite=ReportChecks ;;
   reviews) suite=ReviewChecks ;;
-  *) echo "Expected catalog, cache, reports or reviews" >&2; exit 2 ;;
+  *) echo "Expected catalog, demo, cache, reports or reviews" >&2; exit 2 ;;
 esac
 products="$derived/Build/Products/Debug"
 packages="$derived/SourcePackages/checkouts"

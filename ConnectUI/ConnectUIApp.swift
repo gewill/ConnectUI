@@ -16,8 +16,7 @@ import AppKit
 @main
 struct ConnectUIApp: App {
   @ObservedObject private var language = AppLanguage.shared
-  @State private var database = Result { try RealmProvider.open() }
-  let store = Store.shared
+  @ObservedObject private var store = Store.shared
 #if os(macOS)
   @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 #endif
@@ -46,20 +45,13 @@ struct ConnectUIApp: App {
 
   var body: some Scene {
     WindowGroup(id: "workspace") {
-      Group {
-        switch database {
-        case .success(let realm):
-          MainView(realm: realm)
-            #if os(macOS)
-            .frame(minWidth: 650, minHeight: 460)
-            #endif
-            .environmentObject(store)
-            .environment(\.realmConfiguration, realm.configuration)
-        case .failure:
-          DatabaseFailureView { database = Result { try RealmProvider.open() } }
+      AccountRoot(team: store.demoTeam)
+        .id(store.demoTeam)
+        .environmentObject(store)
+        .environment(\.locale, Locale(identifier: language.selection.identifier))
+        .onChange(of: language.selection) { _ in
+          if store.demoTeam != nil { store.reviewInbox().relocalizeSamples() }
         }
-      }
-      .environment(\.locale, Locale(identifier: language.selection.identifier))
     }
     .commands {
       CommandGroup(replacing: .newItem) {}
@@ -152,5 +144,44 @@ struct DatabaseFailureView: View {
     }
     .multilineTextAlignment(.center)
     .padding()
+  }
+}
+
+private struct AccountRoot: View {
+  let team: Int?
+  @State private var database: Result<Realm, Error>
+
+  // Install the URL handler on the first render, including widget cold launches.
+  @MainActor init(team: Int?) {
+    self.team = team
+    _database = State(initialValue: Result {
+      if let team { return try DemoWorkspace.open(team) }
+      return try RealmProvider.open()
+    })
+  }
+
+  private func open() {
+    database = Result {
+      if let team { return try DemoWorkspace.open(team) }
+      return try RealmProvider.open()
+    }
+  }
+
+  var body: some View {
+    Group {
+      switch database {
+      case .success(let realm):
+        MainView(realm: realm)
+          .environment(\.realmConfiguration, realm.configuration)
+      case .failure:
+        VStack {
+          DatabaseFailureView { open() }
+          if team != nil { DemoButton() }
+        }
+      }
+    }
+    #if os(macOS)
+    .frame(minWidth: 650, minHeight: 460)
+    #endif
   }
 }

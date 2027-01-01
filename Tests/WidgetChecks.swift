@@ -40,11 +40,12 @@ import Foundation
     precondition(a.versions[0].priority < DashboardSnapshot.Version(
       app: "1", name: "A", platform: "iOS", number: "1", state: "live").priority)
     a.hidden = true
+    a.sample = true
     try file.write(a)
     let payload = try String(contentsOf: url, encoding: .utf8)
     precondition(!payload.contains("Private") && !payload.contains("yesterday"))
     let masked = file.read()!
-    precondition(masked.hidden && masked.appCount == nil && masked.sales == nil && masked.versions.isEmpty
+    precondition(masked.hidden && masked.sample == true && masked.appCount == nil && masked.sales == nil && masked.versions.isEmpty
                  && masked.reviews.isEmpty && masked.route(route) == .overview && masked.language == "zh-Hans")
     let b = DashboardSnapshot(scope: UUID())
     try file.write(b)

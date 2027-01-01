@@ -59,6 +59,7 @@
 		BE8E6EFD2A7DEB43008860F6 /* ConnectKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */; };
 		CF9F7AFD2A7DEB43008860F6 /* ShopView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF9F7AFC2A7DEB43008860F6 /* ShopView.swift */; };
 		BE8E6F012A7E098B008860F6 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F002A7E098B008860F6 /* Store.swift */; };
+		DCED10012A7E098B008860F6 /* DemoWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCED10002A7E098B008860F6 /* DemoWorkspace.swift */; };
 		F31CCB012A7E098B008860F6 /* OverviewCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31CCB002A7E098B008860F6 /* OverviewCache.swift */; };
 		BE8E6F042A7E0CFC008860F6 /* ConnectAPIProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F032A7E0CFC008860F6 /* ConnectAPIProvider.swift */; };
 		BE8E6F072A7E33FF008860F6 /* ReportRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE8E6F062A7E33FF008860F6 /* ReportRange.swift */; };
@@ -173,6 +174,7 @@
 		BE8E6EFC2A7DEB43008860F6 /* ConnectKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectKeyView.swift; sourceTree = "<group>"; };
 		CF9F7AFC2A7DEB43008860F6 /* ShopView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShopView.swift; sourceTree = "<group>"; };
 		BE8E6F002A7E098B008860F6 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		DCED10002A7E098B008860F6 /* DemoWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoWorkspace.swift; sourceTree = "<group>"; };
 		F31CCB002A7E098B008860F6 /* OverviewCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewCache.swift; sourceTree = "<group>"; };
 		BE8E6F032A7E0CFC008860F6 /* ConnectAPIProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectAPIProvider.swift; sourceTree = "<group>"; };
 		BE8E6F052A7E2DA6008860F6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -332,6 +334,7 @@
 			isa = PBXGroup;
 			children = (
 				BE8E6F002A7E098B008860F6 /* Store.swift */,
+				DCED10002A7E098B008860F6 /* DemoWorkspace.swift */,
 				F31CCB002A7E098B008860F6 /* OverviewCache.swift */,
 				098136622F782330001CD60F /* AppModel.swift */,
 				BE8E6EF82A7DE947008860F6 /* SwiftyUserDefaults.swift */,
@@ -525,6 +528,7 @@
 				CF9F7AFD2A7DEB43008860F6 /* ShopView.swift in Sources */,
 				BE8E6EF92A7DE947008860F6 /* SwiftyUserDefaults.swift in Sources */,
 				BE8E6F012A7E098B008860F6 /* Store.swift in Sources */,
+				DCED10012A7E098B008860F6 /* DemoWorkspace.swift in Sources */,
 				F31CCB012A7E098B008860F6 /* OverviewCache.swift in Sources */,
 				BE8E6F072A7E33FF008860F6 /* ReportRange.swift in Sources */,
 				BE6393F7299CD656009FCB70 /* AppView.swift in Sources */,

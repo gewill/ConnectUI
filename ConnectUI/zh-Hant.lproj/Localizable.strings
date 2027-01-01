@@ -357,3 +357,24 @@
 "Turn off notifications" = "關閉此帳號通知";
 "Check when ConnectUI is closed" = "結束 ConnectUI 後繼續檢查";
 "Background App Refresh is off. Checks resume when you open ConnectUI." = "背景 App 重新整理已關閉。開啟 ConnectUI 時會補查。";
+
+/* Demo workspace */
+"Try demo" = "體驗示範";
+"Exit demo" = "結束示範";
+"Demo mode" = "示範模式";
+"Demo explanation" = "可切換兩個虛構團隊。示範資料與真實帳號分開，結束前小工具會顯示範例資料。";
+"Demo notifications" = "選擇想體驗的通知。示範期間僅傳送本機範例，不執行背景檢查。";
+"Demo notification" = "傳送範例通知";
+"DemoReply" = "感謝回饋！";
+"DemoTitle1" = "容易上手";
+"DemoBody1" = "希望再多幾種顏色。";
+"DemoTitle2" = "還不錯";
+"DemoBody2" = "可以多加些快速鍵嗎？";
+"DemoTitle3" = "啟動有點慢";
+"DemoBody3" = "在我的手機上要等一下才能開啟。";
+"DemoTitle4" = "無法開啟";
+"DemoBody4" = "剛打開就閃退。";
+"Demo purchase" = "示範模式下的購買仍透過 App Store 結帳。";
+"Sample" = "示範";
+"Demo unavailable" = "無法還原帳號，請解鎖裝置後再試。";
+"DemoReviews" = "隨手記很方便|有靈感時打開就能寫，不怕忘記。|每天睡前都在用|用日曆查找以前的日記很方便。|配色真好看|新色票在深色模式下也很清楚。|簡潔安靜|每次讀書我都會打開計時器。";

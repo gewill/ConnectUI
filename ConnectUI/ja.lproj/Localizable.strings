@@ -357,3 +357,24 @@
 "Turn off notifications" = "通知をオフにする";
 "Check when ConnectUI is closed" = "ConnectUI 終了後も確認";
 "Background App Refresh is off. Checks resume when you open ConnectUI." = "App のバックグラウンド更新はオフです。ConnectUI を開くと確認を再開します。";
+
+/* Demo workspace */
+"Try demo" = "デモを試す";
+"Exit demo" = "デモを終了";
+"Demo mode" = "デモモード";
+"Demo explanation" = "架空の2チームを切り替えられます。実際のアカウントとは別に管理され、終了までウィジェットにもサンプルが表示されます。";
+"Demo notifications" = "試す通知を選択してください。デモではローカル通知のみで、バックグラウンド確認は行いません。";
+"Demo notification" = "サンプル通知を送信";
+"DemoReply" = "ありがとうございます！";
+"DemoTitle1" = "使いやすい";
+"DemoBody1" = "色を増やしてほしいです。";
+"DemoTitle2" = "あと少し";
+"DemoBody2" = "ショートカットを増やせますか？";
+"DemoTitle3" = "起動が遅い";
+"DemoBody3" = "スマホで開くまでに時間がかかります。";
+"DemoTitle4" = "開けない";
+"DemoBody4" = "起動するとすぐに終了します。";
+"Demo purchase" = "デモ中も購入は App Store で決済されます。";
+"Sample" = "デモ";
+"Demo unavailable" = "アカウントを復元できません。ロックを解除して再試行してください。";
+"DemoReviews" = "すぐに書ける|思いついたことを忘れずに記録できます。|夜の習慣|カレンダーから過去の日記を探せて便利です。|きれいな色|新しい配色はダークモードでも見やすいです。|シンプルで静か|勉強するたびにタイマーを使っています。";

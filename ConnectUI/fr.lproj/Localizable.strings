@@ -357,3 +357,24 @@
 "Turn off notifications" = "Désactiver les notifications";
 "Check when ConnectUI is closed" = "Vérifier quand ConnectUI est fermé";
 "Background App Refresh is off. Checks resume when you open ConnectUI." = "L’actualisation en arrière-plan est désactivée. La vérification reprendra à l’ouverture de ConnectUI.";
+
+/* Demo workspace */
+"Try demo" = "Essayer la démo";
+"Exit demo" = "Quitter la démo";
+"Demo mode" = "Mode démo";
+"Demo explanation" = "Explorez deux équipes fictives séparées de vos comptes. Les widgets affichent des exemples jusqu’à la sortie.";
+"Demo notifications" = "Choisissez des alertes locales à tester. La démo ne vérifie rien en arrière-plan.";
+"Demo notification" = "Envoyer une alerte test";
+"DemoReply" = "Merci pour votre avis !";
+"DemoTitle1" = "Simple à utiliser";
+"DemoBody1" = "J’aimerais plus de couleurs.";
+"DemoTitle2" = "Presque parfait";
+"DemoBody2" = "Pourriez-vous ajouter des raccourcis ?";
+"DemoTitle3" = "Démarrage lent";
+"DemoBody3" = "L’ouverture prend du temps sur mon téléphone.";
+"DemoTitle4" = "Ouverture impossible";
+"DemoBody4" = "L’app se ferme au démarrage.";
+"Demo purchase" = "Même en démo, les achats sont facturés via l’App Store.";
+"Sample" = "Démo";
+"Demo unavailable" = "Impossible de restaurer les comptes. Déverrouillez votre appareil et réessayez.";
+"DemoReviews" = "Prise de notes rapide|Je note mes idées avant de les oublier.|Mon rituel du soir|Le calendrier facilite la recherche des anciennes entrées.|Belles couleurs|Les palettes rendent bien en mode sombre.|Simple et discret|Je lance le minuteur à chaque séance de travail.";

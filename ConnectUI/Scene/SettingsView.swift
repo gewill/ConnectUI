@@ -164,6 +164,8 @@ struct SettingsView: View {
         SettingsRow("Accounts", "person.2.fill", detail: Text(verbatim: store.connectKeyModel.displayName))
       }
       Divider()
+      DemoButton()
+      Divider()
       NavigationLink(value: PathManager.Target.languageView) {
         SettingsRow("Language", "globe", detail: Text(language.selection.title))
       }
@@ -173,9 +175,11 @@ struct SettingsView: View {
       }
       .disabled(!store.connectKeyModel.hasAccount)
       Divider()
-      NavigationLink(value: PathManager.Target.cacheView) {
-        SettingsRow("Caches", "internaldrive.fill")
-      }
+      if store.demoTeam == nil {
+        NavigationLink(value: PathManager.Target.cacheView) {
+          SettingsRow("Caches", "internaldrive.fill")
+        }
+      } else { Text("Demo explanation").font(.footnote).foregroundStyle(.secondary) }
     }.buttonStyle(WorkspacePress()).proCard()
   }
 

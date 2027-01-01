@@ -272,6 +272,23 @@ struct NativeWorkspace: View {
               tools
             }.padding(.horizontal, 16)
           }
+          if let team = Store.shared.demoTeam, !editing {
+            HStack {
+              Menu {
+                ForEach(DemoWorkspace.teams.indices, id: \.self) { index in
+                  Button(DemoWorkspace.teams[index]) { Store.shared.switchDemo(to: index) }
+                }
+              } label: {
+                Label { Text("Demo mode") + Text(verbatim: " · " + DemoWorkspace.teams[team]) }
+                  icon: { Image(systemName: "person.2") }
+              }.workspaceMenu()
+              Spacer()
+              DemoButton().buttonStyle(.borderless)
+            }.font(.subheadline).padding(.horizontal, 16).background(workspaceTint.opacity(0.09))
+          }
+          if Store.shared.demoTeam != nil && Store.shared.vaultUnavailable {
+            Text("Demo unavailable").font(.callout).foregroundStyle(.secondary)
+          }
           content
             // Independent of the current page. A retained page would otherwise
             // drop its own title while it fades in. Apps never reads this.

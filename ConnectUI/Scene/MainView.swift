@@ -58,7 +58,7 @@ struct MainView: View {
       if phase == .active { await Purchases.shared.start() }
     }
     .task(id: phase) {
-      guard phase == .active else { return }
+      guard store.demoTeam == nil, phase == .active else { return }
       // Keychain changes may arrive well after the foreground notification.
       while !Task.isCancelled {
         await store.refreshAccounts(silently: true)
@@ -82,7 +82,7 @@ struct MainView: View {
     case .settingsView:
       SettingsView()
     case .connectKeyView:
-      AccountsView()
+      if store.demoTeam != nil { DemoAccounts() } else { AccountsView() }
     case .languageView:
       ChangeLanguageScene()
     case .cacheView:

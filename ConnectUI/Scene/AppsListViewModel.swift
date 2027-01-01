@@ -269,6 +269,7 @@ final class CatalogFreshness {
   func loadApps(using catalog: AppCatalog?, force: Bool = false, recovering: Bool = false,
                 prioritizeSummary: (@MainActor () async -> Void)? = nil) async {
     guard sessionID == store.sessionID, !isLoading, !Task.isCancelled else { return }
+    if realm.demoScope != nil { lastUpdated = now(); return }
     if !recovering {
       reconnect.cancel(accountID)
       recoveryID = nil
@@ -496,6 +497,7 @@ final class CatalogFreshness {
   }
 
   private func loadIcons(force: Bool = false) {
+    guard store.demoTeam == nil else { return }
     guard sessionID == store.sessionID, accountID == store.connectKeyModel.id else { return }
     iconTask?.cancel()
     let requests = Array(appModels).map { IconRequest(id: $0.appId, bundle: $0.bundleID) }

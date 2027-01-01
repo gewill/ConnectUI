@@ -357,3 +357,24 @@
 "Turn off notifications" = "Turn off notifications";
 "Check when ConnectUI is closed" = "Check when ConnectUI is closed";
 "Background App Refresh is off. Checks resume when you open ConnectUI." = "Background App Refresh is off. Checks resume when you open ConnectUI.";
+
+/* Demo workspace */
+"Try demo" = "Try demo";
+"Exit demo" = "Exit demo";
+"Demo mode" = "Demo mode";
+"Demo explanation" = "Explore two sample teams. Data stays separate from your accounts. Widgets show sample data until you exit.";
+"Demo notifications" = "Choose alerts to try locally. No background checks run in demo mode.";
+"Demo notification" = "Send sample notification";
+"DemoReply" = "Thanks for the feedback!";
+"DemoTitle1" = "Easy to use";
+"DemoBody1" = "I’d love more colors.";
+"DemoTitle2" = "Almost there";
+"DemoBody2" = "Could you add more shortcuts?";
+"DemoTitle3" = "Slow startup";
+"DemoBody3" = "It takes a while to open on my phone.";
+"DemoTitle4" = "Unable to open";
+"DemoBody4" = "It closes when I open it.";
+"Demo purchase" = "Purchases use the App Store, even in demo mode.";
+"Sample" = "Demo";
+"Demo unavailable" = "Could not restore your accounts. Unlock your device and try again.";
+"DemoReviews" = "Fast capture|I can save an idea before I forget it.|My evening ritual|The calendar makes it easy to find old entries.|Beautiful colours|The new palettes look great in dark mode.|Simple and quiet|I use the timer for every study session.";

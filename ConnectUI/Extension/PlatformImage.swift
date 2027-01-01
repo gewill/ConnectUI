@@ -35,6 +35,8 @@ actor AppIconCache {
   static let cleared = Notification.Name("ConnectUI.iconsCleared")
   private let directory: URL
   private let fetch: @Sendable (URL) async throws -> Data
+  private let workspace = WorkspaceSession()
+  private var lookups: [UUID: Task<[Lookup.Item], Error>] = [:]
   private var pending: [IconRequest: Task<Data?, Never>] = [:]
   private var generation = UUID()
 
@@ -75,6 +77,7 @@ actor AppIconCache {
 
   func load(_ apps: [IconRequest], builds: BuildIconSource? = nil, force: Bool = false,
             receive: @escaping @MainActor ([IconRequest: Data]) -> Void) async {
+    guard workspace.allowsNetwork, !Task.isCancelled else { return }
     let epoch = generation
     var missing: [IconRequest] = []
     var fallback: [IconRequest] = []
@@ -96,19 +99,23 @@ actor AppIconCache {
     }
     for offset in stride(from: 0, to: missing.count, by: 40) {
       let batch = Array(missing[offset..<min(offset + 40, missing.count)])
+      let lookupID = UUID()
       let lookup = Task { [fetch] in
+        defer { lookups[lookupID] = nil }
+        guard workspace.allowsNetwork, !Task.isCancelled else { throw CancellationError() }
         let ids = batch.map(\.id).joined(separator: ",")
         guard let url = URL(string: "https://itunes.apple.com/lookup?id=\(ids)") else { throw URLError(.badURL) }
         let result = try JSONDecoder().decode(Lookup.self, from: await fetch(url))
         guard result.results.count == result.resultCount else { throw URLError(.badServerResponse) }
         return result.results
       }
+      lookups[lookupID] = lookup
       for app in batch {
         let job = Task<Data?, Never> {
           defer { if generation == epoch { pending[app] = nil } }
           do {
             let records = try await lookup.value
-            try Task.checkCancellation()
+            guard workspace.allowsNetwork, !Task.isCancelled else { return nil }
             let data: Data
             if let item = records.first(where: { String($0.trackId) == app.id }) {
               guard item.bundleId == app.bundle, let url = item.artworkUrl512,
@@ -119,7 +126,7 @@ actor AppIconCache {
               // Only cache a confirmed miss, never a network or decoding failure.
               data = Data()
             }
-            guard generation == epoch, !Task.isCancelled else { return nil }
+            guard workspace.allowsNetwork, generation == epoch, !Task.isCancelled else { return nil }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: file(app), options: .atomic)
             return data
@@ -130,24 +137,33 @@ actor AppIconCache {
       }
     }
     // Deliver disk hits in one publication, then stream new downloads as they finish.
-    if !cached.isEmpty && !Task.isCancelled { await receive(cached) }
+    if workspace.allowsNetwork && !cached.isEmpty && !Task.isCancelled { await receive(cached) }
     await withTaskGroup(of: (IconRequest, Data?).self) { group in
       for (app, job) in jobs { group.addTask { (app, await job.value) } }
       for await (app, data) in group {
-        guard epoch == generation, !Task.isCancelled else { return }
+        guard workspace.allowsNetwork, epoch == generation, !Task.isCancelled else { return }
         if let data, !data.isEmpty { await receive([app: data]) }
         else if data != nil || cached[app] == nil { fallback.append(app) }
       }
     }
-    if let builds, !fallback.isEmpty, epoch == generation, !Task.isCancelled {
-      await builds.cache.load(fallback, force: force, resolve: builds.resolve, download: fetch, receive: receive)
+    if workspace.allowsNetwork, let builds, !fallback.isEmpty, epoch == generation, !Task.isCancelled {
+      await builds.cache.load(fallback, force: force, resolve: builds.resolve, download: { [workspace, fetch] url in
+        guard workspace.allowsNetwork, !Task.isCancelled else { throw CancellationError() }
+        return try await fetch(url)
+      }, receive: receive)
     }
   }
 
-  func clearCache() throws {
+  func cancelPending() {
+    for lookup in lookups.values { lookup.cancel() }
+    lookups.removeAll()
     generation = UUID()
     for job in pending.values { job.cancel() }
     pending.removeAll()
+  }
+
+  func clearCache() throws {
+    cancelPending()
     do { try FileManager.default.removeItem(at: directory) }
     catch CocoaError.fileNoSuchFile { }
   }

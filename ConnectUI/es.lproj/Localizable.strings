@@ -357,3 +357,24 @@
 "Turn off notifications" = "Desactivar notificaciones";
 "Check when ConnectUI is closed" = "Comprobar con ConnectUI cerrado";
 "Background App Refresh is off. Checks resume when you open ConnectUI." = "La actualización en segundo plano está desactivada. Se comprobará al abrir ConnectUI.";
+
+/* Demo workspace */
+"Try demo" = "Probar demo";
+"Exit demo" = "Salir de la demo";
+"Demo mode" = "Modo demo";
+"Demo explanation" = "Explora dos equipos ficticios con datos separados de tus cuentas. Los widgets muestran ejemplos hasta que salgas.";
+"Demo notifications" = "Elige avisos de prueba locales. La demo no realiza comprobaciones en segundo plano.";
+"Demo notification" = "Enviar aviso de prueba";
+"DemoReply" = "¡Gracias por tus comentarios!";
+"DemoTitle1" = "Fácil de usar";
+"DemoBody1" = "Me gustaría tener más colores.";
+"DemoTitle2" = "Casi perfecta";
+"DemoBody2" = "¿Podrían añadir más atajos?";
+"DemoTitle3" = "Inicio lento";
+"DemoBody3" = "Tarda en abrirse en mi móvil.";
+"DemoTitle4" = "No se abre";
+"DemoBody4" = "Se cierra al abrirla.";
+"Demo purchase" = "Las compras se facturan a través del App Store incluso en la demo.";
+"Sample" = "Demo";
+"Demo unavailable" = "No se pudieron recuperar las cuentas. Desbloquea el dispositivo e inténtalo de nuevo.";
+"DemoReviews" = "Notas rápidas|Apunto las ideas antes de olvidarlas.|Mi rutina nocturna|El calendario me ayuda a encontrar entradas antiguas.|Colores preciosos|Me encanta la paleta en modo oscuro.|Sin distracciones|Uso el temporizador cada vez que estudio.";

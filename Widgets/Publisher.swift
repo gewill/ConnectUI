@@ -90,6 +90,7 @@ import WidgetKit
     var value = DashboardSnapshot(scope: DashboardWriter.scope)
     value.accent = defaults.string(forKey: WorkspaceAccent.preferenceKey) ?? "indigo"
     value.language = AppLanguage.shared.selection.identifier
+    if store.demoTeam != nil { value.sample = true }
     value.hidden = defaults.bool(forKey: DashboardSnapshot.hideKey)
     if !value.hidden {
       if let total = sales.totalSaleModel, sales.coverage.days == sales.selectedDays, let date = sales.coverage.available.values.max() {

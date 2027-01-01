@@ -357,3 +357,24 @@
 "Turn off notifications" = "알림 끄기";
 "Check when ConnectUI is closed" = "ConnectUI 종료 후에도 확인";
 "Background App Refresh is off. Checks resume when you open ConnectUI." = "백그라운드 앱 새로 고침이 꺼져 있습니다. ConnectUI를 열면 확인을 재개합니다.";
+
+/* Demo workspace */
+"Try demo" = "데모 체험";
+"Exit demo" = "데모 종료";
+"Demo mode" = "데모 모드";
+"Demo explanation" = "두 가상 팀을 전환할 수 있습니다. 실제 계정과 데이터가 분리되며 종료 전까지 위젯에 예시가 표시됩니다.";
+"Demo notifications" = "체험할 알림을 선택하세요. 데모에서는 로컬 알림만 보내며 백그라운드 확인은 하지 않습니다.";
+"Demo notification" = "예시 알림 보내기";
+"DemoReply" = "의견 감사합니다!";
+"DemoTitle1" = "사용하기 편해요";
+"DemoBody1" = "색상이 더 많으면 좋겠어요.";
+"DemoTitle2" = "조금 아쉬워요";
+"DemoBody2" = "단축키를 더 추가해 주실 수 있나요?";
+"DemoTitle3" = "시작이 느려요";
+"DemoBody3" = "휴대폰에서 열리는 데 시간이 걸려요.";
+"DemoTitle4" = "열리지 않아요";
+"DemoBody4" = "열자마자 종료됩니다.";
+"Demo purchase" = "데모에서도 구매는 App Store를 통해 결제됩니다.";
+"Sample" = "데모";
+"Demo unavailable" = "계정을 복원할 수 없습니다. 기기 잠금을 해제하고 다시 시도하세요.";
+"DemoReviews" = "빠른 메모|생각이 떠오를 때 바로 적을 수 있어요.|저녁 습관|달력에서 지난 일기를 찾기 쉬워요.|예쁜 색상|새 팔레트는 다크 모드에서도 잘 보여요.|간단하고 조용해요|공부할 때마다 타이머를 써요.";

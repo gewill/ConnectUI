@@ -51,7 +51,7 @@ final class AppViewModel: ObservableObject {
   @MainActor func loadApps() { load(force: true) }
 
   @MainActor func load(force: Bool = false) {
-    guard !isLoading, store.sessionID == sessionID else { return }
+    guard store.demoTeam == nil, !isLoading, store.sessionID == sessionID else { return }
     if let cachedBundleID { loadAppIcon(bundle: cachedBundleID, force: force) }
     guard let provider else {
       loadError = "Connect your API key to see your apps"

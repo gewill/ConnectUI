@@ -65,7 +65,7 @@ struct APIAccessReport: Equatable {
 
   static func live(_ key: ConnectKeyModel) async throws -> Self {
     let config = try APIConfiguration(issuerID: key.issuerID, privateKeyID: key.privateKeyID, privateKey: key.truePrivateKey)
-    let api = APIProvider(configuration: config)
+    let api = APIProvider(configuration: config, requestExecutor: SessionExecutor(base: DefaultRequestExecutor()))
     var result = Self()
     var sample: String?
     result.apps = await initialProbe {

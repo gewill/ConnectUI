@@ -87,6 +87,11 @@ struct ReviewFilter: Equatable {
   private(set) var restricted = false
   @Published private(set) var throttled = false
   var onDenied: (() -> Void)?
+  private var sampleID: String?
+  convenience init(sample: String) {
+    self.init { _ in throw CancellationError() }
+    sampleID = sample
+  }
   private let fetch: Fetch
   private var cursor: CustomerReviewsResponse?
   private(set) var retryNext = false
@@ -172,6 +177,12 @@ struct ReviewFilter: Equatable {
   }
 
   func load(next: Bool = false) async {
+    if let sampleID {
+      let date = now()
+      adopt(DemoWorkspace.reviews(sampleID), at: date)
+      onRefresh?(entries, false, date)
+      return
+    }
     guard !loading, !Task.isCancelled, !next || hasMore else { return }
     if let blockedUntil, now() < blockedUntil { return }
     let token = revision

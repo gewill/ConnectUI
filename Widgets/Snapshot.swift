@@ -77,6 +77,7 @@ struct DashboardSnapshot: Codable, Equatable {
   var accent = "indigo"
   var language = "en"
   var hidden = false
+  var sample: Bool?
   var sales: Sales?
   var versions: [Version] = []
   var reviews: [Review] = []
@@ -86,7 +87,7 @@ struct DashboardSnapshot: Codable, Equatable {
 
   var safeForDisplay: Self {
     guard hidden else { return self }
-    return Self(scope: scope, accent: accent, language: language, hidden: true)
+    return Self(scope: scope, accent: accent, language: language, hidden: true, sample: sample)
   }
 
   func url(_ kind: DashboardKind, row: String? = nil) -> URL {

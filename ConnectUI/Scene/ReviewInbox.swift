@@ -94,6 +94,13 @@ struct InboxItem: Identifiable {
     await disk?.write(cache, to: .inbox)
   }
 
+  func relocalizeSamples() {
+    guard store.demoTeam != nil, !publishedApps.isEmpty else { return }
+    let apps = publishedApps
+    invalidate()
+    Task { await load(apps, force: true) }
+  }
+
   func invalidate() {
     for feed in details.values { feed.reset() }
     generation = UUID()

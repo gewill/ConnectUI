@@ -87,6 +87,14 @@ import ServiceManagement
     #endif
   }
 
+  // Switch notification namespaces without deleting the inactive team's options or history.
+  func changeWorkspace() {
+    cancel()
+    denied = false
+    failed = false
+    restore()
+  }
+
   private func restore() {
     scope = key(store.connectKeyModel.id)
     options = read("options") ?? AlertOptions()
@@ -154,7 +162,7 @@ import ServiceManagement
     save(updated, as: "options")
     save(history, as: "history")
     schedule()
-    if updated.enabled {
+    if updated.enabled && store.demoTeam == nil {
       let owner = revision
       Task {
         try? await Task.sleep(for: .seconds(3))
@@ -179,6 +187,15 @@ import ServiceManagement
   }
 
   func schedule() {
+    if store.demoTeam != nil {
+      #if os(iOS)
+      BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskID)
+      #else
+      scheduler?.invalidate()
+      scheduler = nil
+      #endif
+      return
+    }
     #if os(iOS)
     backgroundUnavailable = UIApplication.shared.backgroundRefreshStatus != .available
     guard options.enabled && !backgroundUnavailable else {
@@ -214,7 +231,7 @@ import ServiceManagement
   }
 
   @discardableResult func check(manual: Bool = false) async -> Bool {
-    guard options.enabled, !store.clearing, store.connectKeyModel.hasAccount,
+    guard store.demoTeam == nil, options.enabled, !store.clearing, store.connectKeyModel.hasAccount,
           scope == key(store.connectKeyModel.id), !Task.isCancelled else { return false }
     if let job { return await job.value }
     if !manual, let lastCheck, Date().timeIntervalSince(lastCheck) < 3300 { return true }
@@ -260,7 +277,7 @@ import ServiceManagement
     let token = revision
     let id = AlertOptions.digest(scope + event.identity)
     let content = UNMutableNotificationContent()
-    content.title = "ConnectUI"
+    content.title = store.demoTeam == nil ? "ConnectUI" : "ConnectUI · " + localized("Demo mode")
     content.body = options.hide || defaults.bool(forKey: DashboardSnapshot.hideKey) || detail.isEmpty
       ? localized(event.kind.rawValue) : localized(event.kind.rawValue) + " · " + detail
     content.sound = .default

@@ -357,3 +357,24 @@
 "Turn off notifications" = "关闭本账户通知";
 "Check when ConnectUI is closed" = "退出 ConnectUI 后继续检查";
 "Background App Refresh is off. Checks resume when you open ConnectUI." = "后台 App 刷新已关闭。打开 ConnectUI 时会补查。";
+
+/* Demo workspace */
+"Try demo" = "体验演示";
+"Exit demo" = "退出演示";
+"Demo mode" = "演示模式";
+"Demo explanation" = "可切换两个虚构团队。演示数据与真实账户隔离，退出前小组件显示样例数据。";
+"Demo notifications" = "选择要体验的通知。演示期间仅发送本地示例，不进行后台检查。";
+"Demo notification" = "发送示例通知";
+"DemoReply" = "感谢反馈！";
+"DemoTitle1" = "容易上手";
+"DemoBody1" = "希望再增加几种颜色。";
+"DemoTitle2" = "还不错";
+"DemoBody2" = "可以多加些快捷键吗？";
+"DemoTitle3" = "启动有点慢";
+"DemoBody3" = "在我手机上需要等一会儿才能打开。";
+"DemoTitle4" = "无法打开";
+"DemoBody4" = "刚打开就闪退了。";
+"Demo purchase" = "演示模式下的购买仍通过 App Store 结算。";
+"Sample" = "演示";
+"Demo unavailable" = "无法恢复账户，请解锁设备后重试。";
+"DemoReviews" = "随手记很方便|灵感来了打开就能写，不怕忘记。|每天睡前都在用|日历查找以前的日记很方便。|配色真好看|新色板在深色模式下也很清晰。|简洁安静|每次自习我都会打开计时器。";

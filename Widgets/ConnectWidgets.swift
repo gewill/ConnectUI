@@ -130,7 +130,8 @@ struct DashboardView: View {
         Text(LocalizedStringKey(small ? section.shortTitle : section.title))
           .font(small ? .caption.bold() : .subheadline.bold()).lineLimit(1)
         Spacer(minLength: 0)
-        if !small { Text("ConnectUI").font(.caption2.bold()) }
+        if snapshot?.sample == true { Text("Sample").font(.caption2.bold()) }
+        else if !small { Text("ConnectUI").font(.caption2.bold()) }
       }.foregroundStyle(ink)
       if let data = snapshot, !data.hidden {
         content(data).privacySensitive()

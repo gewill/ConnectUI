@@ -32,7 +32,7 @@ class Store: ObservableObject {
   }
 
   @MainActor func update(_ change: (inout AccountBook) throws -> Void) throws {
-    guard !clearing, !vaultUnavailable else { throw CredentialVault.Failure.unavailable }
+    guard demoTeam == nil, !clearing, !vaultUnavailable else { throw CredentialVault.Failure.unavailable }
     var next = book
     try change(&next)
     // Check again at commit, before any Keychain write. Sync and migration
@@ -51,7 +51,7 @@ class Store: ObservableObject {
   }
 
   @MainActor func setSync(_ enabled: Bool, for key: ConnectKeyModel) throws {
-    guard !clearing, !vaultUnavailable, book.keys.contains(key), let sync = AccountSync.current else {
+    guard demoTeam == nil, !clearing, !vaultUnavailable, book.keys.contains(key), let sync = AccountSync.current else {
       throw AccountSync.Failure.conflict
     }
     var next = book
@@ -79,7 +79,7 @@ class Store: ObservableObject {
   }
 
   @MainActor func refreshAccounts(silently: Bool = false) async {
-    guard !clearing, !vaultUnavailable, !readingAccounts, let sync = AccountSync.current else { return }
+    guard demoTeam == nil, !clearing, !vaultUnavailable, !readingAccounts, let sync = AccountSync.current else { return }
     readingAccounts = true
     defer { readingAccounts = false }
     if !silently { syncState = .reading }
@@ -96,12 +96,13 @@ class Store: ObservableObject {
       let result: SyncState = merged.conflict ? .conflict : .checked
       if syncState != result { syncState = result }
     } catch {
+      guard start == revision, demoTeam == nil, !clearing else { return }
       if syncState != .failed { syncState = .failed }
     }
   }
 
   @MainActor func retryRestore() {
-    guard vaultUnavailable, let vault = CredentialVault.current, let saved = try? vault.restore() else { return }
+    guard demoTeam == nil, vaultUnavailable, let vault = CredentialVault.current, let saved = try? vault.restore() else { return }
     vaultUnavailable = false
     activate(saved)
   }
@@ -119,7 +120,30 @@ class Store: ObservableObject {
   private(set) var buildIcons: BuildIconCache?
   var buildIconSize: Int64 { disk?.iconSize ?? 0 }
 
+  private(set) var demoTeam = DemoWorkspace.saved
+
+  @MainActor func switchDemo(to team: Int?) {
+    guard !clearing, team != demoTeam else { return }
+    let next: AccountBook
+    if let team {
+      guard DemoWorkspace.teams.indices.contains(team) else { return }
+      next = DemoWorkspace.book(team)
+    } else {
+      do { next = try CredentialVault.current?.restore() ?? AccountBook() }
+      catch { vaultUnavailable = true; return }
+    }
+    revision = UUID()
+    syncState = .idle
+    vaultUnavailable = false
+    demoTeam = team
+    UserDefaults.standard.set(team, forKey: DemoWorkspace.preference)
+    book = next
+    updateAPIProvider()
+    AlertCenter.shared.changeWorkspace()
+  }
+
   private init() {
+    if let demoTeam { book = DemoWorkspace.book(demoTeam); return }
     do { book = try CredentialVault.current?.restore() ?? AccountBook() }
     catch { vaultUnavailable = true }
     publicIcons = .scoped(to: connectKeyModel.id)
@@ -139,7 +163,7 @@ class Store: ObservableObject {
   static let clearingSales = Notification.Name("ConnectUI.clearingSales")
 
   @MainActor func clear(_ kind: AccountCache, in realm: Realm, session: UUID) async throws {
-    guard session == sessionID, !clearing, connectKeyModel.hasAccount else { throw CancellationError() }
+    guard demoTeam == nil, session == sessionID, !clearing, connectKeyModel.hasAccount else { throw CancellationError() }
     clearing = true
     if kind != .icons { DashboardWriter.reset() }
     defer { clearing = false }
@@ -165,14 +189,18 @@ class Store: ObservableObject {
 
   @MainActor func reviewInbox() -> ReviewInbox {
     if let sessionInbox { return sessionInbox }
-    let inbox = ReviewInbox(disk: disk) { [api = provider] id in
-      ReviewFeed(appID: id, api: api, limit: 200)
+    let inbox = ReviewInbox(disk: disk) { [api = provider, demo = demoTeam != nil] id in
+      if demo { return ReviewFeed(sample: id) }
+      return ReviewFeed(appID: id, api: api, limit: 200)
     }
     sessionInbox = inbox
     return inbox
   }
 
   @MainActor func updateAPIProvider() {
+    WorkspaceSession.rotate()
+    let previousIcons = publicIcons
+    Task { await previousIcons.cancelPending() }
     disk?.retire(purge: false)
     sessionInbox?.invalidate()
     catalogFreshness.reset()
