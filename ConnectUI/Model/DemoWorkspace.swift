@@ -139,6 +139,7 @@ struct DemoAccounts: View {
         DemoButton().buttonStyle(.bordered)
       }.proCard().frame(maxWidth: 640).padding(16)
     }.navigationTitle("Demo mode")
+      .toolbar { ToolbarItem(placement: .primaryAction) { ManualButton(chapter: .demo) } }
   }
 }
 

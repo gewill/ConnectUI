@@ -220,6 +220,24 @@ struct NativeWorkspace: View {
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  #if DEBUG
+  // Only the capture host opts in. Interactive demo sessions always show their exit control.
+  private var hideDemoBanner = false
+
+  init(capturing page: WorkspacePage, realm: Realm, showDemoBanner: Bool) {
+    self.init(realm: realm, accountID: Store.shared.connectKeyModel.id, appearance: .constant(0))
+    _page = State(initialValue: page)
+    hideDemoBanner = !showDemoBanner
+  }
+  #endif
+
+  private var bannerTeam: Int? {
+    #if DEBUG
+    if hideDemoBanner { return nil }
+    #endif
+    return Store.shared.demoTeam
+  }
+
   init(realm: Realm, accountID: String, appearance: Binding<Int>) {
     _models = StateObject(wrappedValue: WorkspaceModels(realm: realm, accountID: accountID))
     _appearance = appearance
@@ -272,7 +290,7 @@ struct NativeWorkspace: View {
               tools
             }.padding(.horizontal, 16)
           }
-          if let team = Store.shared.demoTeam, !editing {
+          if let team = bannerTeam, !editing {
             HStack {
               Menu {
                 ForEach(DemoWorkspace.teams.indices, id: \.self) { index in

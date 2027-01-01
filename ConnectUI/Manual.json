@@ -5,6 +5,35 @@
     "language": "zh-Hans",
     "pages": [
       {
+        "id": "demo",
+        "title": "体验演示",
+        "intro": "在开发预览版中，用两个虚构团队试用销售报表、版本状态和顾客评论。",
+        "steps": [
+          {
+            "title": "演示模式",
+            "body": "打开「设置」并选择「体验演示」。尚未连接账户时，也可从「总览」或「应用」进入。"
+          },
+          {
+            "title": "切换团队",
+            "body": "点按顶部横幅中的团队名称，或前往「账户」，在 North Studio 和 Coral Labs 之间切换。比较两个团队的收入曲线，再打开应用查看版本与评论。"
+          },
+          {
+            "title": "小组件与通知",
+            "body": "演示期间，小组件显示标有「演示」的样例数据。可在「通知」中手动发送示例通知，演示模式不会在后台检查更新。"
+          },
+          {
+            "title": "退出演示",
+            "body": "从顶部横幅或设置选择「退出演示」，回到原账户。未连接账户时，接下来可以添加团队密钥。"
+          }
+        ],
+        "note": "演示数据与真实账户隔离。购买 Pro 或打赏仍通过 App Store 结算。",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Mac 原生界面 · 虚构数据"
+      },
+      {
         "id": "manual",
         "title": "连接账户",
         "intro": "先确认团队 API 密钥可用。只看应用和评论时，供应商编号可留空。",
@@ -319,6 +348,35 @@
     "title": "Manual",
     "language": "en",
     "pages": [
+      {
+        "id": "demo",
+        "title": "Try demo",
+        "intro": "Explore sales reports, version status and customer reviews for two fictional teams in the development preview.",
+        "steps": [
+          {
+            "title": "Demo mode",
+            "body": "Choose Try demo in Settings. If you haven’t connected an account, you can also start from Overview or Apps."
+          },
+          {
+            "title": "Switch teams",
+            "body": "Select the team name in the banner or open Accounts to switch between North Studio and Coral Labs. Compare their revenue trends, then open an app to see its versions and reviews."
+          },
+          {
+            "title": "Widgets and notifications",
+            "body": "Widgets label demo data as samples. Send a sample notification from Notifications to see how it looks. Background checks are off during the demo."
+          },
+          {
+            "title": "Exit demo",
+            "body": "Choose Exit demo in the banner or Settings to return to your account. If you haven’t connected one yet, you can now add a team key."
+          }
+        ],
+        "note": "Demo data stays separate from your account. Pro purchases and tips still go through the App Store.",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Native Mac views · Sample data"
+      },
       {
         "id": "manual",
         "title": "Connect your account",
@@ -635,6 +693,35 @@
     "language": "zh-Hant",
     "pages": [
       {
+        "id": "demo",
+        "title": "體驗示範",
+        "intro": "在開發預覽版中，使用兩個虛構團隊試看銷售報表、版本狀態和顧客評論。",
+        "steps": [
+          {
+            "title": "示範模式",
+            "body": "在「設定」選擇「體驗示範」。尚未連接帳號時，也可以從「總覽」或「App」進入。"
+          },
+          {
+            "title": "切換團隊",
+            "body": "點一下頂端橫幅中的團隊名稱，或前往「帳號」，在 North Studio 和 Coral Labs 之間切換。比較兩個團隊的收益曲線，再開啟 App 查看版本與評論。"
+          },
+          {
+            "title": "小工具與通知",
+            "body": "示範期間，小工具會標示範例資料。可在「通知」中手動傳送範例通知，示範模式不會在背景檢查更新。"
+          },
+          {
+            "title": "結束示範",
+            "body": "在頂端橫幅或設定選擇「結束示範」，回到原帳號。尚未連接帳號時，接著可以加入團隊金鑰。"
+          }
+        ],
+        "note": "示範資料與真實帳號分開。購買 Pro 或贊助仍透過 App Store 結帳。",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Mac 原生介面 · 虛構資料"
+      },
+      {
         "id": "manual",
         "title": "連線賬戶",
         "intro": "準備團隊 API 金鑰。只看 App 和評論時可略過供應商編號。",
@@ -949,6 +1036,35 @@
     "title": "ガイド",
     "language": "ja",
     "pages": [
+      {
+        "id": "demo",
+        "title": "デモを試す",
+        "intro": "開発プレビュー版では、架空の 2 チームの売上レポート、バージョンの状況、レビューを確認できます。",
+        "steps": [
+          {
+            "title": "デモモード",
+            "body": "設定で「デモを試す」を選びます。アカウントを接続していない場合は、概要画面やアプリ一覧からも始められます。"
+          },
+          {
+            "title": "チームを切り替える",
+            "body": "上部のバナーのチーム名を選ぶか、アカウント画面で North Studio と Coral Labs を切り替えます。収益の推移を比較し、アプリを開いてバージョンやレビューを確認しましょう。"
+          },
+          {
+            "title": "ウィジェットと通知",
+            "body": "ウィジェットにはサンプルであることが表示されます。通知設定からサンプル通知を手動で送信できます。デモ中はバックグラウンドでの確認は行われません。"
+          },
+          {
+            "title": "デモを終了",
+            "body": "バナーまたは設定で「デモを終了」を選ぶと元のアカウントに戻ります。未接続の場合はチームキーを追加できます。"
+          }
+        ],
+        "note": "デモのデータは実際のアカウントと分けて管理されます。Pro の購入やチップはデモ中も App Store で決済されます。",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Mac 版の実際の画面 · サンプルデータ"
+      },
       {
         "id": "manual",
         "title": "アカウントの接続",
@@ -1265,6 +1381,35 @@
     "language": "ko",
     "pages": [
       {
+        "id": "demo",
+        "title": "데모 체험",
+        "intro": "개발 미리보기 버전에서 가상 팀 두 곳의 판매 보고서, 버전 상태, 고객 리뷰를 살펴보세요.",
+        "steps": [
+          {
+            "title": "데모 모드",
+            "body": "설정에서 ‘데모 체험’을 선택하세요. 계정을 연결하지 않았다면 개요 화면이나 앱 목록에서도 시작할 수 있습니다."
+          },
+          {
+            "title": "팀 전환",
+            "body": "상단 배너의 팀 이름을 누르거나 계정 화면에서 North Studio와 Coral Labs 간에 전환하세요. 수익 추이를 비교하고 앱을 열어 버전과 리뷰를 확인하세요."
+          },
+          {
+            "title": "위젯 및 알림",
+            "body": "위젯에는 예시 데이터임이 표시됩니다. 알림 설정에서 직접 예시 알림을 보내 볼 수 있습니다. 데모 중에는 백그라운드 확인이 중지됩니다."
+          },
+          {
+            "title": "데모 종료",
+            "body": "배너 또는 설정에서 ‘데모 종료’를 선택하면 기존 계정으로 돌아갑니다. 연결된 계정이 없다면 팀 키를 추가할 수 있습니다."
+          }
+        ],
+        "note": "데모 데이터는 실제 계정과 분리됩니다. Pro 구매와 팁은 데모 중에도 App Store에서 결제됩니다.",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Mac 실제 화면 · 예시 데이터"
+      },
+      {
         "id": "manual",
         "title": "계정 연결",
         "intro": "팀 API 키를 준비하세요. 앱과 리뷰만 보려면 공급업체 번호가 필요하지 않습니다.",
@@ -1579,6 +1724,35 @@
     "title": "Manual",
     "language": "es",
     "pages": [
+      {
+        "id": "demo",
+        "title": "Probar demo",
+        "intro": "En la versión de desarrollo puedes consultar las ventas, el estado de las versiones y las reseñas de dos equipos ficticios.",
+        "steps": [
+          {
+            "title": "Modo demo",
+            "body": "Elige «Probar demo» en Ajustes. Si aún no has conectado una cuenta, también puedes empezar desde el resumen o la lista de apps."
+          },
+          {
+            "title": "Cambiar de equipo",
+            "body": "Toca el nombre del equipo en la barra superior o abre Cuentas para alternar entre North Studio y Coral Labs. Compara sus ingresos y abre una app para ver sus versiones y reseñas."
+          },
+          {
+            "title": "Widgets y notificaciones",
+            "body": "Los widgets indican que los datos son de ejemplo. En los ajustes de notificaciones puedes enviar un aviso de prueba. Las comprobaciones en segundo plano se pausan durante la demo."
+          },
+          {
+            "title": "Salir de la demo",
+            "body": "Elige «Salir de la demo» en la barra superior o en Ajustes para volver a tu cuenta. Si aún no has conectado una, puedes añadir una clave de equipo."
+          }
+        ],
+        "note": "Los datos de la demo se mantienen separados de tu cuenta. El App Store sigue cobrando las compras de Pro y las propinas.",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Interfaz nativa de Mac · Datos ficticios"
+      },
       {
         "id": "manual",
         "title": "Conectar tu cuenta",
@@ -1895,6 +2069,35 @@
     "language": "fr",
     "pages": [
       {
+        "id": "demo",
+        "title": "Essayer la démo",
+        "intro": "Dans la version de développement, explorez les ventes, les versions et les avis de deux équipes fictives.",
+        "steps": [
+          {
+            "title": "Mode démo",
+            "body": "Dans Réglages, choisissez « Essayer la démo ». Si vous n’avez pas encore connecté de compte, vous pouvez aussi commencer depuis la vue d’ensemble ou la liste des apps."
+          },
+          {
+            "title": "Changer d’équipe",
+            "body": "Touchez le nom dans le bandeau ou ouvrez Comptes pour passer de North Studio à Coral Labs. Comparez leurs revenus, puis ouvrez une app pour consulter ses versions et ses avis."
+          },
+          {
+            "title": "Widgets et notifications",
+            "body": "Les widgets signalent les données de démonstration. Vous pouvez envoyer une alerte test depuis les réglages des notifications. Les vérifications en arrière-plan sont suspendues."
+          },
+          {
+            "title": "Quitter la démo",
+            "body": "Choisissez « Quitter la démo » dans le bandeau ou les réglages pour retrouver votre compte. Si aucun compte n’est connecté, vous pouvez ajouter une clé d’équipe."
+          }
+        ],
+        "note": "Les données de démonstration sont séparées de votre compte. Les achats de Pro et les pourboires restent facturés par l’App Store.",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Interface Mac native · Données fictives"
+      },
+      {
         "id": "manual",
         "title": "Connecter votre compte",
         "intro": "Préparez une clé API d’équipe. Le numéro de fournisseur est facultatif pour les apps et les avis.",
@@ -2209,6 +2412,35 @@
     "title": "Handbuch",
     "language": "de",
     "pages": [
+      {
+        "id": "demo",
+        "title": "Demo testen",
+        "intro": "In der Entwicklungsversion kannst du Umsätze, Versionsstatus und Rezensionen zweier fiktiver Teams ansehen.",
+        "steps": [
+          {
+            "title": "Demomodus",
+            "body": "Wähle in den Einstellungen „Demo testen“. Ohne verbundenen Account kannst du auch in der Übersicht oder der App-Liste starten."
+          },
+          {
+            "title": "Team wechseln",
+            "body": "Wähle den Teamnamen im Banner oder öffne die Accountliste, um zwischen North Studio und Coral Labs zu wechseln. Vergleiche die Umsätze und öffne eine App für Versionen und Rezensionen."
+          },
+          {
+            "title": "Widgets und Mitteilungen",
+            "body": "Widgets kennzeichnen die Beispieldaten. In den Mitteilungseinstellungen kannst du selbst eine Testmitteilung senden. Während der Demo sind Hintergrundprüfungen pausiert."
+          },
+          {
+            "title": "Demo beenden",
+            "body": "Wähle im Banner oder in den Einstellungen „Demo beenden“, um zu deinem Account zurückzukehren. Ohne verbundenen Account kannst du jetzt einen Teamschlüssel hinzufügen."
+          }
+        ],
+        "note": "Demodaten bleiben von deinem Account getrennt. Pro-Käufe und Trinkgelder werden auch in der Demo über den App Store abgerechnet.",
+        "images": [
+          "demo",
+          "coral"
+        ],
+        "caption": "Native Mac-Ansichten · Beispieldaten"
+      },
       {
         "id": "manual",
         "title": "Konto verbinden",
