@@ -12,19 +12,23 @@ resources = {p.parent.stem: json.loads(subprocess.check_output(
     for p in root.glob("*.lproj/Localizable.strings")}
 assert resources.keys() == books.keys()
 
-# DemoWorkspace declares a literal Swift array. Fail explicitly if its format changes.
+# DemoWorkspace declares a literal Swift array. This check accepts JSON-compatible string literals.
 workspace = (root / "Model/DemoWorkspace.swift").read_text()
 declarations = re.findall(r"^\s*static let teams\s*=\s*(\[[^\]]+\])\s*$", workspace, re.MULTILINE)
 assert len(declarations) == 1, "Expected one literal DemoWorkspace.teams array"
-teams = json.loads(declarations[0])
+try:
+    teams = json.loads(declarations[0])
+except json.JSONDecodeError as error:
+    raise AssertionError("Expected a JSON-compatible DemoWorkspace.teams array") from error
 expected = {"North Studio": "demo", "Coral Labs": "coral"}
 assert teams == list(expected), ("DemoWorkspace.teams changed", teams)
 for lang, guide in books.items():
+    assert guide.get("language") == lang, (lang, "manual language", guide.get("language"))
     demos = [p for p in guide["pages"] if p["id"] == "demo"]
     assert len(demos) == 1, (lang, "expected one demo chapter")
     page = demos[0]
-    assert page["teams"] == teams, (lang, "team order", page["teams"], teams)
-    assert page["images"] == list(expected.values()), (lang, "team images", page["images"])
+    assert page.get("teams") == teams, (lang, "team order", page.get("teams"), teams)
+    assert page.get("images") == list(expected.values()), (lang, "team images", page.get("images"))
     for device in ("", "iPhone", "iPad"):
         for key in page["images"]:
             image = root / "ManualScreens" / lang / device / (key + ".webp")
