@@ -25,6 +25,13 @@ struct AlertSettings: View {
     })
   }
 
+  private func notice(_ text: LocalizedStringKey) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 10) {
+      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
+      Text(text).font(.callout).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+    }.padding(14).noticeSurface()
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
@@ -48,12 +55,11 @@ struct AlertSettings: View {
           Toggle("Hide notification details", isOn: binding({ $0.hide }) { $0.hide = $1 })
         }.proCard()
         if alerts.denied {
-          Text("Allow notifications in System Settings.").foregroundStyle(.orange)
+          notice("Allow notifications in System Settings.")
         }
         #if os(iOS)
         if alerts.options.enabled && alerts.backgroundUnavailable {
-          Text("Background App Refresh is off. Checks resume when you open ConnectUI.")
-            .font(.callout).foregroundStyle(.orange)
+          notice("Background App Refresh is off. Checks resume when you open ConnectUI.")
         }
         if alerts.denied || (alerts.options.enabled && alerts.backgroundUnavailable) {
           Button("Open Settings") {
@@ -61,7 +67,15 @@ struct AlertSettings: View {
           }
         }
         #endif
-        if alerts.failed { Text("Could not complete the check. Try again.").foregroundStyle(.orange) }
+        if alerts.failed {
+          if alerts.options.enabled {
+            RetryNotice(message: "Could not complete the check. Try again.") {
+              Task { await alerts.check(manual: true) }
+            }.disabled(alerts.running)
+          } else {
+            notice("Could not complete the check. Try again.")
+          }
+        }
         if alerts.options.enabled {
           #if os(macOS)
           Toggle("Check when ConnectUI is closed", isOn: Binding(

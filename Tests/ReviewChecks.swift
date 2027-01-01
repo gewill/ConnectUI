@@ -107,6 +107,18 @@ struct ReviewChecks {
   }
 
   static func main() async throws {
+    let alertInbox = ReviewInbox { _ in fatalError("No network during alert merge") }
+    let timestamp = Date()
+    let history = (0...120).map { n in
+      ReviewEntry(id: String(n), rating: 4, title: "", body: "", author: "", territory: "",
+                  date: timestamp.addingTimeInterval(Double(n)), reply: nil)
+    }
+    let names = [("demo", "Demo")]
+    await alertInbox.mergeAlerts(Array(history.prefix(120)), hasMore: false, id: "demo", apps: names)
+    await alertInbox.mergeAlerts(Array(history.suffix(50)), hasMore: true, id: "demo", apps: names)
+    precondition(alertInbox.items.count == 121 && Set(alertInbox.items.map(\.id)).count == 121)
+    await alertInbox.mergeAlerts(Array(history.suffix(50)), hasMore: false, id: "demo", apps: names)
+    precondition(alertInbox.items.count == 50)
     UserDefaults.standard.setVolatileDomain([UserDefaultsKeys.requestDataIgnoreCaches.rawValue: false],
                                             forName: UserDefaults.argumentDomain)
     await checkColdStart()

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB990F272A8BE54D00CA5105 = {isa = PBXBuildFile; fileRef = AB990F262A8BE54D00CA5105; };
 		0934BC652D9D052800D31BB3 /* RealmSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 0934BC642D9D052800D31BB3 /* RealmSwift */; };
 		0934BC662D9D052E00D31BB3 /* RealmSwift in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 0934BC642D9D052800D31BB3 /* RealmSwift */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		098136632F782330001CD60F /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 098136622F782330001CD60F /* AppModel.swift */; };
@@ -67,6 +68,7 @@
 		BEB4CCE22A8359FF003D73A3 /* PathManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB4CCE12A8359FF003D73A3 /* PathManager.swift */; };
 		BEB56F272A8BE54D00CA5104 /* licenses.json in Resources */ = {isa = PBXBuildFile; fileRef = BEB56F262A8BE54D00CA5104 /* licenses.json */; };
 		CCB56F272A8BE54D00CA5104 /* Manual.json in Resources */ = {isa = PBXBuildFile; fileRef = CCB56F262A8BE54D00CA5104 /* Manual.json */; };
+		AB990F272A8BE54D00CA5104 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AB990F262A8BE54D00CA5104 /* PrivacyInfo.xcprivacy */; };
 		BEB56F292A8BE55F00CA5104 /* OpenSourceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB56F282A8BE55F00CA5104 /* OpenSourceModel.swift */; };
 		BEB56F2B2A8BE56700CA5104 /* ManualEntryLicenses.json in Resources */ = {isa = PBXBuildFile; fileRef = BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */; };
 		BEB56F2E2A8BE68F00CA5104 /* OpenSourceScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB56F2C2A8BE68E00CA5104 /* OpenSourceScene.swift */; };
@@ -119,6 +121,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AB990F262A8BE54D00CA5105 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
         ACDE03000000000000000002 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ConnectUI/Alerts/org.gewill.ConnectUI.refresh.plist; sourceTree = SOURCE_ROOT; };
 		098136622F782330001CD60F /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		BE0D0B002A7FF10500F8EA91 /* ChangeLanguageScene.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChangeLanguageScene.swift; sourceTree = "<group>"; };
@@ -179,6 +182,7 @@
 		BEB4CCE12A8359FF003D73A3 /* PathManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathManager.swift; sourceTree = "<group>"; };
 		BEB56F262A8BE54D00CA5104 /* licenses.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = licenses.json; sourceTree = "<group>"; };
 		CCB56F262A8BE54D00CA5104 /* Manual.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = Manual.json; sourceTree = "<group>"; };
+		AB990F262A8BE54D00CA5104 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		BEB56F282A8BE55F00CA5104 /* OpenSourceModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceModel.swift; sourceTree = "<group>"; };
 		BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = ManualEntryLicenses.json; sourceTree = "<group>"; };
 		BEB56F2C2A8BE68E00CA5104 /* OpenSourceScene.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenSourceScene.swift; sourceTree = "<group>"; };
@@ -260,6 +264,7 @@
 				BE6393E4299CCEBE009FCB70 /* Assets.xcassets */,
 				BEB56F262A8BE54D00CA5104 /* licenses.json */,
 				CCB56F262A8BE54D00CA5104 /* Manual.json */,
+				AB990F262A8BE54D00CA5104 /* PrivacyInfo.xcprivacy */,
 				BEB56F2A2A8BE56700CA5104 /* ManualEntryLicenses.json */,
 				BED99F252A7FE34800D0ABF6 /* Localizable.strings */,
 				BE6393FA299CE6AE009FCB70 /* Scene */,
@@ -374,7 +379,7 @@
 			path = Extension;
 			sourceTree = "<group>";
 		};
-		C0DEAA000000000000000005 = {isa = PBXGroup; children = (C0DEAA000000000000000002, C0DEAA000000000000000003, C0DEAA000000000000000004, ); path = Widgets; sourceTree = "<group>"; };
+		C0DEAA000000000000000005 = {isa = PBXGroup; children = (C0DEAA000000000000000002, C0DEAA000000000000000003, C0DEAA000000000000000004, AB990F262A8BE54D00CA5105, ); path = Widgets; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -469,6 +474,7 @@
 				BEB56F2B2A8BE56700CA5104 /* ManualEntryLicenses.json in Resources */,
 				BEB56F272A8BE54D00CA5104 /* licenses.json in Resources */,
 				CCB56F272A8BE54D00CA5104 /* Manual.json in Resources */,
+				AB990F272A8BE54D00CA5104 /* PrivacyInfo.xcprivacy in Resources */,
 				BE880EC429A27C5C00B9B511 /* currency.json in Resources */,
 				BED99F232A7FE34800D0ABF6 /* Localizable.strings in Resources */,
 				BE6393E9299CCEBE009FCB70 /* Preview Assets.xcassets in Resources */,
@@ -480,7 +486,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C0DEAA000000000000000015 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C0DEAA00000000000000000E, ); runOnlyForDeploymentPostprocessing = 0; };
+		C0DEAA000000000000000015 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C0DEAA00000000000000000E, AB990F272A8BE54D00CA5105, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */

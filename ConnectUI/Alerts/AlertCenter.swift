@@ -21,6 +21,9 @@ import ServiceManagement
   private var scope = ""
   private var revision = UUID()
   #if os(macOS)
+  let workspaces = NSHashTable<NSWindow>.weakObjects()
+  var openWorkspace: (() -> Void)?
+
   private var scheduler: NSBackgroundActivityScheduler?
   private let agent = SMAppService.agent(plistName: "org.gewill.ConnectUI.refresh.plist")
   @Published var registered = false
@@ -292,6 +295,19 @@ import ServiceManagement
       guard let routes: [String: AlertEvent] = self.read("routes"), let event = routes[id],
             self.options.kinds.contains(event.kind) else { return }
       self.route = event
+      #if os(macOS)
+      // The process can outlive its last window. On cold launch SwiftUI
+      // creates the first workspace and the pending route stays queued.
+      let windows = self.workspaces.allObjects
+      if !windows.contains(where: { $0.isVisible }) {
+        if let minimized = windows.first(where: { $0.isMiniaturized }) {
+          minimized.deminiaturize(nil)
+          minimized.makeKeyAndOrderFront(nil)
+        } else {
+          self.openWorkspace?()
+        }
+      }
+      #endif
     }
   }
 

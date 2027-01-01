@@ -23,6 +23,17 @@ import Foundation
     precondition(!restored.changed("a/mac", value: "1/review"))
     precondition(restored.changed("a/mac", value: "1/live"))
     precondition(!restored.changed("a/ios", value: "1/live"))
+    let cycle = ["waiting", "review", "rejected", "review", "rejected"]
+    for (index, state) in cycle.enumerated() {
+      let event = restored.transition(app: "a", platform: "IOS", state: "2/" + state)
+      precondition((event == nil) == (index == 0))
+      if let event {
+        precondition(restored.accept(event, options: choices, now: now))
+        restored = try JSONDecoder().decode(AlertHistory.self, from: JSONEncoder().encode(restored))
+        precondition(!restored.accept(event, options: choices, now: now))
+      }
+      precondition(restored.transition(app: "a", platform: "IOS", state: "2/" + state) == nil)
+    }
     for kind in AlertKind.allCases {
       let event = AlertEvent(kind: kind, date: periods.week)
       precondition(restored.accept(event, options: choices, now: now))

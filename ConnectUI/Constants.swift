@@ -19,9 +19,8 @@ enum LocaleConstants: String, CaseIterable, Identifiable {
   }
 
   static var systemLanguage: Self {
-    let global = UserDefaults(suiteName: ".GlobalPreferences")?.stringArray(forKey: "AppleLanguages")
     // The website and the app use English if no preferred language is supported.
-    return (global ?? Locale.preferredLanguages).compactMap(match).first ?? .en
+    return Locale.preferredLanguages.compactMap(match).first ?? .en
   }
 
   var identifier: String { self == .system ? Self.systemLanguage.rawValue : rawValue }

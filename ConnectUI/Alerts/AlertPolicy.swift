@@ -46,6 +46,13 @@ struct AlertHistory: Codable {
   var cursor = 0
   var checked: Date?
 
+  // The same version can enter review again after rejection. Deduplicate polls
+  // by the last observed state, and deliveries by the individual transition.
+  mutating func transition(app: String, platform: String, state: String) -> AlertEvent? {
+    guard changed(app + "/" + platform, value: state) else { return nil }
+    return AlertEvent(kind: .status, app: app, item: platform + "/" + state + "/" + UUID().uuidString)
+  }
+
   mutating func changed(_ key: String, value: String) -> Bool {
     let old = versions.updateValue(value, forKey: key)
     return old != nil && old != value

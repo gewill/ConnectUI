@@ -45,7 +45,7 @@ struct ConnectUIApp: App {
   }
 
   var body: some Scene {
-    WindowGroup {
+    WindowGroup(id: "workspace") {
       Group {
         switch database {
         case .success(let realm):

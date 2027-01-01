@@ -11,6 +11,9 @@ import RealmSwift
 struct MainView: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.scenePhase) private var phase
+  #if os(macOS)
+  @Environment(\.openWindow) private var openWindow
+  #endif
   let realm: Realm
   @StateObject private var pathManager = PathManager()
   @EnvironmentObject var store: Store
@@ -35,11 +38,10 @@ struct MainView: View {
     .focusedSceneObject(pathManager)
     #if os(macOS)
     // Prefer an existing workspace for widget URLs instead of stacking a new window on every click.
+    .onAppear { AlertCenter.shared.openWorkspace = { [openWindow] in openWindow(id: "workspace") } }
     .handlesExternalEvents(preferring: ["widget"], allowing: ["*"])
     #endif
-    .onReceive(AlertCenter.shared.$route) { _ in
-      Task { @MainActor in AlertCenter.shared.open(in: pathManager) }
-    }
+    .background(AlertWindow(path: pathManager, active: phase == .active))
     .onOpenURL { url in
       guard let route = DashboardWriter.resolve(url) else { return }
       pathManager.path = []
@@ -128,5 +130,72 @@ private struct WorkspaceScaleModifier: ViewModifier {
     MainView(realm: realm)
       .environmentObject(Store.shared)
   }
+}
+#endif
+
+// Check the actual window at delivery time, including when activation follows
+// the notification callback. Inactive scenes leave the pending route untouched.
+#if os(macOS)
+private typealias AlertHostView = NSView
+private typealias AlertHostWindow = NSWindow
+#else
+private typealias AlertHostView = UIView
+private typealias AlertHostWindow = UIWindow
+#endif
+
+private final class AlertWindowProbe: AlertHostView {
+  weak var path: PathManager?
+  var active = false
+
+  func deliver() {
+    guard active, let window, window.isKeyWindow, let path else { return }
+    #if os(iOS)
+    guard window.windowScene?.activationState == .foregroundActive else { return }
+    #endif
+    AlertCenter.shared.open(in: path)
+  }
+
+  @objc func becameKey() {
+    Task { @MainActor [weak self] in self?.deliver() }
+  }
+
+  func attach() {
+    NotificationCenter.default.removeObserver(self, name: AlertHostWindow.didBecomeKeyNotification, object: nil)
+    guard let window else { return }
+    #if os(macOS)
+    AlertCenter.shared.workspaces.add(window)
+    #endif
+    NotificationCenter.default.addObserver(self, selector: #selector(becameKey),
+                                           name: AlertHostWindow.didBecomeKeyNotification, object: window)
+    becameKey()
+  }
+  #if os(macOS)
+  override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); attach() }
+  #else
+  override func didMoveToWindow() { super.didMoveToWindow(); attach() }
+  #endif
+}
+
+@MainActor private struct AlertWindow {
+  let path: PathManager
+  let active: Bool
+  @ObservedObject private var alerts = AlertCenter.shared
+
+  @MainActor func update(_ view: AlertWindowProbe) {
+    view.path = path
+    view.active = active
+    if active && alerts.route != nil { view.becameKey() }
+  }
+}
+
+#if os(macOS)
+extension AlertWindow: NSViewRepresentable {
+  func makeNSView(context: Context) -> AlertWindowProbe { AlertWindowProbe() }
+  func updateNSView(_ view: AlertWindowProbe, context: Context) { update(view) }
+}
+#else
+extension AlertWindow: UIViewRepresentable {
+  func makeUIView(context: Context) -> AlertWindowProbe { AlertWindowProbe() }
+  func updateUIView(_ view: AlertWindowProbe, context: Context) { update(view) }
 }
 #endif

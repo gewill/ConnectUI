@@ -81,11 +81,14 @@ import RealmSwift
           guard valid else { return }
           let rows = try ReviewEntry.entries(in: page)
           success("reviews")
-          guard !store.reviewInbox().loading else { continue }
-          await store.reviewInbox().mergeAlerts(rows, id: id, apps: names)
           for row in rows where row.date >= options.since && row.rating <= options.maximumStars {
             events.append((AlertEvent(kind: .review, app: id, item: row.id),
                            (names.first { $0.0 == id }?.1 ?? "") + " · \(row.rating) ★"))
+          }
+          // A foreground request owns its cache write, never notification discovery.
+          let inbox = store.reviewInbox()
+          if !inbox.loading {
+            await inbox.mergeAlerts(rows, hasMore: page.links.next != nil, id: id, apps: names)
           }
         } catch { problem(error, area: "reviews") }
       }
@@ -118,10 +121,9 @@ import RealmSwift
         guard valid, let app = db.object(ofType: AppModel.self, forPrimaryKey: AppModel.key(account, id)) else { return }
         for (platform, info) in values {
           guard let number = info.upcomingVersion ?? info.liveVersion else { continue }
-          let key = id + "/" + platform.rawValue
           let state = number + "/" + info.stateKey
-          if history.changed(key, value: state) {
-            events.append((AlertEvent(kind: .status, app: id, item: platform.rawValue + "/" + state),
+          if let event = history.transition(app: id, platform: platform.rawValue, state: state) {
+            events.append((event,
                            app.name + " · " + platform.rawValue + " " + number))
           }
         }

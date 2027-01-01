@@ -74,7 +74,7 @@ struct InboxItem: Identifiable {
     return feed
   }
 
-  func mergeAlerts(_ entries: [ReviewEntry], id: String, apps: [(String, String)]) async {
+  func mergeAlerts(_ entries: [ReviewEntry], hasMore: Bool, id: String, apps: [(String, String)]) async {
     let token = generation
     if !restored, let disk {
       let stored = await disk.read(.inbox, as: [String: Snapshot].self) ?? [:]
@@ -82,7 +82,14 @@ struct InboxItem: Identifiable {
       cache.merge(stored) { current, saved in current.refreshed >= saved.refreshed ? current : saved }
       restored = true
     }
-    cache[id] = Snapshot(entries: entries, refreshed: now(), complete: entries.count < 50)
+    guard !loading, generation == token, !Task.isCancelled else { return }
+    // A paginated alert cannot certify or refresh the unseen tail.
+    var seen = Set<String>()
+    var merged = entries.filter { seen.insert($0.id).inserted }
+    if hasMore, let previous = cache[id], previous.canDisplay(at: now()) {
+      merged += previous.entries.filter { seen.insert($0.id).inserted }
+    }
+    cache[id] = Snapshot(entries: merged, refreshed: now(), retry: hasMore, complete: !hasMore)
     publish(apps)
     await disk?.write(cache, to: .inbox)
   }
