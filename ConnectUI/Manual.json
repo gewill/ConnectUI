@@ -15,7 +15,7 @@
           },
           {
             "title": "切换团队",
-            "body": "点按顶部横幅中的团队名称，或前往「账户」，在 North Studio 和 Coral Labs 之间切换。比较两个团队的收入曲线，再打开应用查看版本与评论。"
+            "body": "点按顶部横幅中的团队名称，或前往「账户」，在 North Studio 和 Coral Labs 之间切换。为两个团队都选择「30天」，比较收入曲线，再打开应用查看版本与评论。"
           },
           {
             "title": "小组件与通知",
@@ -359,7 +359,7 @@
           },
           {
             "title": "Switch teams",
-            "body": "Select the team name in the banner or open Accounts to switch between North Studio and Coral Labs. Compare their revenue trends, then open an app to see its versions and reviews."
+            "body": "Select the team name in the banner or open Accounts to switch between North Studio and Coral Labs. Select 30 days for both teams to compare revenue trends, then open an app to see its versions and reviews."
           },
           {
             "title": "Widgets and notifications",
@@ -699,11 +699,11 @@
         "steps": [
           {
             "title": "示範模式",
-            "body": "在「設定」選擇「體驗示範」。尚未連接帳號時，也可以從「總覽」或「App」進入。"
+            "body": "在「設定」選擇「體驗示範」。尚未連接帳號時，也可以從「總覽」或「應用」進入。"
           },
           {
             "title": "切換團隊",
-            "body": "點一下頂端橫幅中的團隊名稱，或前往「帳號」，在 North Studio 和 Coral Labs 之間切換。比較兩個團隊的收益曲線，再開啟 App 查看版本與評論。"
+            "body": "點一下頂端橫幅中的團隊名稱，或前往「帳號」，在 North Studio 和 Coral Labs 之間切換。為兩個團隊都選擇「30天」，比較收益曲線，再開啟 App 查看版本與評論。"
           },
           {
             "title": "小工具與通知",
@@ -1047,7 +1047,7 @@
           },
           {
             "title": "チームを切り替える",
-            "body": "上部のバナーのチーム名を選ぶか、アカウント画面で North Studio と Coral Labs を切り替えます。収益の推移を比較し、アプリを開いてバージョンやレビューを確認しましょう。"
+            "body": "上部のバナーのチーム名を選ぶか、アカウント画面で North Studio と Coral Labs を切り替えます。両チームで「30日」を選択して収益の推移を比較し、アプリを開いてバージョンやレビューを確認しましょう。"
           },
           {
             "title": "ウィジェットと通知",
@@ -1352,7 +1352,7 @@
       {
         "id": "pro",
         "title": "ConnectUI Pro",
-        "intro": "複数の App Store Connect アカウントを保存して切り替えられます。 1つのアカウントで他の全機能を無料で使えます。",
+        "intro": "複数の App Store Connect アカウントを保存して切り替えられます。1つのアカウントで他の全機能を無料で使えます。",
         "steps": [
           {
             "title": "複数アカウントを有効にする",
@@ -1391,7 +1391,7 @@
           },
           {
             "title": "팀 전환",
-            "body": "상단 배너의 팀 이름을 누르거나 계정 화면에서 North Studio와 Coral Labs 간에 전환하세요. 수익 추이를 비교하고 앱을 열어 버전과 리뷰를 확인하세요."
+            "body": "상단 배너의 팀 이름을 누르거나 계정 화면에서 North Studio와 Coral Labs 간에 전환하세요. 두 팀 모두 기간을 30일로 설정해 수익 추이를 비교하고 앱을 열어 버전과 리뷰를 확인하세요."
           },
           {
             "title": "위젯 및 알림",
@@ -1735,7 +1735,7 @@
           },
           {
             "title": "Cambiar de equipo",
-            "body": "Toca el nombre del equipo en la barra superior o abre Cuentas para alternar entre North Studio y Coral Labs. Compara sus ingresos y abre una app para ver sus versiones y reseñas."
+            "body": "Toca el nombre del equipo en la barra superior o abre Cuentas para alternar entre North Studio y Coral Labs. Selecciona 30 días para ambos equipos, compara sus ingresos y abre una app para ver sus versiones y reseñas."
           },
           {
             "title": "Widgets y notificaciones",
@@ -2079,7 +2079,7 @@
           },
           {
             "title": "Changer d’équipe",
-            "body": "Touchez le nom dans le bandeau ou ouvrez Comptes pour passer de North Studio à Coral Labs. Comparez leurs revenus, puis ouvrez une app pour consulter ses versions et ses avis."
+            "body": "Touchez le nom dans le bandeau ou ouvrez Comptes pour passer de North Studio à Coral Labs. Sélectionnez 30 jours pour les deux équipes et comparez leurs revenus, puis ouvrez une app pour consulter ses versions et ses avis."
           },
           {
             "title": "Widgets et notifications",
@@ -2423,7 +2423,7 @@
           },
           {
             "title": "Team wechseln",
-            "body": "Wähle den Teamnamen im Banner oder öffne die Accountliste, um zwischen North Studio und Coral Labs zu wechseln. Vergleiche die Umsätze und öffne eine App für Versionen und Rezensionen."
+            "body": "Wähle den Teamnamen im Banner oder öffne die Accountliste, um zwischen North Studio und Coral Labs zu wechseln. Wähle für beide Teams 30 Tage aus, vergleiche die Umsätze und öffne eine App für Versionen und Rezensionen."
           },
           {
             "title": "Widgets und Mitteilungen",
