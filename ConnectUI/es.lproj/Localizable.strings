@@ -286,6 +286,9 @@
 "Awaiting approval" = "Pendiente de aprobación";
 "Purchase failed. Try again." = "Error de compra. Inténtalo de nuevo.";
 "No Pro purchase found." = "No se encontró ninguna compra de Pro.";
+"Restore cancelled." = "Restauración cancelada.";
+"Check your connection and restore again." = "Comprueba la conexión y vuelve a restaurar las compras.";
+"Could not sync purchases. Check your App Store sign-in and try again." = "No se pudieron sincronizar las compras. Comprueba que hayas iniciado sesión en el App Store e inténtalo de nuevo.";
 "Restore failed. Try again." = "No se pudo restaurar. Inténtalo de nuevo.";
 "Total tips" = "Total de propinas";
 "Small tip" = "Propina pequeña";

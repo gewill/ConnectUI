@@ -286,6 +286,9 @@
 "Awaiting approval" = "Genehmigung ausstehend";
 "Purchase failed. Try again." = "Kauf fehlgeschlagen. Bitte erneut versuchen.";
 "No Pro purchase found." = "Kein Pro-Kauf gefunden.";
+"Restore cancelled." = "Wiederherstellung abgebrochen.";
+"Check your connection and restore again." = "Überprüfe deine Verbindung und starte die Wiederherstellung erneut.";
+"Could not sync purchases. Check your App Store sign-in and try again." = "Käufe konnten nicht synchronisiert werden. Prüfe, ob du im App Store angemeldet bist, und versuche es erneut.";
 "Restore failed. Try again." = "Wiederherstellung fehlgeschlagen. Bitte erneut versuchen.";
 "Total tips" = "Trinkgelder insgesamt";
 "Small tip" = "Kleines Trinkgeld";

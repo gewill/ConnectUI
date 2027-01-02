@@ -286,6 +286,9 @@
 "Awaiting approval" = "승인 대기 중";
 "Purchase failed. Try again." = "구매에 실패했습니다. 다시 시도하세요.";
 "No Pro purchase found." = "Pro 구매 내역이 없습니다.";
+"Restore cancelled." = "복원이 취소되었습니다.";
+"Check your connection and restore again." = "네트워크 연결을 확인한 후 다시 복원하세요.";
+"Could not sync purchases. Check your App Store sign-in and try again." = "구매 내역을 동기화할 수 없습니다. App Store 로그인 상태를 확인하고 다시 시도하세요.";
 "Restore failed. Try again." = "복원에 실패했습니다. 다시 시도하세요.";
 "Total tips" = "총 후원 횟수";
 "Small tip" = "작은 후원";

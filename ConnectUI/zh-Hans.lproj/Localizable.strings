@@ -286,6 +286,9 @@
 "Awaiting approval" = "等待批准";
 "Purchase failed. Try again." = "购买失败，请重试。";
 "No Pro purchase found." = "未找到 Pro 购买记录。";
+"Restore cancelled." = "已取消恢复。";
+"Check your connection and restore again." = "请检查网络连接后重新恢复。";
+"Could not sync purchases. Check your App Store sign-in and try again." = "无法同步购买记录。请检查 App Store 登录状态后重试。";
 "Restore failed. Try again." = "恢复购买失败，请重试。";
 "Total tips" = "累计打赏次数";
 "Small tip" = "小额打赏";

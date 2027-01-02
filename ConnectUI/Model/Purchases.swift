@@ -152,7 +152,7 @@ struct TipLedger: Codable, Equatable {
       where transaction.productID == ShopItem.pro.id && transaction.productType == .nonConsumable {
       if transaction.revocationDate == nil { active = true }
     }
-    if current == revision { pro = active }
+    if current == revision && !Task.isCancelled { pro = active }
   }
 
   func load() async {
@@ -219,15 +219,37 @@ struct TipLedger: Codable, Equatable {
     defer { busy = false }
     do {
       try await AppStore.sync()
+      await refresh()
       if tipHistory {
         // A scan started before sync may have an older snapshot.
-        await refresh()
         message = await refreshTips(force: true) ? "Tip history checked." : "Restore failed. Try again."
       } else {
-        await refresh()
+        // macOS can finish sync before the entitlement snapshot catches up.
+        // Never repeat sync (which can prompt) or grant access from history.
+        for delay in [250, 750, 1000] {
+          guard !pro else { break }
+          try await Task.sleep(for: .milliseconds(delay))
+          await refresh()
+        }
+        try Task.checkCancellation()
         message = pro ? "Pro restored." : "No Pro purchase found."
       }
-    } catch { message = "Restore failed. Try again." }
+    } catch is CancellationError {
+      return
+    } catch {
+      message = Self.restoreFailure(error)
+    }
+  }
+
+  static func restoreFailure(_ error: Error) -> LocalizedStringKey {
+    switch error {
+    case StoreKitError.userCancelled:
+      return "Restore cancelled."
+    case StoreKitError.networkError, is URLError:
+      return "Check your connection and restore again."
+    default:
+      return "Could not sync purchases. Check your App Store sign-in and try again."
+    }
   }
 
   func clearMessage() { if !busy { message = nil } }

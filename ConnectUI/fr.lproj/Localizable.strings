@@ -286,6 +286,9 @@
 "Awaiting approval" = "En attente d’approbation";
 "Purchase failed. Try again." = "Échec de l’achat. Réessayez.";
 "No Pro purchase found." = "Aucun achat Pro trouvé.";
+"Restore cancelled." = "Restauration annulée.";
+"Check your connection and restore again." = "Vérifiez votre connexion et relancez la restauration.";
+"Could not sync purchases. Check your App Store sign-in and try again." = "Synchronisation des achats impossible. Vérifiez votre connexion à l’App Store et réessayez.";
 "Restore failed. Try again." = "Échec de la restauration. Réessayez.";
 "Total tips" = "Total des pourboires";
 "Small tip" = "Petit pourboire";

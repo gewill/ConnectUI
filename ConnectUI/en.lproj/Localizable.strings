@@ -286,6 +286,9 @@
 "Awaiting approval" = "Awaiting approval";
 "Purchase failed. Try again." = "Purchase failed. Try again.";
 "No Pro purchase found." = "No Pro purchase found.";
+"Restore cancelled." = "Restore cancelled.";
+"Check your connection and restore again." = "Check your connection and restore again.";
+"Could not sync purchases. Check your App Store sign-in and try again." = "Could not sync purchases. Check your App Store sign-in and try again.";
 "Restore failed. Try again." = "Restore failed. Try again.";
 "Total tips" = "Total tips";
 "Small tip" = "Small tip";

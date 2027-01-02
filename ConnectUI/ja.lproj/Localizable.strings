@@ -286,6 +286,9 @@
 "Awaiting approval" = "承認待ち";
 "Purchase failed. Try again." = "購入できませんでした。再試行してください。";
 "No Pro purchase found." = "Pro の購入履歴がありません。";
+"Restore cancelled." = "復元をキャンセルしました。";
+"Check your connection and restore again." = "ネットワーク接続を確認し、もう一度復元してください。";
+"Could not sync purchases. Check your App Store sign-in and try again." = "購入履歴を同期できませんでした。App Store のサインイン状況を確認して再試行してください。";
 "Restore failed. Try again." = "復元できませんでした。再試行してください。";
 "Total tips" = "チップの合計回数";
 "Small tip" = "少額のチップ";

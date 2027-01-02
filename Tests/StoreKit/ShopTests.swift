@@ -76,6 +76,55 @@ final class ShopTests: XCTestCase {
     XCTAssertEqual(shop.tips, 1)
   }
 
+  @MainActor func testImmediateProRestoreAndRefund() async throws {
+    let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Products", withExtension: "storekit"))
+    let session = try SKTestSession(contentsOf: url)
+    session.resetToDefaultState()
+    session.disableDialogs = true
+    session.clearTransactions()
+    defer { session.clearTransactions(); session.resetToDefaultState() }
+    let buyer = Purchases(file: file)
+    await buyer.start()
+    await buyer.load()
+    await buyer.buy(.pro)
+    XCTAssertTrue(buyer.pro)
+    let restored = Purchases(file: file)
+    await restored.restore()
+    XCTAssertTrue(restored.pro)
+    XCTAssertEqual(restored.message, "Pro restored.")
+    let purchase = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == ShopItem.pro.id })
+    try session.refundTransaction(identifier: purchase.identifier)
+    await restored.restore()
+    XCTAssertFalse(restored.pro)
+    XCTAssertEqual(restored.message, "No Pro purchase found.")
+  }
+
+  @MainActor func testRestoreFailures() async throws {
+    let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Products", withExtension: "storekit"))
+    let session = try SKTestSession(contentsOf: url)
+    session.resetToDefaultState()
+    session.disableDialogs = true
+    session.clearTransactions()
+    defer { session.clearTransactions(); session.resetToDefaultState() }
+    let shop = Purchases(file: file)
+    try await session.setSimulatedError(.generic(.userCancelled), forAPI: .appStoreSync)
+    await shop.restore()
+    XCTAssertEqual(shop.message, "Restore cancelled.")
+    XCTAssertFalse(shop.pro)
+    XCTAssertFalse(shop.busy)
+    // StoreKitTest can wrap simulated network failures in an unknown system error.
+    let offline = StoreKitError.networkError(URLError(.notConnectedToInternet))
+    XCTAssertEqual(Purchases.restoreFailure(offline), "Check your connection and restore again.")
+    try await session.setSimulatedError(.generic(.unknown), forAPI: .appStoreSync)
+    await shop.restore()
+    XCTAssertEqual(shop.message, "Could not sync purchases. Check your App Store sign-in and try again.")
+    XCTAssertFalse(shop.pro)
+    try await session.setSimulatedError(nil, forAPI: .appStoreSync)
+    await shop.restore()
+    XCTAssertEqual(shop.message, "No Pro purchase found.")
+    XCTAssertFalse(shop.pro)
+  }
+
   @MainActor func testLocalStore() async throws {
     let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Products", withExtension: "storekit"))
     let session = try SKTestSession(contentsOf: url)
