@@ -479,6 +479,18 @@ struct ReportChecks {
   }
 
   static func main() async throws {
+    let utc = TimeZone(secondsFromGMT: 0)!
+    let asia = TimeZone(identifier: "Asia/Shanghai")!
+    let midnight = ISO8601DateFormatter().date(from: "2027-03-15T07:00:00Z")!
+    precondition(ReportDay(now: midnight.addingTimeInterval(-1), zone: asia).stamp == 20270312)
+    for zone in [utc, asia, TimeZone(identifier: "America/Los_Angeles")!] {
+      let selection = ReportDay(now: midnight, zone: zone)
+      var local = Calendar(identifier: .gregorian)
+      local.timeZone = zone
+      let traveling = ReportDay.localDate(ReportDay(now: midnight, zone: asia).end, from: asia, to: zone)
+      precondition(traveling == selection.end)
+      precondition(selection.stamp == 20270313 && local.component(.day, from: selection.end) == 13)
+    }
     try await checkExchangeRates()
     checkPrefetchPolicy()
     checkEntryOrder()
@@ -490,6 +502,17 @@ struct ReportChecks {
     let config = Realm.Configuration(inMemoryIdentifier: UUID().uuidString,
                                      objectTypes: [SaleModel.self, CurrencyModel.self])
     let db = try await Realm(configuration: config)
+    let choice = ReportViewModel(realm: db, selectionAccount: "first", source: { nil }, refreshRates: false)
+    choice.selectedDate = midnight
+    choice.reportRange = .day30
+    let restarted = ReportViewModel(realm: db, selectionAccount: "first", source: { nil }, refreshRates: false)
+    precondition(restarted.selectedDate == midnight && restarted.reportRange == .day30)
+    let other = ReportViewModel(realm: db, selectionAccount: "second", source: { nil }, refreshRates: false)
+    precondition(other.reportRange == .day7 && other.selectedDate == ReportDay(now: .now).end)
+    let tomorrow = Date().addingTimeInterval(86400)
+    precondition(restarted.advanceReportingDay(now: tomorrow))
+    precondition(restarted.selectedDate == ReportDay(now: tomorrow).end && restarted.reportRange == .day7)
+    precondition(!restarted.advanceReportingDay(now: tomorrow))
     let first = try fixture(units: 3)
     let replacement = try fixture(units: 1)
     let day = "2026-12-28"

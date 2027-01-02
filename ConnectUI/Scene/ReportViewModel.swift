@@ -301,6 +301,31 @@ extension Array where Element == SalesEntry {
   }
 }
 
+// Use the same Pacific reporting day everywhere. DatePicker consumes a local
+// calendar date, so reconstruct noon instead of shifting by 48 hours across DST.
+struct ReportDay {
+  let stamp: Int
+  let end: Date
+
+  static func localDate(_ date: Date, from source: TimeZone, to target: TimeZone) -> Date {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = source
+    var parts = calendar.dateComponents([.year, .month, .day], from: date)
+    parts.hour = 12
+    calendar.timeZone = target
+    return calendar.date(from: parts) ?? date
+  }
+
+  init(now: Date, zone: TimeZone = .current) {
+    var pacific = Calendar(identifier: .gregorian)
+    pacific.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let cutoff = pacific.date(byAdding: .day, value: -2, to: now)!
+    let parts = pacific.dateComponents([.year, .month, .day], from: cutoff)
+    stamp = parts.year! * 10000 + parts.month! * 100 + parts.day!
+    end = Self.localDate(cutoff, from: pacific.timeZone, to: zone)
+  }
+}
+
 @MainActor final class ReportViewModel: ObservableObject {
   private(set) var totalSaleModel: SaleReportModel?
   struct ProductRow: Identifiable {
@@ -425,7 +450,33 @@ extension Array where Element == SalesEntry {
   private(set) var task: Task<Void, Never>?
   private var token: NotificationToken?
 
-  init(realm: Realm, source: @escaping () -> SalesSource? = SalesSource.current, refreshRates: Bool = true) {
+  private var selectionScope: String?
+  private var reportingDay: Int?
+  private var reportingZone: String?
+
+  // Preserve explicit choices for this reporting day, including process restarts.
+  // Old global filters must not silently pin another account to a historical date.
+  @discardableResult func advanceReportingDay(now: Date = .now) -> Bool {
+    guard let scope = selectionScope else { return false }
+    let day = ReportDay(now: now)
+    let zone = TimeZone.current
+    guard reportingDay != day.stamp || reportingZone != zone.identifier else { return false }
+    reportingDay = day.stamp
+    reportingZone = zone.identifier
+    let defaults = UserDefaults.standard
+    let savedZone = defaults.string(forKey: scope + ".zone").flatMap(TimeZone.init(identifier:))
+    if defaults.integer(forKey: scope + ".stamp") != day.stamp || savedZone == nil {
+      selectedDate = day.end
+      reportRange = .day7
+      defaults.set(day.stamp, forKey: scope + ".stamp")
+    } else if let savedZone, savedZone.identifier != zone.identifier {
+      selectedDate = ReportDay.localDate(selectedDate, from: savedZone, to: zone)
+    }
+    defaults.set(zone.identifier, forKey: scope + ".zone")
+    return true
+  }
+
+  init(realm: Realm, selectionAccount: String? = nil, source: @escaping () -> SalesSource? = SalesSource.current, refreshRates: Bool = true) {
     self.realm = realm
     if let scope = realm.demoScope {
       _selectedDate = AppStorage(wrappedValue: Date.now.addingTimeInterval(-172800), scope + ".date")
@@ -434,6 +485,13 @@ extension Array where Element == SalesEntry {
     } else { self.source = source }
     currencyModels = realm.objects(CurrencyModel.self)
     self.refreshRates = refreshRates && realm.demoScope == nil
+    if realm.demoScope == nil, let selectionAccount {
+      let scope = "sales.selection." + AlertOptions.digest(selectionAccount)
+      selectionScope = scope
+      _selectedDate = AppStorage(wrappedValue: ReportDay(now: .now).end, scope + ".date")
+      _reportRange = AppStorage(wrappedValue: .day7, scope + ".range")
+      advanceReportingDay()
+    }
     databaseToken = realm.observe { [weak self] _, _ in self?.cacheValid = false }
     token = currencyModels.observe { [weak self] change in
       guard let self, case .update = change, let accountID else { return }

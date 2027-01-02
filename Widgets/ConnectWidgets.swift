@@ -134,7 +134,13 @@ struct DashboardView: View {
         else if !small { Text("ConnectUI").font(.caption2.bold()) }
       }.foregroundStyle(ink)
       if let data = snapshot, !data.hidden {
-        content(data).privacySensitive()
+        if data.isPending(section) {
+          Spacer(minLength: 0)
+          Label("Open ConnectUI", systemImage: "arrow.triangle.2.circlepath").font(.caption)
+          Spacer(minLength: 0)
+        } else {
+          content(data).privacySensitive()
+        }
       } else {
         Spacer(minLength: 0)
         Image(systemName: snapshot == nil ? "arrow.up.forward.app" : "lock.fill").font(.title2)

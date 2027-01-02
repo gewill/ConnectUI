@@ -2,6 +2,7 @@ import Combine
 import CryptoKit
 import Foundation
 import WidgetKit
+import RealmSwift
 
 // One writer for all windows. Queue account invalidations behind already submitted
 // writes; a retired window can never enqueue another user's values after them.
@@ -29,7 +30,18 @@ import WidgetKit
     let owner = Data(SHA256.hash(data: Data(store.connectKeyModel.id.utf8)))
     UserDefaults.standard.set(owner, forKey: "widgets.owner")
     UserDefaults.standard.removeObject(forKey: key)
-    queue.sync { commit(nil) }
+    // Atomically replace the old scope, even when settings still covers the
+    // workspace. Never let the widget read the previous account as a fallback.
+    var next: DashboardSnapshot?
+    if store.connectKeyModel.hasAccount && !store.clearing {
+      var placeholder = DashboardSnapshot(scope: scope)
+      placeholder.pending = true
+      placeholder.hidden = UserDefaults.standard.bool(forKey: DashboardSnapshot.hideKey)
+      placeholder.language = AppLanguage.shared.selection.identifier
+      placeholder.accent = UserDefaults.standard.string(forKey: WorkspaceAccent.preferenceKey) ?? "indigo"
+      next = placeholder
+    }
+    queue.sync { commit(next) }
   }
 
   static func resolve(_ url: URL) -> DashboardSnapshot.Route? {
@@ -49,8 +61,8 @@ import WidgetKit
 
   private nonisolated static func commit(_ value: DashboardSnapshot?) {
     #if DEBUG
-    // The isolated screenshot host must never replace desktop widget data.
-    if Bundle.main.bundleIdentifier == "org.gewill.ConnectUI.GuidePreview" { return }
+    // CLI checks and preview hosts can resolve the real Mac App Group too.
+    guard Bundle.main.bundleIdentifier == "org.gewill.ConnectUI" else { return }
     #endif
     guard let file = DashboardFile.shared else { return }
     if let value, value == file.read() { return }
@@ -64,6 +76,22 @@ import WidgetKit
 }
 
 @MainActor final class DashboardPublisher {
+  static func restoreCached(realm: Realm) async {
+    let account = store.connectKeyModel
+    guard account.hasAccount, !store.clearing, !store.vaultUnavailable else { return }
+    let session = store.sessionID
+    let scope = DashboardWriter.scope
+    let catalog = AppsListViewModel(realm: realm, accountID: account.id)
+    let inbox = store.reviewInbox()
+    await inbox.restoreForWidgets(catalog.inboxApps)
+    guard !Task.isCancelled, session == store.sessionID, scope == DashboardWriter.scope,
+          !store.clearing, DashboardFile.shared?.read()?.pending == true else { return }
+    let sales = ReportViewModel(realm: realm, selectionAccount: account.id, refreshRates: false)
+    sales.restoreSelectedPeriod(account: account.id)
+    let publisher = DashboardPublisher(catalog: catalog, sales: sales, inbox: inbox)
+    publisher.refresh(cacheOnly: true)
+  }
+
   private let session = store.sessionID
   private let catalog: AppsListViewModel
   private let sales: ReportViewModel
@@ -75,6 +103,9 @@ import WidgetKit
     self.sales = sales
     self.inbox = inbox
     let events = [
+      catalog.$isLoading.map { _ in () }.eraseToAnyPublisher(),
+      sales.$isLoadingPage.map { _ in () }.eraseToAnyPublisher(),
+      inbox.$loading.map { _ in () }.eraseToAnyPublisher(),
       catalog.$versionDetails.map { _ in () }.eraseToAnyPublisher(),
       catalog.$lastUpdated.map { _ in () }.eraseToAnyPublisher(),
       sales.$coverage.map { _ in () }.eraseToAnyPublisher(),
@@ -87,7 +118,7 @@ import WidgetKit
       .sink { [weak self] in self?.refresh() }
   }
 
-  func refresh(preservingUnloaded: Bool = false) {
+  func refresh(preservingUnloaded: Bool = false, cacheOnly: Bool = false) {
     guard session == store.sessionID, !store.clearing,
           store.connectKeyModel.hasAccount, catalog.accountID == store.connectKeyModel.id else { return }
     let defaults = UserDefaults.standard
@@ -124,11 +155,20 @@ import WidgetKit
               stars: $0.review.rating, date: $0.review.date)
       }
     }
+    if !value.hidden && (cacheOnly || catalog.isLoading || sales.isLoadingPage || inbox.loading ||
+        (!preservingUnloaded && !catalog.appModels.isEmpty && value.reviewDate == nil && inbox.failure == nil) ||
+        (sales.coverage.days.isEmpty && catalog.lastUpdated == nil && !preservingUnloaded)) {
+      value.pending = true
+    }
     // A background launch has no window and may only have loaded one source.
     if preservingUnloaded, !value.hidden, let old = DashboardFile.shared?.read(),
        old.scope == value.scope, !old.hidden {
       if inbox.updateRange() == nil { value.reviewDate = old.reviewDate; value.reviews = old.reviews }
-      if value.versionDate == nil { value.versionDate = old.versionDate }
+      if value.versions.isEmpty && catalog.lastUpdated == nil {
+        value.versions = old.versions
+        value.appCount = old.appCount
+        value.versionDate = old.versionDate
+      }
     }
     DashboardWriter.publish(value, session: session)
   }

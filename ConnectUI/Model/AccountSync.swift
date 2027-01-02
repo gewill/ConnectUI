@@ -30,7 +30,13 @@ struct AccountSnapshot: Sendable {
         continue
       }
       if let existing = result.keys.first(where: { $0.id == id }) {
-        if existing.cloudID != key.cloudID { conflict = true }
+        // Identical credentials can coexist without opting a local copy into sync.
+        // Never attach a cloud deletion token or replace the device's nickname.
+        if existing.cloudID != key.cloudID {
+          let sameLocalKey = existing.cloudID == nil && !existing.truePrivateKey.isEmpty
+            && existing.truePrivateKey == key.truePrivateKey
+          if !sameLocalKey { conflict = true }
+        }
       } else {
         try result.save(key, replacing: nil)
       }

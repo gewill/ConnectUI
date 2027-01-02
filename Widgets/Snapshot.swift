@@ -78,6 +78,16 @@ struct DashboardSnapshot: Codable, Equatable {
   var language = "en"
   var hidden = false
   var sample: Bool?
+  var pending: Bool?
+
+  func isPending(_ kind: DashboardKind) -> Bool {
+    guard !hidden, pending == true else { return false }
+    switch kind {
+    case .overview, .sales: return sales == nil || sales?.partial == true
+    case .reviews: return reviews.isEmpty
+    case .status: return versions.isEmpty
+    }
+  }
   var sales: Sales?
   var versions: [Version] = []
   var reviews: [Review] = []

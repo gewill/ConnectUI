@@ -40,6 +40,7 @@ struct InboxItem: Identifiable {
   private var details: [String: ReviewFeed] = [:]
   private var publishedApps: [(String, String)] = []
   private var activeIDs: Set<String> = []
+  private var lastLoadCancelled = false
   private var generation = UUID()
   private let makeFeed: @MainActor (String) -> ReviewFeed
   private let now: () -> Date
@@ -72,6 +73,21 @@ struct InboxItem: Identifiable {
     }
     details[id] = feed
     return feed
+  }
+
+  // Restore only authorized, unexpired rows. A foreground load supersedes this read.
+  func restoreForWidgets(_ apps: [(String, String)]) async {
+    guard !apps.isEmpty, !restored, !loading, let disk,
+          !UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue) else { return }
+    let token = generation
+    let stored = await disk.read(.inbox, as: [String: Snapshot].self) ?? [:]
+    guard generation == token, !restored, !loading, !Task.isCancelled else { return }
+    let ids = Set(apps.map { $0.0 })
+    let instant = now()
+    cache = stored.filter { ids.contains($0.key) && $0.value.canDisplay(at: instant) }
+    restored = true
+    showingCachedReviews = cache.values.contains { $0.needsRefresh(at: instant, reviewing: false) }
+    publish(apps)
   }
 
   func mergeAlerts(_ entries: [ReviewEntry], hasMore: Bool, id: String, apps: [(String, String)]) async {
@@ -129,11 +145,12 @@ struct InboxItem: Identifiable {
     guard !Task.isCancelled else { return }
     let ids = Set(apps.map { $0.0 })
     if loading && ids == activeIDs {
-      // A page change can arrive while the overview is refreshing only a subset.
-      guard reviewing || force else { return }
+      // Navigation can cancel the first reader while the replacement view
+      // is already waiting. Only take over a cancelled load in the same session.
       let current = generation
       for await busy in $loading.values where !busy { break }
-      guard !Task.isCancelled, current == generation, failure == nil else { return }
+      guard !Task.isCancelled, current == generation, failure == nil,
+            reviewing || force || lastLoadCancelled else { return }
     }
     // Fresh data is already sorted and visible. Check names as well as IDs
     // so a catalog rename still updates the review rows.
@@ -148,7 +165,12 @@ struct InboxItem: Identifiable {
     activeIDs = ids
     let token = UUID()
     generation = token
-    defer { if token == generation { loading = false } }
+    defer {
+      if token == generation {
+        lastLoadCancelled = Task.isCancelled
+        loading = false
+      }
+    }
     let bypass = force || UserDefaults.standard.bool(forKey: UserDefaultsKeys.requestDataIgnoreCaches.rawValue)
     if !restored, !apps.isEmpty, !bypass, let disk {
       loading = true

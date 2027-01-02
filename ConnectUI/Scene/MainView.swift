@@ -47,6 +47,11 @@ struct MainView: View {
       pathManager.path = []
       pathManager.widgetRequest = .init(route: route)
     }
+    // The workspace's task may be suspended underneath the account settings.
+    .task(id: store.sessionID) {
+      guard !pathManager.path.isEmpty, store.demoTeam == nil else { return }
+      await DashboardPublisher.restoreCached(realm: realm)
+    }
     .onChange(of: store.sessionID) { _ in
       pathManager.requestedReview = nil
       pathManager.widgetRequest = nil

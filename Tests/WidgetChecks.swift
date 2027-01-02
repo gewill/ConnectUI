@@ -17,10 +17,19 @@ import Foundation
     precondition(file.read() == nil)
     var a = DashboardSnapshot(scope: UUID(), accent: "forest", language: "zh-Hans")
     let date = Date(timeIntervalSinceReferenceDate: 12345)
+    a.pending = true
+    precondition(DashboardKind.allCases.allSatisfy { a.isPending($0) })
+    a.sales = .init(amount: 0, units: 0, range: "week", partial: true, points: [], updated: date)
+    precondition(a.isPending(.sales) && a.isPending(.overview))
+    a.pending = nil
+    precondition(!a.isPending(.sales))
+    a.pending = true
     a.appCount = 1
     a.versions = [.init(app: "20", name: "Private", platform: "Mac", number: "2", state: "rejected")]
     a.reviews = [.init(app: "20", id: "9", name: "Private", title: "Private", stars: 4, date: date)]
-    a.sales = .init(amount: -42, units: 2, range: "yesterday", partial: true, points: [1, -43], updated: date)
+    a.sales = .init(amount: -42, units: 2, range: "yesterday", partial: false, points: [1, -43], updated: date)
+    precondition(DashboardKind.allCases.allSatisfy { !a.isPending($0) })
+    a.pending = nil
     try file.write(a)
     precondition(file.read() == a)
     // Older snapshots lack both keys.

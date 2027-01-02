@@ -95,7 +95,7 @@ import RealmSwift
     }
     if valid && shouldUpdateWidgets {
       db.refresh()
-      let sales = ReportViewModel(realm: db, refreshRates: false)
+      let sales = ReportViewModel(realm: db, selectionAccount: account, refreshRates: false)
       sales.restoreSelectedPeriod(account: account)
       let catalog = AppsListViewModel(realm: db, accountID: account)
       let publisher = DashboardPublisher(catalog: catalog, sales: sales, inbox: store.reviewInbox())

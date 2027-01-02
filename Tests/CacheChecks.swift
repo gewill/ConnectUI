@@ -133,7 +133,17 @@ struct CacheChecks {
     let offlineSnapshot = try AccountSnapshot().merge(into: linked)
     precondition(offlineSnapshot.book == linked)
     let duplicate = try remote.merge(into: AccountBook(keys: [a], selected: a.id))
-    precondition(duplicate.conflict && duplicate.book.current.cloudID == nil)
+    precondition(!duplicate.conflict && duplicate.book.current == a)
+    var named = a
+    named.nickname = "Keep local"
+    named.privateKey = "  fixture\n"
+    let same = try remote.merge(into: AccountBook(keys: [named], selected: a.id))
+    precondition(!same.conflict && same.book.current == named)
+    let localAfterDeletion = try AccountSnapshot(deleted: [tokenA]).merge(into: same.book)
+    precondition(localAfterDeletion.book == same.book)
+    named.privateKey = "different"
+    let different = try remote.merge(into: AccountBook(keys: [named], selected: a.id))
+    precondition(different.conflict && different.book.current == named)
     var stale = shared
     stale.nickname = "Edited while offline"
     let deletion = AccountSnapshot(records: [tokenA: stale], deleted: [tokenA])
@@ -325,6 +335,12 @@ struct CacheChecks {
     }
     let names = [("42", "Example")]
     await inbox().load(names)
+    let warm = inbox()
+    await warm.restoreForWidgets(names)
+    precondition(reads == 1 && warm.items.first?.appID == "42")
+    let filtered = inbox()
+    await filtered.restoreForWidgets([("other", "Other")])
+    precondition(filtered.items.isEmpty && reads == 1)
     let restored = inbox()
     await restored.load(names)
     precondition(reads == 1 && restored.items.first?.review.body == sample.attributes?.body)
@@ -361,6 +377,8 @@ struct CacheChecks {
     precondition(offlineRestart.items.count == 1 && reads == 4)
     clock.addTimeInterval(86400 - 600)
     let tooOld = inbox()
+    await tooOld.restoreForWidgets(names)
+    precondition(tooOld.items.isEmpty && reads == 4)
     await tooOld.load(names)
     precondition(tooOld.items.isEmpty && reads == 5)
     offline = false

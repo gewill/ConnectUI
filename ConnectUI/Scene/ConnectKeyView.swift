@@ -7,6 +7,7 @@ struct AccountsView: View {
     let original: String?
   }
   @EnvironmentObject private var store: Store
+  @EnvironmentObject private var navigation: PathManager
   @ObservedObject private var shop = Purchases.shared
   @State private var showPro = false
   @State private var editor: Editor?
@@ -50,8 +51,13 @@ struct AccountsView: View {
               HStack {
                 if key.id != store.book.selected {
                   Button {
-                    if shop.pro { change { try $0.select(key.id) } }
-                    else { showPro = true }
+                    guard shop.pro else { showPro = true; return }
+                    do {
+                      try store.update { try $0.select(key.id) }
+                      // The replacement workspace starts on Overview. Expose it
+                      // so its normal loaders can fill gaps in this account's cache.
+                      navigation.path.removeAll()
+                    } catch { failed = true }
                   } label: {
                     Label("Switch account", systemImage: shop.pro ? "arrow.left.arrow.right" : "lock.fill")
                   }

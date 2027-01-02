@@ -158,7 +158,7 @@ extension View {
 
   init(realm: Realm, accountID: String) {
     catalog = AppsListViewModel(realm: realm, accountID: accountID)
-    sales = ReportViewModel(realm: realm)
+    sales = ReportViewModel(realm: realm, selectionAccount: accountID)
     dashboard = DashboardPublisher(catalog: catalog, sales: sales, inbox: inbox)
   }
 }
@@ -339,6 +339,7 @@ struct NativeWorkspace: View {
     .onChange(of: widgetAccent) { _ in models.dashboard.refresh() }
     .onChange(of: phaseForWidgets) { phase in
       if phase == .background { models.dashboard.refresh() }
+      if phase == .active, sales.advanceReportingDay() { sales.loadApps() }
     }
     .task(id: path.widgetRequest) { openWidget() }
     .onChange(of: page) { selected in
@@ -638,10 +639,15 @@ private struct InboxLoader: View {
   let inbox: ReviewInbox
   let page: WorkspacePage
 
+  private struct LoadID: Equatable {
+    let inbox: ObjectIdentifier
+    let apps: [String]
+  }
+
   var body: some View {
     let apps = catalog.waitingForSummary ? [] : catalog.inboxApps
     Color.clear
-      .task(id: apps.map { $0.0 }) {
+      .task(id: LoadID(inbox: ObjectIdentifier(inbox), apps: apps.map { $0.0 })) {
         guard !catalog.waitingForSummary else { return }
         let activity = sales.appActivityBySKU
         var scores: [String: Int] = [:]

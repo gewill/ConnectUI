@@ -265,6 +265,26 @@ struct ReviewChecks {
 
     // A slow inbox request must not roll back a newer foreground result.
     var racingRequests = 0
+    var suspended: CheckedContinuation<Void, Never>?
+    var starts = 0
+    let switching = ReviewInbox(now: { clock }) { _ in
+      ReviewFeed { _ in
+        starts += 1
+        if starts == 1 { await withCheckedContinuation { suspended = $0 } }
+        try Task.checkCancellation()
+        return CustomerReviewsResponse(data: [first], links: .init(this: "switch"))
+      }
+    }
+    let departing = Task { await switching.load([("a", "A")]) }
+    while suspended == nil { await Task.yield() }
+    let arriving = Task { await switching.load([("a", "A")]) }
+    await Task.yield()
+    departing.cancel()
+    suspended?.resume()
+    await departing.value
+    await arriving.value
+    precondition(starts == 2 && switching.items.count == 1 && !switching.loading)
+    print("Cancelled inbox handoff on account navigation passed")
     let concurrentInbox = ReviewInbox(now: { clock }) { _ in
       ReviewFeed { _ in
         racingRequests += 1
