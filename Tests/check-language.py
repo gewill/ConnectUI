@@ -24,6 +24,20 @@ expected = {"North Studio": "demo", "Coral Labs": "coral"}
 assert teams == list(expected), ("DemoWorkspace.teams changed", teams)
 for lang, guide in books.items():
     assert guide.get("language") == lang, (lang, "manual language", guide.get("language"))
+    widgets, = [p for p in guide["pages"] if p["id"] == "widgets"]
+    assert widgets["images"] == ["widget-sales", "widget-overview", "widget-status", "widget-reviews"]
+    assert len(widgets["steps"]) >= 2, lang
+    for key in ["How to add widgets", "Sales reports", "Overview", "Review status", "Latest reviews",
+                "WidgetGuide.prepare", "WidgetGuide.search", "WidgetGuide.add", "WidgetGuide.drag"]:
+        assert resources[lang][key].strip(), (lang, key)
+    for device in ("Mac", "iPhone", "iPad"):
+        assert device in resources[lang]["WidgetGuide." + device], (lang, device)
+        directory = root / "ManualScreens" / lang
+        if device != "Mac":
+            directory /= device
+        for name in widgets["images"]:
+            image = directory / (name + ".webp")
+            assert image.read_bytes()[8:12] == b"WEBP", image
     demos = [p for p in guide["pages"] if p["id"] == "demo"]
     assert len(demos) == 1, (lang, "expected one demo chapter")
     page = demos[0]

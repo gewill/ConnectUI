@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "Sales and reviews at a glance";
 "Open ConnectUI" = "Open ConnectUI";
 "Widget data hidden" = "Widget data hidden";
+"How to add widgets" = "How to add widgets";
+"WidgetGuide.prepare" = "Open ConnectUI and refresh the overview for the account you want to see.";
+"WidgetGuide.iPhone" = "Touch and hold an empty spot on the iPhone Home Screen until the icons jiggle. Tap Edit, then Add Widget. On older versions, tap +.";
+"WidgetGuide.iPad" = "On your iPad, return to the Home Screen. Touch and hold a blank area, then tap Edit and Add Widget or tap + on older versions.";
+"WidgetGuide.Mac" = "Control-click an empty area of the Mac desktop and choose Edit Widgets.";
+"WidgetGuide.search" = "Search for ConnectUI. Choose Sales reports, Overview, Review status or Latest reviews.";
+"WidgetGuide.add" = "Swipe to choose a size, tap Add Widget, then tap Done.";
+"WidgetGuide.drag" = "Drag the size you want to the desktop, then click Done.";
 "Hide widget data" = "Hide widget data";
 "Reviews" = "Reviews";
 "Notifications" = "Notifications";

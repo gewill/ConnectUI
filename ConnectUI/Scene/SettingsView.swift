@@ -14,6 +14,7 @@ struct SettingsView: View {
   @AppStorage(DashboardSnapshot.hideKey) private var hideWidgets = false
   @State private var showPro = false
   @State private var showTips = false
+  @State private var showWidgetGuide = false
   @EnvironmentObject private var store: Store
   @Environment(\.dynamicTypeSize) private var type
   @Environment(\.workspaceTint) private var tint
@@ -61,6 +62,8 @@ struct SettingsView: View {
       #endif
     }
     .background(tint.opacity(0.046))
+    // Keep the sheet alive when a size change replaces the settings columns.
+    .sheet(isPresented: $showWidgetGuide) { ManualView(chapter: .widgets) }
   }
 
   private var appearanceCard: some View {
@@ -153,10 +156,11 @@ struct SettingsView: View {
         SettingsRow("Tips", "heart", detail: shop.waitingForTips ? Text("Checking tip history…") : shop.tips.map { Text(verbatim: $0.formatted()) })
       }.sheet(isPresented: $showTips) { ShopView(isTip: true) }
       Divider()
-      HStack {
-        Toggle("Hide widget data", isOn: $hideWidgets)
-        ManualButton(chapter: .widgets)
+      Button { showWidgetGuide = true } label: {
+        SettingsRow("How to add widgets", "plus.rectangle.on.rectangle")
       }
+      Divider()
+      Toggle("Hide widget data", isOn: $hideWidgets).frame(minHeight: 44)
       Divider()
       ManualButton(chapter: .demo, expanded: true)
       Divider()

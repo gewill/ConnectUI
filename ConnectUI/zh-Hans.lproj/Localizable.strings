@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "销售与评论概览";
 "Open ConnectUI" = "打开 ConnectUI";
 "Widget data hidden" = "小组件数据已隐藏";
+"How to add widgets" = "如何添加小组件";
+"WidgetGuide.prepare" = "打开 ConnectUI，切到想查看的账户，刷新总览。";
+"WidgetGuide.iPhone" = "在 iPhone 主屏幕上长按空白处，直到图标开始晃动。轻点「编辑」→「添加小组件」。旧版系统可直接点「＋」。";
+"WidgetGuide.iPad" = "在 iPad 上返回主屏幕，长按空白处，轻点「编辑」→「添加小组件」。旧版系统可直接点「＋」。";
+"WidgetGuide.Mac" = "按住 Control 键点按 Mac 桌面空白处，选择「编辑小组件」。";
+"WidgetGuide.search" = "搜索 ConnectUI，选择销售报表、总览、审核状态或最新评论。";
+"WidgetGuide.add" = "左右轻扫选择尺寸，轻点「添加小组件」，再点「完成」。";
+"WidgetGuide.drag" = "将所需尺寸的小组件拖到桌面，点按「完成」。";
 "Hide widget data" = "隐藏小组件数据";
 "Reviews" = "评论";
 "Notifications" = "通知";

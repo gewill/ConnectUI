@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "Resumen de ventas y reseñas";
 "Open ConnectUI" = "Abrir ConnectUI";
 "Widget data hidden" = "Datos ocultos";
+"How to add widgets" = "Cómo añadir widgets";
+"WidgetGuide.prepare" = "Abre ConnectUI, elige la cuenta y actualiza el resumen.";
+"WidgetGuide.iPhone" = "Mantén pulsada una zona vacía de la pantalla de inicio del iPhone hasta que los iconos se muevan. Toca Editar y Añadir widget. En versiones anteriores, toca +.";
+"WidgetGuide.iPad" = "En el iPad, vuelve a la pantalla de inicio y mantén pulsada una zona vacía. Toca Editar y Añadir widget o, en versiones anteriores, +.";
+"WidgetGuide.Mac" = "Con la tecla Control pulsada, haz clic en una zona vacía del escritorio del Mac y elige Editar widgets.";
+"WidgetGuide.search" = "Busca ConnectUI y elige informes de ventas, resumen, estado de revisión o reseñas recientes.";
+"WidgetGuide.add" = "Desliza para elegir el tamaño, toca Añadir widget y luego OK.";
+"WidgetGuide.drag" = "Arrastra el widget del tamaño que quieras al escritorio y haz clic en OK.";
 "Hide widget data" = "Ocultar datos de los widgets";
 "Reviews" = "Reseñas";
 "Notifications" = "Notificaciones";

@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "売上とレビューの概要";
 "Open ConnectUI" = "ConnectUIを開く";
 "Widget data hidden" = "データは非表示です";
+"How to add widgets" = "ウィジェットの追加方法";
+"WidgetGuide.prepare" = "ConnectUI で表示したいアカウントに切り替え、概要を更新します。";
+"WidgetGuide.iPhone" = "iPhone のホーム画面の空白部分をアイコンが揺れるまで長押しし、「編集」→「ウィジェットを追加」をタップします。旧バージョンでは「＋」をタップします。";
+"WidgetGuide.iPad" = "iPad のホーム画面に戻り、空白部分を長押しして「編集」→「ウィジェットを追加」をタップします。旧バージョンでは「＋」をタップします。";
+"WidgetGuide.Mac" = "Mac のデスクトップの空白部分を Control キーを押しながらクリックし、「ウィジェットを編集」を選びます。";
+"WidgetGuide.search" = "ConnectUI を検索し、売上レポート、概要、審査状況、最新レビューから選びます。";
+"WidgetGuide.add" = "左右にスワイプしてサイズを選び、「ウィジェットを追加」→「完了」をタップします。";
+"WidgetGuide.drag" = "希望のサイズのウィジェットをデスクトップにドラッグし、「完了」をクリックします。";
 "Hide widget data" = "ウィジェットのデータを非表示";
 "Reviews" = "レビュー";
 "Notifications" = "通知";

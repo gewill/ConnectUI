@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "판매 및 리뷰 요약";
 "Open ConnectUI" = "ConnectUI 열기";
 "Widget data hidden" = "위젯 데이터 숨김";
+"How to add widgets" = "위젯 추가 방법";
+"WidgetGuide.prepare" = "ConnectUI에서 원하는 계정으로 전환하고 개요를 새로 고치세요.";
+"WidgetGuide.iPhone" = "iPhone 홈 화면의 빈 곳을 아이콘이 흔들릴 때까지 길게 누르고 ‘편집’에서 ‘위젯 추가’를 탭하세요. 이전 버전에서는 +를 탭하세요.";
+"WidgetGuide.iPad" = "iPad 홈 화면으로 돌아가 빈 곳을 길게 누르고 ‘편집’에서 ‘위젯 추가’를 탭하세요. 이전 버전에서는 +를 탭하세요.";
+"WidgetGuide.Mac" = "Mac 데스크탑의 빈 곳을 Control 키를 누른 채 클릭하고 ‘위젯 편집’을 선택하세요.";
+"WidgetGuide.search" = "ConnectUI를 검색하고 판매 보고서, 개요, 심사 상태 또는 최신 리뷰를 선택하세요.";
+"WidgetGuide.add" = "좌우로 쓸어넘겨 크기를 선택하고 ‘위젯 추가’를 탭한 다음 ‘완료’를 탭하세요.";
+"WidgetGuide.drag" = "원하는 크기의 위젯을 데스크탑으로 드래그하고 ‘완료’를 클릭하세요.";
 "Hide widget data" = "위젯 데이터 가리기";
 "Reviews" = "리뷰";
 "Notifications" = "알림";

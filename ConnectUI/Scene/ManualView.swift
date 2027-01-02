@@ -34,6 +34,18 @@ private struct Guide: Decodable {
   let title, name, language: String
   let pages: [Page]
 
+  var strings: Bundle {
+    Bundle.main.path(forResource: language, ofType: "lproj")
+      .flatMap { Bundle(path: $0) } ?? .main
+  }
+
+  func captureLabel(_ image: String, fallback: String) -> String {
+    let titles = ["widget-sales": "Sales reports", "widget-overview": "Overview",
+                  "widget-status": "Review status", "widget-reviews": "Latest reviews"]
+    guard let key = titles[image] else { return fallback }
+    return strings.localizedString(forKey: key, value: nil, table: nil)
+  }
+
   static let books: [String: Guide] = {
     guard let url = Bundle.main.url(forResource: "Manual", withExtension: "json"),
           let data = try? Data(contentsOf: url) else { return [:] }
@@ -79,8 +91,12 @@ struct ManualView: View {
               Picker(guide.title, selection: $chapter) {
                 ForEach(guide.pages) { Text($0.title).tag($0.id) }
               }.pickerStyle(.menu)
-              Text(page.title).font(.title.bold())
-              Text(page.intro).foregroundStyle(.secondary)
+              if page.id == .widgets {
+                WidgetInstructions(bundle: guide.strings)
+              } else {
+                Text(page.title).font(.title.bold())
+                Text(page.intro).foregroundStyle(.secondary)
+              }
               if page.id == .demo, page.images.count == DemoWorkspace.teams.count {
                 Picker(page.title, selection: $demoPhoto) {
                   ForEach(DemoWorkspace.teams.indices, id: \.self) { index in
@@ -93,22 +109,22 @@ struct ManualView: View {
                   .frame(maxWidth: ManualDevice.name == "iPhone" ? 245 : 560)
                   .frame(maxWidth: .infinity)
               } else {
-                let minimum: CGFloat = page.id == .widgets ? 250 : 280
+                let minimum: CGFloat = page.id == .widgets ? 210 : 280
                 let columns = ManualDevice.name == "iPhone" && page.id == .charts
                   ? Array(repeating: GridItem(.flexible(), spacing: 12), count: 2)
                   : [GridItem(.adaptive(minimum: minimum), spacing: 12)]
                 LazyVGrid(columns: columns, spacing: 12) {
                   ForEach(page.images, id: \.self) { name in
-                    ManualCapture(language: guide.language, name: name, label: page.title)
+                    ManualCapture(language: guide.language, name: name, label: guide.captureLabel(name, fallback: page.title))
                       .frame(maxWidth: ManualDevice.name == "iPhone" && ![.widgets, .accounts, .pro].contains(page.id) ? 260 : nil)
                   }
                 }
               }
               Text(page.caption.replacingOccurrences(of: "Mac", with: ManualDevice.name)).font(.caption).foregroundStyle(.secondary)
-              ForEach(page.steps.indices, id: \.self) { index in
+              ForEach(page.steps.indices.dropFirst(page.id == .widgets ? 1 : 0), id: \.self) { index in
                 let step = page.steps[index]
                 VStack(alignment: .leading, spacing: 5) {
-                  Text("\(index + 1). " + step.title).font(.headline)
+                  Text(page.id == .widgets ? step.title : "\(index + 1). " + step.title).font(.headline)
                   Text(step.body)
                 }
               }
@@ -165,6 +181,36 @@ struct ManualView: View {
     #if os(macOS)
     .frame(minWidth: 450, idealWidth: 640, minHeight: 420, idealHeight: 660)
     #endif
+  }
+}
+
+// The manual can use a different language from Settings.
+private struct WidgetInstructions: View {
+  let bundle: Bundle
+  @Environment(\.workspaceTint) private var tint
+
+  var body: some View {
+    let mac = ManualDevice.name == "Mac"
+    VStack(alignment: .leading, spacing: 16) {
+      Text(verbatim: bundle.localizedString(forKey: "How to add widgets", value: nil, table: nil))
+        .font(.title.bold())
+      instruction(1, "arrow.clockwise", "WidgetGuide.prepare")
+      instruction(2, mac ? "cursorarrow.click" : "hand.tap", "WidgetGuide." + ManualDevice.name)
+      instruction(3, "magnifyingglass", "WidgetGuide.search")
+      instruction(4, mac ? "rectangle.on.rectangle" : "plus.circle",
+                  mac ? "WidgetGuide.drag" : "WidgetGuide.add")
+    }
+  }
+
+  private func instruction(_ number: Int, _ icon: String, _ key: String) -> some View {
+    HStack(alignment: .top, spacing: 12) {
+      Image(systemName: icon).font(.title3).foregroundStyle(tint)
+        .frame(width: 40, height: 40)
+        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: WorkspaceRadius.control))
+        .accessibilityHidden(true)
+      Text(verbatim: "\(number). " + bundle.localizedString(forKey: key, value: nil, table: nil))
+        .fixedSize(horizontal: false, vertical: true)
+    }
   }
 }
 

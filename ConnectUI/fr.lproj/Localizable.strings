@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "Aperçu des ventes et avis";
 "Open ConnectUI" = "Ouvrir ConnectUI";
 "Widget data hidden" = "Données masquées";
+"How to add widgets" = "Comment ajouter des widgets";
+"WidgetGuide.prepare" = "Ouvrez ConnectUI, choisissez le compte et actualisez la vue d’ensemble.";
+"WidgetGuide.iPhone" = "Sur l’écran d’accueil de l’iPhone, maintenez le doigt sur une zone vide jusqu’à ce que les icônes bougent. Touchez Modifier, puis Ajouter un widget. Sur les anciennes versions, touchez +.";
+"WidgetGuide.iPad" = "Sur l’iPad, revenez à l’écran d’accueil et maintenez le doigt sur une zone vide. Touchez Modifier, puis Ajouter un widget ou, sur les anciennes versions, +.";
+"WidgetGuide.Mac" = "Sur le Mac, cliquez sur une zone vide du bureau en maintenant la touche Contrôle enfoncée et choisissez Modifier les widgets.";
+"WidgetGuide.search" = "Recherchez ConnectUI et choisissez les ventes, la vue d’ensemble, l’état de validation ou les derniers avis.";
+"WidgetGuide.add" = "Balayez pour choisir la taille, touchez Ajouter le widget, puis OK.";
+"WidgetGuide.drag" = "Faites glisser le widget de la taille souhaitée sur le bureau, puis cliquez sur Terminé.";
 "Hide widget data" = "Masquer les données des widgets";
 "Reviews" = "Avis";
 "Notifications" = "Notifications";

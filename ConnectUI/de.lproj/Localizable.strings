@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "Verkäufe und Rezensionen im Überblick";
 "Open ConnectUI" = "ConnectUI öffnen";
 "Widget data hidden" = "Daten ausgeblendet";
+"How to add widgets" = "Widgets hinzufügen";
+"WidgetGuide.prepare" = "Öffne ConnectUI, wähle den gewünschten Account und aktualisiere die Übersicht.";
+"WidgetGuide.iPhone" = "Halte eine freie Stelle auf dem iPhone-Home-Bildschirm gedrückt, bis die Symbole wackeln. Tippe auf „Bearbeiten“ und „Widget hinzufügen“. Tippe bei älteren Versionen auf +.";
+"WidgetGuide.iPad" = "Kehre auf dem iPad zum Home-Bildschirm zurück und halte eine freie Stelle gedrückt. Tippe auf „Bearbeiten“ und „Widget hinzufügen“ oder bei älteren Versionen auf +.";
+"WidgetGuide.Mac" = "Klicke bei gedrückter Ctrl-Taste auf eine freie Stelle auf dem Mac-Schreibtisch und wähle „Widgets bearbeiten“.";
+"WidgetGuide.search" = "Suche nach ConnectUI und wähle Verkaufsberichte, Übersicht, Prüfstatus oder neueste Rezensionen.";
+"WidgetGuide.add" = "Streiche zur gewünschten Größe, tippe auf „Widget hinzufügen“ und dann auf „Fertig“.";
+"WidgetGuide.drag" = "Ziehe das Widget in der gewünschten Größe auf den Schreibtisch und klicke auf „Fertig“.";
 "Hide widget data" = "Widget-Daten ausblenden";
 "Reviews" = "Rezensionen";
 "Notifications" = "Mitteilungen";

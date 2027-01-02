@@ -342,6 +342,14 @@
 "Sales and reviews at a glance" = "銷售與評論概覽";
 "Open ConnectUI" = "打開 ConnectUI";
 "Widget data hidden" = "小工具資料已隱藏";
+"How to add widgets" = "如何加入小工具";
+"WidgetGuide.prepare" = "開啟 ConnectUI，切換至要查看的帳號並重新整理總覽。";
+"WidgetGuide.iPhone" = "按住 iPhone 主畫面的空白處，直到圖像開始晃動。點一下「編輯」→「加入小工具」。舊版系統可直接點「＋」。";
+"WidgetGuide.iPad" = "在 iPad 上回到主畫面，按住空白處，點一下「編輯」→「加入小工具」。舊版系統可直接點「＋」。";
+"WidgetGuide.Mac" = "按住 Control 鍵並點按 Mac 桌面空白處，選擇「編輯小工具」。";
+"WidgetGuide.search" = "搜尋 ConnectUI，選擇銷售報表、總覽、審核狀態或最新評論。";
+"WidgetGuide.add" = "左右滑動選擇大小，點一下「加入小工具」，再點「完成」。";
+"WidgetGuide.drag" = "將所需大小的小工具拖到桌面，點按「完成」。";
 "Hide widget data" = "隱藏小工具資料";
 "Reviews" = "評論";
 "Notifications" = "通知";
